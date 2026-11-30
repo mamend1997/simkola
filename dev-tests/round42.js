@@ -87,7 +87,8 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   /* ================= 1. SIDEBAR: hover + akordeon eksklusif ================= */
   r = await req('GET', '/');
   ok('sidebar memakai pembungkus sb-inner', /class="sb-inner"/.test(r.text));
-  ok('sakelar hover tersedia di sidebar', /id="navHoverPref"/.test(r.text));
+  ok('footer preferensi dan informasi teknis di sidebar dihilangkan',
+    !/id="navHoverPref"|Buka otomatis saat kursor mendekat|GMT\+07:00|v1\.0|©/.test(r.text));
   const openGroups = (r.text.match(/class="nav-group open"/g) || []).length;
   ok('akordeon: hanya SATU grup menu terbuka', openGroups <= 1, 'jumlah=' + openGroups);
   ok('sidebar memuat data-navgroup untuk akordeon', /data-navgroup="/.test(r.text));
@@ -347,13 +348,6 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await page.hover('#sidebar');
   await page.waitForFunction(() => document.querySelector('.shell').classList.contains('hover-open'), { timeout: 3000 }).catch(() => { });
   ok('UI: kursor mendekat membuka sidebar (hover-open)', await page.evaluate(() => document.querySelector('.shell').classList.contains('hover-open')));
-  // matikan sakelar → hover tidak membuka lagi
-  await page.evaluate(() => { const p = document.getElementById('navHoverPref'); p.checked = false; p.dispatchEvent(new Event('change')); });
-  await page.mouse.move(400, 300);
-  await page.waitForTimeout(300);
-  await page.hover('#sidebar');
-  await page.waitForTimeout(400);
-  ok('UI: sakelar OFF mematikan buka-otomatis', !(await page.evaluate(() => document.querySelector('.shell').classList.contains('hover-open'))));
   ok('UI: tidak ada error JavaScript', errs.length === 0, errs.join(' | '));
   await browser.close();
 

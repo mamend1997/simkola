@@ -307,6 +307,24 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') shell.classList.remove('hover-open'); });
   })();
 
+  /* Menu profil: tutup saat klik di luar atau Escape. */
+  (function profileMenu() {
+    document.addEventListener('click', e => {
+      const current = e.target.closest && e.target.closest('[data-profile-menu]');
+      document.querySelectorAll('[data-profile-menu][open]').forEach(menu => {
+        if (menu !== current) menu.removeAttribute('open');
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const menu = document.querySelector('[data-profile-menu][open]');
+      if (!menu) return;
+      menu.removeAttribute('open');
+      const trigger = menu.querySelector('summary');
+      if (trigger) trigger.focus();
+    });
+  })();
+
   /* ===== menu bilah samping: akordeon EKSKLUSIF (satu grup terbuka) ===== */
   (function navAccordion() {
     const KEY = 'simkeu:nav-open-id';
