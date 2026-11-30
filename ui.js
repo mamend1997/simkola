@@ -306,13 +306,6 @@ function themeCss(hex) {
   --bg:${hsl(98.5, 55)};
   --sh-1:0 1px 2px rgba(42,26,18,.05), 0 8px 24px -12px ${hsl(l, Math.min(90, sat))}33;
 }
-body::before{
-  background:
-    radial-gradient(760px 480px at 8% -8%, ${hsl(94, 80)} 0%, rgba(255,255,255,0) 62%),
-    radial-gradient(680px 420px at 96% 4%, ${hsl(95, 85)} 0%, rgba(255,255,255,0) 60%),
-    radial-gradient(700px 500px at 60% 105%, ${hsl(97, 75)} 0%, rgba(255,255,255,0) 65%),
-    var(--bg);
-}
 .ann-bar{margin-bottom:14px;border-width:1.5px}
 .nav a img.nav-ico-img{width:17px;height:17px;flex:0 0 17px;object-fit:contain;border-radius:3px}
 </style>`;
