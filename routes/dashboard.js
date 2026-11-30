@@ -452,25 +452,23 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const content = `
     ${welcomeCard}
     ${setupCard}
-    <div class="card hero mb-3" style="padding:26px 28px">
-      <div style="position:relative;z-index:1" class="between">
-        <div>
-          <span class="hero-chip">${ui.icon('calendar')} Tahun Ajaran ${esc(ta ? ta.nama : '-')}</span>
-          <h2 style="font-size:24px;margin:12px 0 6px">Ringkasan Keuangan ${esc(c.settings.sekolah_nama || 'Sekolah')}</h2>
-          <p style="margin:0;color:rgba(255,255,255,.9);max-width:620px">Pantau posisi kas, serapan anggaran, dan status buku kas (BKU) secara real-time dalam satu layar.</p>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.8);font-weight:700">Total Saldo Dana (BKU)</div>
-          <div style="font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums">${esc(rupiah(dbm.totalSaldoDana(ta ? ta.id : null)))}</div>
-          <div style="font-size:12px;color:rgba(255,255,255,.85)">${bkuss.length} buku kas · ${aktifBku.length} aktif</div>
-          <div style="font-size:11.5px;color:rgba(255,255,255,.9);margin-top:3px">Total Aset Riil <b>${esc(rupiah(totalAsetRiil))}</b></div>
-          <div class="store-mini" title="Ukuran berkas database aplikasi: ${lib.fileSize(store.used)} dari kuota ${lib.fileSize(store.quota)}">
-            ${ui.icon('database', 'i-sm')} Sisa penyimpanan <b>${sisaTxt}</b>
-            <div class="bar"><i style="width:${Math.max(2, Math.round(store.pct))}%"></i></div>
-          </div>
+    <section class="dashboard-summary mb-3" aria-label="Ringkasan keuangan">
+      <div class="dashboard-summary-copy">
+        <div class="dashboard-summary-period">${ui.icon('calendar')} Tahun ajaran ${esc(ta ? ta.nama : '-')}</div>
+        <h2>Ringkasan Keuangan</h2>
+        <div class="dashboard-summary-school">${esc(c.settings.sekolah_nama || 'Sekolah')}</div>
+        <div class="store-mini" title="Ukuran berkas database aplikasi: ${lib.fileSize(store.used)} dari kuota ${lib.fileSize(store.quota)}">
+          ${ui.icon('database', 'i-sm')} Sisa penyimpanan <b>${sisaTxt}</b>
+          <div class="bar"><i style="width:${Math.max(2, Math.round(store.pct))}%"></i></div>
         </div>
       </div>
-    </div>
+      <div class="dashboard-summary-total">
+        <div class="dashboard-summary-label">Total Saldo BKU</div>
+        <div class="dashboard-summary-value">${esc(rupiah(dbm.totalSaldoDana(ta ? ta.id : null)))}</div>
+        <div class="dashboard-summary-meta">${bkuss.length} buku kas · ${aktifBku.length} aktif</div>
+        <div class="dashboard-summary-assets">Total Aset Riil <b>${esc(rupiah(totalAsetRiil))}</b></div>
+      </div>
+    </section>
 
     ${layananCard}
     ${portalBanner}
@@ -492,17 +490,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
 
     <div class="card mb-3">
       <div class="card-head">
-        <div><h3>Visualisasi Keuangan &amp; Buku Kas</h3><div class="sub">Pilih tipe grafik dan mode data — arahkan kursor untuk melihat rincian</div></div>
+        <div><h3>Grafik Keuangan &amp; Buku Kas</h3></div>
         <div class="toolbar">
           <select data-fin-type aria-label="Tipe grafik">
-            <option value="donut">Pie / Donut Chart</option>
-            <option value="bar">Diagram Batang (Bar)</option>
-            <option value="line">Tren Arus Kas (Line)</option>
+            <option value="donut">Donat</option>
+            <option value="bar">Batang</option>
+            <option value="line">Arus Kas</option>
           </select>
           <select data-fin-mode aria-label="Mode data">
-            <option value="saldo">Mode Saldo Akhir</option>
-            <option value="keluar">Mode Total Pengeluaran</option>
-            <option value="masuk">Mode Total Pemasukan</option>
+            <option value="saldo">Saldo Akhir</option>
+            <option value="keluar">Pengeluaran</option>
+            <option value="masuk">Pemasukan</option>
           </select>
         </div>
       </div>
