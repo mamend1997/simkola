@@ -441,14 +441,6 @@ ${themeCss(tema)}
     </div>
     ${impersonate ? `<div class="demo-chip" style="background:#EEF2FF;color:#4338CA;border-color:#C7D2FE">${icon('shield', 'i-sm')} Mode bantuan Super Admin</div>` : ''}
     <nav class="nav">${nav}</nav>
-    <div class="side-foot">
-      <label class="sb-switch" title="Buka menu samping otomatis saat kursor mendekat (berlaku saat menu dilipat)">
-        <input type="checkbox" id="navHoverPref" checked aria-label="Buka otomatis saat kursor mendekat">
-        <span class="sb-switch-txt">Buka otomatis saat kursor mendekat</span>
-      </label>
-      <div class="t-sub">v1.0 · ${new Date().getFullYear()} © ${esc(appName.slice(0, 18))}</div>
-      <div class="t-sub" style="margin-top:2px">${esc(require('./tz').label())} · GMT${esc(require('./tz').offsetLabel())}</div>
-    </div>
    </div>
   </aside>
   <div class="scrim" id="scrim"></div>
@@ -462,17 +454,21 @@ ${themeCss(tema)}
           <input type="hidden" name="back" value="${esc(path || '/')}">
           <label class="ta-lbl">Tahun Pelajaran</label>
           <select name="ta" data-autosubmit aria-label="Pilih Tahun Pelajaran">
-            ${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>${esc(t.nama)}${t.aktif ? ' •' : ''}</option>`).join('')}
+            ${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}
           </select>
         </form>` : ''}
         ${pendingCount && can && can('transaksi', 'approve') ? `<a class="btn btn-sm btn-ghost" href="${base}/approval" title="${pendingCount} draf pengeluaran menunggu persetujuan" style="position:relative">${icon('bell')}<span class="nbell">${pendingCount}</span></a>` : ''}
         ${notifHtml}
         <a class="btn btn-sm btn-ghost" href="${base}/sekolah" title="Identitas sekolah">${icon('settings')}</a>
-        <a class="userchip" href="${base}/akun" title="Akun saya">
-          ${avatar(user)}
-          <div class="txt"><div class="nm">${esc(user?.nama || '')}</div><div class="rl">${esc(roleLabel || '')}</div></div>
-        </a>
-        <form method="post" action="${base}/logout" style="margin:0"><button class="btn btn-sm btn-icon" title="Keluar">${icon('logout')}</button></form>
+        <details class="profile-menu" data-profile-menu>
+          <summary class="profile-trigger" title="Menu profil" aria-label="Buka menu profil">${avatar(user)}</summary>
+          <div class="profile-dropdown">
+            <a class="profile-menu-item" href="${base}/akun">${icon('edit')}<span>Edit Profil</span></a>
+            <form method="post" action="${base}/logout" data-confirm="Anda yakin ingin keluar dari akun ini?">
+              <button class="profile-menu-item is-danger" type="submit">${icon('logout')}<span>Keluar</span></button>
+            </form>
+          </div>
+        </details>
       </div>
     </header>
     <main class="content">

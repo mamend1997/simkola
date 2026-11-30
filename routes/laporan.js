@@ -275,11 +275,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
   function pembantuData(key, from, to, taId, bkuIds) {
     const cfg = PEMBANTU.find(p => p.key === key) || PEMBANTU[0];
     const bk = [].concat(bkuIds || []).map(Number).filter(Boolean);
+    const visibleSql = (cfg.key === 'bank' || cfg.key === 'tunai')
+      ? `(${dbm.bkuTransactionVisibleSql('t', 'b')} OR EXISTS (
+          SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id AND p.status='posted'))`
+      : dbm.bkuTransactionVisibleSql('t', 'b');
     const args = [];
     let sql = `SELECT t.*, b.nama bku_nama, co.kode coa_kode, co.nama coa_nama
       FROM transaksi t JOIN bku b ON b.id=t.bku_id LEFT JOIN coa co ON co.id=t.coa_id
       WHERE t.status='posted' AND ${cfg.where}
-        AND ${dbm.bkuTransactionVisibleSql('t', 'b')}`;
+        AND ${visibleSql}`;
     if (taId) { sql += ' AND b.tahun_ajaran_id=?'; args.push(taId); }
     if (bk.length) { sql += ` AND b.id IN (${bk.map(() => '?').join(',')})`; args.push(...bk); }
     if (from) { sql += ' AND t.tanggal>=?'; args.push(from); }
@@ -304,7 +308,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       let pq = `SELECT COALESCE(SUM(CASE WHEN t.jenis='pemasukan' THEN t.nominal ELSE -t.nominal END),0) d
         FROM transaksi t JOIN bku b ON b.id=t.bku_id LEFT JOIN coa co ON co.id=t.coa_id
         WHERE t.status='posted' AND ${cfg.where}
-          AND ${dbm.bkuTransactionVisibleSql('t', 'b')}`;
+          AND ${visibleSql}`;
       if (taId) { pq += ' AND b.tahun_ajaran_id=?'; pa.push(taId); }
       if (bk.length) { pq += ` AND b.id IN (${bk.map(() => '?').join(',')})`; pa.push(...bk); }
       pq += ' AND t.tanggal<?';
