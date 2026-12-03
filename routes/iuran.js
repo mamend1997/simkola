@@ -1086,6 +1086,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .bill-meta td,.bill-table th,.bill-table td{border:.6px solid #444;padding:2mm}
         .bill-meta td:nth-child(odd){width:20mm;font-weight:700;background:#f8f2ec}
         .bill-table th{text-align:left;background:#f6e8da}.bill-table .num{text-align:right;white-space:nowrap}
+        .bill-table th,.bill-table td{padding:3px 6px;line-height:1.2;font-size:10pt;white-space:nowrap}
+        .bill-table th:first-child,.bill-table td:first-child{width:32px;min-width:32px;max-width:32px;text-align:center}
+        .bill-table tr{page-break-inside:avoid;break-inside:avoid}
         .bill-table tfoot td{font-weight:800;background:#fff5e9}
         .bill-empty{border:1px solid #bbb;padding:8mm;text-align:center;margin-top:8mm}
         .bill-note{font-size:8pt;color:#555;margin-top:3mm}
@@ -3110,7 +3113,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         const siswaG = rekap.filter(r => r.items.some(x => x.grup_id === g.id));
         return `<div class="rincian-page">
         <div class="rincian-title">RINCIAN BULANAN — ${esc(g.nama)} (Jumlah Dibayar per Bulan)</div>
-        <table class="tbl small"><thead>
+        <table class="tbl iuran-rekap-small iuran-rincian-tbl small"><thead>
           <tr><th class="nw">No</th><th>Nama</th><th class="nw">Kelas</th>
             ${BULAN_TA.map(b => `<th class="grp num">${esc(bulanLabel(b).toUpperCase())}</th>`).join('')}
             <th class="grp num">TOTAL DIBAYAR</th></tr>
@@ -3138,10 +3141,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).terbayar) || 0), 0))}</td>
         </tr></tfoot></table></div>`;
       }).join('')}` : `<div class="doc-title"><h3>Rekapitulasi Data Iuran Siswa</h3><div class="no">${rekap.length} siswa</div></div>
-      <table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th>
+      <table class="tbl iuran-rekap-tbl"><thead><tr><th class="iuran-no">No</th><th class="iuran-nama">Nama</th><th class="iuran-kelas">Kelas</th>
         ${groups.map(g => `<th class="num">${esc(g.nama)}</th>`).join('')}
         <th class="num">Total Tagihan</th><th class="num">Sudah Dibayar</th><th class="num">Potongan</th><th class="num">Terhutang</th></tr></thead><tbody>
-      ${rekap.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas || '')}</td>
+      ${rekap.map((r, i) => `<tr><td class="iuran-no num">${i + 1}</td><td class="iuran-nama">${esc(r.nama)}</td><td class="iuran-kelas">${esc(r.kelas || '')}</td>
         ${groups.map(g => { const it = r.items.find(x => x.grup_id === g.id); return `<td class="num">${it ? num(it.nominal) : '-'}</td>`; }).join('')}
         <td class="num">${num(r.tagihan)}</td><td class="num">${num(r.terbayar)}</td><td class="num">${num(r.potongan)}</td><td class="num">${num(r.sisa)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="${3 + groups.length}">TOTAL</td>
@@ -3157,6 +3160,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .tbl.small{font-size:5.7pt}
         .tbl.small th,.tbl.small td{padding:1mm .45mm;word-break:normal}
         .tbl.small th{white-space:nowrap}
+        .tbl.iuran-rekap-tbl,.tbl.iuran-rekap-small{font-size:10pt;line-height:1.2}
+        .tbl.iuran-rekap-tbl th,.tbl.iuran-rekap-tbl td,.tbl.iuran-rekap-small th,.tbl.iuran-rekap-small td{padding:3px 6px;line-height:1.2;vertical-align:middle}
+        .tbl.iuran-rekap-tbl th.iuran-no,.tbl.iuran-rekap-tbl td.iuran-no,.tbl.iuran-rekap-small th.nw:first-child,.tbl.iuran-rekap-small td.num:first-child{width:32px;min-width:32px;max-width:32px;text-align:center;white-space:nowrap}
+        .tbl.iuran-rekap-tbl th.iuran-nama,.tbl.iuran-rekap-tbl td.iuran-nama,.tbl.iuran-rekap-small td:nth-child(2){white-space:nowrap;overflow:visible}
+        .tbl.iuran-rekap-tbl th.iuran-kelas,.tbl.iuran-rekap-tbl td.iuran-kelas,.tbl.iuran-rekap-small td:nth-child(3){white-space:nowrap}
+        .tbl.iuran-rekap-tbl td.num,.tbl.iuran-rekap-tbl th.num,.tbl.iuran-rekap-small td.num,.tbl.iuran-rekap-small th.num{white-space:nowrap}
+        .tbl.iuran-rekap-tbl tr,.tbl.iuran-rekap-small tr{page-break-inside:avoid;break-inside:avoid}
         .tbl.small th.grp{background:#F8E4D3;text-align:center}
         .tbl.small .nw{white-space:nowrap}
         .tbl.small td:nth-child(2){width:23mm}
