@@ -293,13 +293,19 @@ function hexToHsl(hex) {
   return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 function themeCss(hex) {
-  const { h, s, l } = hexToHsl(hex || '#F97316');
+  const cleanHex = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? String(hex).toUpperCase() : '#F97316';
+  const rgb = [1, 3, 5].map(i => parseInt(cleanHex.slice(i, i + 2), 16));
+  const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+  const sidebarInk = lum > 0.62 ? '#172033' : '#FFFFFF';
+  const sidebarLine = lum > 0.62 ? 'rgba(23,32,51,.24)' : 'rgba(255,255,255,.22)';
+  const { h, s, l } = hexToHsl(cleanHex);
   const sat = Math.max(35, Math.min(100, s));
   const cl = v => Math.max(4, Math.min(98, v));
   const hsl = (ll, ss = sat) => `hsl(${h} ${ss}% ${cl(ll)}%)`;
   const base = hsl(l);
   return `<style data-theme>
 :root{
+  --sidebar-bg:${cleanHex}; --sidebar-ink:${sidebarInk}; --sidebar-line:${sidebarLine};
   --o-50:${hsl(97, Math.max(50, sat - 20))}; --o-100:${hsl(94, Math.max(50, sat - 15))};
   --o-200:${hsl(87)}; --o-300:${hsl(Math.min(88, l + 22))}; --o-400:${hsl(Math.min(78, l + 10))};
   --o-500:${base}; --o-600:${hsl(l - 6)}; --o-700:${hsl(Math.max(20, l - 13))};
@@ -358,8 +364,6 @@ function navOrdered(cfg) {
 }
 
 function layout({ title, sub = '', user, active, base = '', content, query, roleLabel, pendingCount = 0, can, logoStamp = '', taList = [], taId = null, path = '', navHidden = '', navCfg = null, tema = '', appName = 'SIMKEU Sekolah', appSub = '', appLogo = '', appLogoSmall = '', features = null, tenantInfo = null, impersonate = null, announcements = null, mode = 'light', notifs = [], notifCount = 0, ai = null }) {
-  // sub-judul di bawah nama aplikasi ("Sistem Keuangan") — dapat diubah sekolah & Super Admin
-  const brandSub = String(appSub || '').trim() || 'Sistem Keuangan';
   // tahun pelajaran yang sedang dibuka (untuk peringatan tanggal transaksi di app.js)
   const taNow = (taList || []).filter(t => String(t.id) === String(taId))[0] || null;
   const initials = (user?.nama || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
@@ -430,7 +434,7 @@ ${themeCss(tema)}
    <div class="sb-inner">
     <div class="brand">
       ${brandMark}
-      <div style="min-width:0"><div class="brand-name">${esc(appName)}</div><div class="brand-sub">${esc(brandSub)}</div></div>
+      <div style="min-width:0"><div class="brand-name">${esc(appName)}</div></div>
     </div>
     ${impersonate ? `<div class="demo-chip" style="background:#EEF2FF;color:#4338CA;border-color:#C7D2FE">${icon('shield', 'i-sm')} Mode bantuan Super Admin</div>` : ''}
     <nav class="nav">${nav}</nav>

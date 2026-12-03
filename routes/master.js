@@ -103,9 +103,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const ro = !c.can('sekolah', 'edit');
     const tema = dbm.temaWarnaGlobal();
     const appNama = dbm.appNamaGlobal();
-    // sub-judul: isian sekolah (kosong = ikuti Branding Sistem Super Admin)
-    const appSub = dbm.appSub();
-    const subDefault = (saas && saas.appSub ? saas.appSub() : "") || dbm.APP_SUB_DEFAULT;
     const appLogo = dbm.appLogoGlobal();
     const modeNow = String(dbm.getSetting('mode_tema', 'light')) === 'dark' ? 'dark' : 'light';
     const content = `<div class="split">
@@ -141,10 +138,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <div class="field"><label>Nama Aplikasi</label>
             <input name="app_nama" value="${esc(appNama)}" maxlength="60" ${ro ? 'readonly' : ''} placeholder="SIMKEU Sekolah">
             <div class="hint">Nama sekolah pada kop surat tetap diatur pada menu <a href="${c.base}/sekolah">Identitas Sekolah</a>.</div></div>
-          <div class="field"><label>Teks Sub-Judul (baris kecil di bawah nama aplikasi)</label>
-            <input name="app_sub" value="${esc(appSub)}" maxlength="60" ${ro ? 'readonly' : ''} placeholder="${esc(subDefault)}">
-            <div class="hint">Contoh: <b>Sistem Keuangan</b>, <b>Sistem Informasi Sekolah</b>, atau motto sekolah.
-              Kosongkan untuk memakai default dari Super Admin: <b>${esc(subDefault)}</b>.</div></div>
           <div class="preview-theme">
             <div class="pt-card">
               <div class="pt-title">Pratinjau Warna</div>
@@ -194,12 +187,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       const nm = String(req.body.app_nama || '').trim().slice(0, 60);
       dbm.setSetting('app_nama', nm || 'SIMKEU Sekolah');
     }
-    // sub-judul bilah samping: kosong = ikuti default Branding Sistem (Super Admin)
-    if (req.body.app_sub !== undefined) {
-      dbm.setSetting('app_sub', String(req.body.app_sub || '').replace(/\s+/g, ' ').trim().slice(0, 60));
-    }
-    dbm.logAudit(req.user, 'EDIT', 'sekolah', `Tema aplikasi diperbarui: warna ${hex}, mode ${String(dbm.getSetting('mode_tema', 'light')) === 'dark' ? 'gelap' : 'terang'}, nama "${dbm.appNama()}", sub-judul "${dbm.appSub() || '(default sistem)'}"`);
-    res.redirect(req.BASE + '/tema?ok=' + encodeURIComponent('Tema, nama & sub-judul aplikasi disimpan.'));
+    dbm.logAudit(req.user, 'EDIT', 'sekolah', `Tema aplikasi diperbarui: warna ${hex}, mode ${String(dbm.getSetting('mode_tema', 'light')) === 'dark' ? 'gelap' : 'terang'}, nama "${dbm.appNama()}"`);
+    res.redirect(req.BASE + '/tema?ok=' + encodeURIComponent('Tema & nama aplikasi disimpan.'));
   });
 
   post('/tema/logo', async (req, res) => {
