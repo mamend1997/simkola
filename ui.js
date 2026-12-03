@@ -538,9 +538,11 @@ function modal(id, { title, body, footer = '', wide = false, autoShow = false, a
   const autoAttr = autoShow ? ` data-autoshow="1" data-autokey="${esc(autoKey)}"` : '';
   return `<div class="modal" id="${id}"${autoAttr}>
     <div class="modal-box ${wide ? 'wide' : ''}">
-      <div class="modal-head"><h3>${esc(title)}</h3><button class="xbtn" type="button" data-close="${id}">&times;</button></div>
-      <div class="modal-body">${body}</div>
-      ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      <div class="modal-layout">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="xbtn" type="button" data-close="${id}">&times;</button></div>
+        <div class="modal-body">${body}</div>
+        ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      </div>
     </div>
   </div>`;
 }

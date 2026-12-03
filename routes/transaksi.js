@@ -129,11 +129,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <div class="hint" id="nota_b64-info">${trx && trx.nota_url ? '<span class="badge green plain">Nota sudah terlampir</span>' : 'Opsional, gambar atau PDF.'}</div>
         </div>
       </div>
-      <div class="modal-foot" style="padding:16px 0 0;background:none;border-radius:0">
-        ${trx ? `<a class="btn" href="${c.base}${esc(backPath)}">Batal</a>` : `<button class="btn" type="button" data-close="${closeTarget}">Batal</button>`}
-        <button class="btn" name="after" value="saja" type="submit">${ui.icon('save')}Simpan Saja</button>
-        <button class="btn btn-primary" name="after" value="cetak" type="submit">${ui.icon('printer')}Simpan &amp; Cetak Kwitansi</button>
-      </div>
     </form>`;
   }
 
@@ -487,8 +482,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     </div>
 
     ${c.can('transaksi', 'create') ? `
-      ${ui.modal('mTrxIn', { title: 'Input Pemasukan', wide: true, body: trxForm(c, { mode: 'pemasukan', taId, bukuss }) })}
-      ${ui.modal('mTrxOut', { title: 'Input Pengeluaran', wide: true, body: trxForm(c, { mode: 'pengeluaran', taId, bukuss }) })}
+      ${ui.modal('mTrxIn', { title: 'Input Pemasukan', wide: true, body: trxForm(c, { mode: 'pemasukan', taId, bukuss }), footer: `<button class="btn" type="button" data-close="mTrxIn">Batal</button><button class="btn" name="after" value="saja" type="submit" form="fTrx_pemasukan">${ui.icon('save')}Simpan Saja</button><button class="btn btn-primary" name="after" value="cetak" type="submit" form="fTrx_pemasukan">${ui.icon('printer')}Simpan &amp; Cetak Kwitansi</button>` })}
+      ${ui.modal('mTrxOut', { title: 'Input Pengeluaran', wide: true, body: trxForm(c, { mode: 'pengeluaran', taId, bukuss }), footer: `<button class="btn" type="button" data-close="mTrxOut">Batal</button><button class="btn" name="after" value="saja" type="submit" form="fTrx_pengeluaran">${ui.icon('save')}Simpan Saja</button><button class="btn btn-primary" name="after" value="cetak" type="submit" form="fTrx_pengeluaran">${ui.icon('printer')}Simpan &amp; Cetak Kwitansi</button>` })}
     ` : ''}
     ${editTrx ? ui.modal('mEditTrx', {
       title: 'Edit Transaksi ' + (editTrx.no_bukti || ''), wide: true,
@@ -496,7 +491,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         mode: editTrx.jenis, trx: editTrx, taId,
         bukuss: dbm.allBku(taId).filter(b => b.status === 'aktif' || String(b.id) === String(editTrx.bku_id)),
         closeId: 'mEditTrx', judul: 'Edit Transaksi / Koreksi Data', backPath
-      })
+      }), footer: `<a class="btn" href="${c.base}${esc(backPath)}">Batal</a><button class="btn" name="after" value="saja" type="submit" form="fTrx_edit">${ui.icon('save')}Simpan Saja</button><button class="btn btn-primary" name="after" value="cetak" type="submit" form="fTrx_edit">${ui.icon('printer')}Simpan &amp; Cetak Kwitansi</button>`
     }).replace('class="modal" id="mEditTrx"', 'class="modal show" id="mEditTrx"')
       .replace('<button class="xbtn" type="button" data-close="mEditTrx">&times;</button>',
         `<a class="xbtn" href="${c.base}${esc(backPath)}" aria-label="Tutup" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">&times;</a>`) : ''}
