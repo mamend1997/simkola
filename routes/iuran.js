@@ -3080,10 +3080,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     guard(req, res, 'iuran', 'view');
     const c = ctx(req);
     const d = dataIuranRows(req, c);
-    const groups = grupList(d.taId);
-    const bulanan = groups.filter(g => g.jenis === 'bulanan');
+    const allGroups = grupList(d.taId);
     const pilihSiswa = (req.query.getAll ? req.query.getAll('siswa') : []).map(Number).filter(Boolean);
     const rekap = pilihSiswa.length ? d.rekap.filter(r => pilihSiswa.includes(r.siswa_id)) : d.rekap;
+    const groups = d.grupIds.length
+      ? allGroups.filter(g => d.grupIds.includes(g.id))
+      : allGroups.filter(g => rekap.some(r => r.items.some(it => it.grup_id === g.id)));
+    const bulanan = groups.filter(g => g.jenis === 'bulanan');
     if (req.query.get('format') === 'pdf') {
       const body = `<div class="doc-title"><h3>Rekapitulasi Data Iuran Siswa</h3><div class="no">${rekap.length} siswa</div></div>
       <table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th>
@@ -3099,45 +3102,50 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <td class="num">${num(rekap.reduce((s, r) => s + r.sisa, 0))}</td></tr></tfoot></table>
       ${bulanan.map(g => {
         const siswaG = rekap.filter(r => r.items.some(x => x.grup_id === g.id));
-        const sum = key => siswaG.reduce((a, r) => {
-          const it = r.items.find(x => x.grup_id === g.id);
-          const det = it ? monthlyDetail(it, g) : [];
-          return a + det.reduce((b, m) => b + Number(m[key] || 0), 0);
-        }, 0);
         return `<div class="rincian-page">
-        <div class="rincian-title">RINCIAN BULANAN — ${esc(g.nama)} (Tagihan · Sudah Dibayar · Sisa per bulan)</div>
+        <div class="rincian-title">RINCIAN BULANAN — ${esc(g.nama)} (Jumlah Dibayar per Bulan)</div>
         <table class="tbl small"><thead>
-          <tr><th rowspan="2" class="nw">No</th><th rowspan="2">Nama</th><th rowspan="2" class="nw">Kelas</th>
-            ${BULAN_TA.map(b => `<th colspan="3" class="grp">${esc(bulanLabel(b).toUpperCase())}</th>`).join('')}
-            <th colspan="3" class="grp">TOTAL</th></tr>
-          <tr>${BULAN_TA.map(() => '<th class="num">Tagih</th><th class="num">Bayar</th><th class="num">Sisa</th>').join('')}
-            <th class="num">Tagih</th><th class="num">Bayar</th><th class="num">Sisa</th></tr>
+          <tr><th class="nw">No</th><th>Nama</th><th class="nw">Kelas</th>
+            ${BULAN_TA.map(b => `<th class="grp num">${esc(bulanLabel(b).toUpperCase())}</th>`).join('')}
+            <th class="grp num">TOTAL DIBAYAR</th></tr>
         </thead><tbody>
         ${siswaG.map((r, i) => {
           const it = r.items.find(x => x.grup_id === g.id);
           const det = it ? monthlyDetail(it, g) : [];
           const cells = BULAN_TA.map(b => {
             const x = det.find(y => y.bulan === b);
-            return `<td class="num">${x ? num(x.tagihan) : '-'}</td><td class="num">${x ? num(x.dibayar) : '-'}</td><td class="num">${x ? num(x.sisa) : '-'}</td>`;
+            return `<td class="num">${x ? num(x.dibayar) : '-'}</td>`;
           }).join('');
           return `<tr><td class="num">${i + 1}</td><td>${esc(r.nama)}</td><td class="nw">${esc(r.kelas || '')}</td>${cells}
-            <td class="num">${num(it ? it.nominal : 0)}</td><td class="num">${num(it ? it.terbayar : 0)}</td><td class="num">${num(it ? it.sisa : 0)}</td></tr>`;
+            <td class="num total-pay">${num(it ? it.terbayar : 0)}</td></tr>`;
         }).join('')}
-        </tbody><tfoot><tr><td colspan="3">TOTAL</td>
-          ${BULAN_TA.map(() => `<td class="num">${num(sum('tagihan'))}</td><td class="num">${num(sum('dibayar'))}</td><td class="num">${num(sum('sisa'))}</td>`).join('')}
-          <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).nominal) || 0), 0))}</td>
+        </tbody><tfoot><tr><td colspan="3">TOTAL DIBAYAR</td>
+          ${BULAN_TA.map(b => {
+            const monthTotal = siswaG.reduce((a, r) => {
+              const it = r.items.find(x => x.grup_id === g.id);
+              const det = it ? monthlyDetail(it, g) : [];
+              const x = det.find(y => y.bulan === b);
+              return a + Number(x ? x.dibayar : 0);
+            }, 0);
+            return `<td class="num">${num(monthTotal)}</td>`;
+          }).join('')}
           <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).terbayar) || 0), 0))}</td>
-          <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).sisa) || 0), 0))}</td>
         </tr></tfoot></table></div>`;
       }).join('')}`;
-      const dataOrient = printcfg.orient(req, dbm, 'laporan_piutang');
-      const css = `@page{size:A4 ${dataOrient === 'portrait' ? 'portrait' : 'landscape'};margin:8mm}
+      const dataOrient = bulanan.length ? 'landscape' : printcfg.orient(req, dbm, 'laporan_piutang');
+      const css = `@page{size:A4 ${dataOrient === 'portrait' ? 'portrait' : 'landscape'};margin:7mm}
         .doc{max-width:none;width:100%}
-        .tbl.small{font-size:6.4pt}
-        .tbl.small th,.tbl.small td{padding:1.1mm .8mm}
+        .tbl{table-layout:fixed;width:100%}
+        .tbl th,.tbl td{overflow:hidden}
+        .tbl.small{font-size:5.7pt}
+        .tbl.small th,.tbl.small td{padding:1mm .45mm;word-break:normal}
+        .tbl.small th{white-space:nowrap}
         .tbl.small th.grp{background:#F8E4D3;text-align:center}
         .tbl.small .nw{white-space:nowrap}
-        .rincian-page{page-break-before:always;margin-top:6mm}
+        .tbl.small td:nth-child(2){width:23mm}
+        .tbl.small td:nth-child(3){width:12mm}
+        .tbl.small .total-pay{font-weight:800}
+        .rincian-page{page-break-before:always;margin-top:5mm}
         .rincian-title{font-weight:800;font-size:10pt;margin-bottom:2mm}
         thead{display:table-header-group} tr{page-break-inside:avoid}`;
       return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Data Iuran', no: '', body, backHref: '/iuran/data', css, orient: dataOrient, selfPath: req.url }));
