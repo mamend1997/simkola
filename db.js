@@ -1604,6 +1604,25 @@ function bootstrap() {
       } catch (e) { console.error('[migrasi] gagal buka kuncian tagihan:', e.message); }
     }
 
+    /* ---------- koreksi beasiswa lama & nominal tagihan penuh ---------- */
+    if (getSetting('mig_beasiswa_nominal_v1', '') !== '1') {
+      try {
+        db.exec(`UPDATE iuran_bayar SET
+          potongan=COALESCE(potongan,0)+COALESCE(jumlah,0), jumlah=0, dibayar=0
+          WHERE status='beasiswa' AND sumber='beasiswa' AND COALESCE(jumlah,0)>0`);
+        const tagihanBea = db.prepare(`SELECT t.id,t.grup_id,t.siswa_id,t.tahun_ajaran_id
+          FROM iuran_tagihan t WHERE t.beasiswa_locked=1 OR EXISTS
+          (SELECT 1 FROM iuran_bayar b WHERE b.tagihan_id=t.id AND b.status='beasiswa' AND b.sumber='beasiswa')`).all();
+        for (const t of tagihanBea) {
+          const tingkat = siswaTingkat(t.siswa_id, t.tahun_ajaran_id);
+          const nominalPenuh = iuranTotalFor(t.grup_id, tingkat);
+          if (nominalPenuh > 0) db.prepare('UPDATE iuran_tagihan SET nominal=? WHERE id=?').run(nominalPenuh, t.id);
+        }
+        setSetting('mig_beasiswa_nominal_v1', '1');
+        console.log(`[migrasi] beasiswa dipisahkan sebagai potongan: ${tagihanBea.length} tagihan dikoreksi`);
+      } catch (e) { console.error('[migrasi] gagal koreksi beasiswa:', e.message); }
+    }
+
     /* ---------- sapu bersih data hantu (orphan / phantom) ---------- */
     try {
       const sisa = purgeGhostData(null);
@@ -4236,7 +4255,7 @@ function iuranMonthDetail(grupId, payments, tingkat) {
   if (!months.length) return [];
   let pool = 0;
   for (const p of (payments || [])) {
-    const j = Number(p.jumlah || 0);
+    const j = Number(p.jumlah || 0) + Number(p.potongan || 0);
     if (!(j > 0)) continue;
     const m = p.bulan ? months.find(x => x.bulan === Number(p.bulan)) : null;
     if (m) {
@@ -4306,13 +4325,18 @@ function iuranTagihanRows(opts = {}) {
   if (opts.aktifOnly) sql += " AND s.status='aktif'";
   sql += ' ORDER BY g.nama, s.nama';
   return db.prepare(sql).all(...args).map(r => {
-    let sisa = Math.max(0, Number(r.nominal || 0) - Number(r.terbayar || 0));
-    let status = sisa <= 0 ? 'lunas' : (Number(r.terbayar) > 0 ? 'sebagian' : 'belum');
+    const tingkat = String(r.tingkat || '').trim();
+    const tarifPenuh = iuranTotalFor(r.grup_id, tingkat);
+    const nominalPenuh = tarifPenuh > 0 ? tarifPenuh : Number(r.nominal || 0);
+    const terbayar = Number(r.terbayar || 0);
+    const potongan = Number(r.total_potongan || 0);
+    let sisa = Math.max(0, nominalPenuh - terbayar - potongan);
+    let status = sisa <= 0 ? 'lunas' : (terbayar > 0 || potongan > 0 ? 'sebagian' : 'belum');
     if (r.writeoff === 'pemutihan') { sisa = 0; status = 'pemutihan'; }
     else if (r.writeoff === 'tak_tertagih') status = 'tak_tertagih';
     return {
-      ...r, nominal: Number(r.nominal || 0), terbayar: Number(r.terbayar || 0),
-      total_potongan: Number(r.total_potongan || 0), kas_diterima: Number(r.kas_diterima || 0),
+      ...r, nominal: nominalPenuh, terbayar,
+      total_potongan: potongan, kas_diterima: Number(r.kas_diterima || 0),
       sisa, status
     };
   });
@@ -4462,15 +4486,14 @@ function iuranAnalytics(taId) {
     for (const t of tags) {
       const g = grupMap.get(t.grup_id);
       const list = payMap.get(t.id) || [];
-      const nominalMap = {};
-      for (const r of db.prepare('SELECT bulan, nominal FROM iuran_nominal WHERE grup_id=?').all(t.grup_id)) nominalMap[r.bulan || 0] = Number(r.nominal || 0);
+      const nominalMap = iuranNominalMap(t.grup_id, t.tingkat);
       if (t.grup_jenis === 'bulanan') {
         const mrows = months.filter(b => Number(nominalMap[b] || 0) > 0)
           .map(b => ({ bulan: b, tagihan: Number(nominalMap[b] || 0), dibayar: 0, tunai: 0, transfer: 0 }));
         if (!mrows.length) continue;
         let pool = [];   // pembayaran tanpa bulan (FIFO)
         for (const p of list) {
-          const j = Number(p.jumlah || 0);
+          const j = Number(p.jumlah || 0) + Number(p.potongan || 0);
           if (!(j > 0)) continue;
           const metode = p.metode === 'transfer' ? 'transfer' : 'tunai';
           const target = p.bulan ? mrows.find(x => x.bulan === Number(p.bulan)) : null;
@@ -4947,7 +4970,7 @@ function beasiswaSync(beasiswaId) {
           const pakai = Math.min(available, wanted);
           if (!(Number(b.persen) > 0)) sisaShare -= pakai;
           if (!(pakai > 0)) continue;
-          ins.run(t.id, r.siswa_id, tgl, pakai, 0, pakai,
+          ins.run(t.id, r.siswa_id, tgl, 0, pakai, 0,
             `Beasiswa ${b.nama}${m ? ' — ' + (NAMA_BULAN[m - 1] || '') : ''}`, m, id, nowStamp());
           rows++;
         }
