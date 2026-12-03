@@ -439,8 +439,18 @@
     if (!m) return;
     m.querySelectorAll('iframe[data-src]').forEach(f => f.removeAttribute('src'));
   }
-  function open(id) { const m = document.getElementById(id); if (m) { m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } }
-  function close(m) { if (!m) return; m.classList.remove('show'); unloadFrames(m); document.body.style.overflow = ''; }
+  function open(id) { const m = document.getElementById(id); if (m) { m.classList.remove('modal-closing'); m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } }
+  function close(m) {
+    if (!m || m.classList.contains('modal-closing')) return;
+    m.classList.remove('show');
+    m.classList.add('modal-closing');
+    unloadFrames(m);
+    document.body.style.overflow = '';
+    window.setTimeout(() => {
+      m.classList.remove('modal-closing');
+      if (!document.querySelector('.modal.show')) document.body.style.overflow = '';
+    }, 130);
+  }
   $$('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
   $$('[data-close]').forEach(b => b.addEventListener('click', () => close(document.getElementById(b.dataset.close))));
   /* pop-up otomatis (mis. peringatan Tutup BKU Bulanan) — sekali per sesi per kunci */

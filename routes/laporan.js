@@ -613,7 +613,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
 
     const tabs = [
       ['bku', 'Buku Kas Umum (BKU)'], ['neraca', 'Rekonsiliasi Kas'],
-      ['lra', 'Realisasi Anggaran (LRA)'], ['piutang', 'Piutang & SPP'],
+      ['lra', 'Realisasi Anggaran (LRA)'], ['piutang', 'Piutang'], ['spp', 'SPP'],
       ['tunggakan', 'Tunggakan per Tingkat'],
       ['sertifikasi', 'Piutang Sertifikasi'],
       ['lainnya', 'Piutang Lainnya'],
@@ -891,14 +891,24 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
             <td class="num">${rupiah(x.dibayar)}</td><td class="num" style="color:${x.sisa > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(x.sisa)}</td></tr>`).join('') || '<tr><td colspan="6" class="center muted">Belum ada data</td></tr>'}
         </tbody></table></div>
         <p class="help mt-2">Angka mengikuti tagihan iuran siswa yang masih aktif. Beasiswa yang sudah dipotong otomatis mengurangi tunggakan.</p>`;
+    } else if (r === 'spp') {
+      const sppList = sppData(taId);
+      const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
+      const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
+      const beasiswaTa = dbm.beasiswaTotal(taId);
+      const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
+      actions = `<a class="btn" target="_blank" href="${c.base}/cetak/spp?ta=${taId}">${ui.icon('printer')}Cetak PDF</a>
+        ${canExport ? `<a class="btn btn-primary" href="${c.base}/export/spp?ta=${taId}">${ui.icon('download')}Export Excel</a>` : ''}`;
+      preview = `<div class="t-strong mb-1">Rekap SPP Bulanan</div>
+        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num">Ditagihkan</th><th class="num">Diterima</th><th class="num">Tunggakan</th></tr></thead><tbody>
+        ${sppList.map(x => `<tr><td>${esc(x.nama)}</td><td class="num">${rupiah(x.total_ditagihkan)}</td>
+          <td class="num">${rupiah(x.total_diterima)}${x.diterima_transaksi ? `<div class="t-sub">${rupiah(x.diterima_transaksi)} dari transaksi</div>` : ''}</td>
+          <td class="num" style="color:${x.total_ditagihkan - x.total_diterima > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(x.total_ditagihkan - x.total_diterima)}</td></tr>`).join('')}
+        </tbody><tfoot><tr><td>JUMLAH</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td></tr></tfoot></table>
+        <p class="help mt-2">Beasiswa SPP aktif ${rupiah(beasiswaTa)} otomatis mengurangi tunggakan (bruto ${rupiah(Math.max(0, totalTagih - totalTerima))}).</p></div>`;
     } else {
       const p = piutangList(taId);
       const rekap = piutangRekap(p, pMode);
-      const sppList = sppData(taId);
-      const totalTagih = sppList.reduce((a, x) => a + x.total_ditagihkan, 0);
-      const totalTerima = sppList.reduce((a, x) => a + x.total_diterima, 0);
-      const beasiswaTa = dbm.beasiswaTotal(taId);
-      const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
       const qs = `ta=${taId}&pmode=${pMode}`;
       actions = `<a class="btn" target="_blank" href="${c.base}/cetak/piutang?${qs}">${ui.icon('printer')}Cetak PDF</a>
         ${canExport ? `<a class="btn btn-primary" href="${c.base}/export/piutang?${qs}">${ui.icon('download')}Export Excel</a>` : ''}`;
@@ -924,20 +934,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           <td class="num">${rupiah(x.dibayar)}</td><td class="num t-strong">${rupiah(x.sisa)}</td>
           <td>${x.status === 'lunas' ? ui.badge('Lunas', 'green') : ui.badge('Belum Lunas', 'red')}</td></tr>`).join('') || '<tr><td colspan="6" class="center muted">Belum ada data</td></tr>'}
         </tbody><tfoot><tr><td colspan="2">TOTAL SISA PIUTANG</td><td class="num">${rupiah(totalNom)}</td><td class="num">${rupiah(totalBayar)}</td><td class="num">${rupiah(totalSisa)}</td><td></td></tr></tfoot></table></div>`}
-        <div class="t-strong mb-1">Rekap SPP Bulanan</div>
-        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num">Ditagihkan</th><th class="num">Diterima</th><th class="num">Tunggakan</th></tr></thead><tbody>
-        ${sppList.map(x => `<tr><td>${x.nama}</td><td class="num">${rupiah(x.total_ditagihkan)}</td>
-            <td class="num">${rupiah(x.total_diterima)}${x.diterima_transaksi ? `<div class="t-sub">${rupiah(x.diterima_transaksi)} dari transaksi</div>` : ''}</td>
-            <td class="num" style="color:${x.total_ditagihkan - x.total_diterima > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(x.total_ditagihkan - x.total_diterima)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td>JUMLAH</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td></tr></tfoot></table>
-        <p class="help mt-2">Beasiswa SPP aktif ${rupiah(beasiswaTa)} otomatis mengurangi tunggakan (bruto ${rupiah(Math.max(0, totalTagih - totalTerima))}).</p></div>`;
+        `;
     }
 
     const content = `<div class="tabs">${tabs}</div>
       <div class="between mb-2"><div class="flex">${taSel}</div><div class="toolbar">${actions}</div></div>
       <div class="card">${preview}</div>
       <p class="help mt-2">Semua dokumen cetak otomatis memakai kop sekolah dan lembar pengesahan tanda tangan Bendahara &amp; Kepala Sekolah. Pilih "Save as PDF" pada dialog cetak untuk menyimpan berkas PDF.</p>`;
-    page(req, res, { title: 'Laporan & Export', sub: 'BKU, rekonsiliasi kas, LRA, piutang & SPP — PDF dan Excel', active: 'laporan', content });
+    page(req, res, { title: 'Laporan & Export', sub: 'BKU, rekonsiliasi kas, LRA, piutang, SPP — PDF dan Excel', active: 'laporan', content });
   });
 
   /* ---------- cetak (print view) ---------- */
@@ -1100,12 +1104,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const p = piutangList(taId);
     const pm = ['detail', 'tanggal'].includes(req.query.get('pmode') || '') ? req.query.get('pmode') : 'orang';
     const rekapP = piutangRekap(p, pm);
-    const sppList = sppData(taId);
-    const totalTagih = sppList.reduce((a, x) => a + x.total_ditagihkan, 0);
-    const totalTerima = sppList.reduce((a, x) => a + x.total_diterima, 0);
-    const beasiswaTa = dbm.beasiswaTotal(taId);
-    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
-    const body = `<p style="font-size:12.5px;text-align:center">Rekapitulasi Piutang Pegawai &amp; Tunggakan SPP<br><b>Tahun Ajaran ${esc(ta.nama || '-')}</b></p>
+    const body = `<p style="font-size:12.5px;text-align:center">Rekapitulasi Piutang Pegawai<br><b>Tahun Ajaran ${esc(ta.nama || '-')}</b></p>
       <div style="font-weight:700;font-size:12.5px;margin-top:10px">A. ${PIUTANG_MODES[pm]}</div>
       ${rekapP ? `<table class="doc-tbl"><thead><tr><th style="width:34px">No</th><th>${pm === 'orang' ? 'Nama Pegawai' : 'Tanggal Tagihan'}</th><th style="width:56px">Jml</th><th style="width:92px">Total Nominal</th><th style="width:92px">Sudah Dicicil</th><th style="width:92px">Sisa</th></tr></thead>
       <tbody>${rekapP.map((g2, i) => `<tr><td class="center">${i + 1}</td><td>${esc(g2.nama)}</td><td class="center">${g2.jumlah}</td>
@@ -1117,14 +1116,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <td class="num">${num(x.nominal)}</td><td class="num">${num(x.dibayar)}</td><td class="num">${num(x.sisa)}</td>
         <td class="center">${x.status === 'lunas' ? 'Lunas' : 'Belum'}</td></tr>`).join('') || '<tr><td colspan="7" class="center">Tidak ada data</td></tr>'}</tbody>
       <tfoot><tr><td colspan="3" class="center">TOTAL</td><td class="num">${num(p.reduce((a, x) => a + x.nominal, 0))}</td><td class="num">${num(p.reduce((a, x) => a + x.dibayar, 0))}</td><td class="num">${num(p.filter(x => x.status === 'belum').reduce((a, x) => a + x.sisa, 0))}</td><td></td></tr></tfoot></table>`}
-      <div style="font-weight:700;font-size:12.5px;margin-top:14px">B. Rekap SPP Bulanan</div>
-      <table class="doc-tbl"><thead><tr><th style="width:34px">No</th><th>Bulan</th><th style="width:120px">Ditagihkan</th><th style="width:120px">Diterima</th><th style="width:120px">Tunggakan</th></tr></thead>
-      <tbody>${sppList.map((x, i) => `<tr><td class="center">${i + 1}</td><td>${x.nama}</td><td class="num">${num(x.total_ditagihkan)}</td><td class="num">${num(x.total_diterima)}</td><td class="num">${num(x.total_ditagihkan - x.total_diterima)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2" class="center">JUMLAH</td><td class="num">${num(totalTagih)}</td><td class="num">${num(totalTerima)}</td><td class="num">${num(tunggakanSpp)}</td></tr>
-      <tr><td colspan="4">Beasiswa SPP aktif (mengurangi tunggakan)</td><td class="num">${num(beasiswaTa)}</td></tr></tfoot></table>
       ${ui.signBlock(c.settings, { tempat: '', tanggal: lib.tglID(todayISO()) })}`;
     res.html(ui.docPage({
-      settings: c.settings, base: c.base, title: printcfg.labels(dbm, 'laporan_piutang').judul || 'Laporan Piutang & Tagihan SPP',
+      settings: c.settings, base: c.base, title: printcfg.labels(dbm, 'laporan_piutang').judul || 'Laporan Piutang',
       no: `Tahun Ajaran ${ta.nama || '-'} · ${PIUTANG_MODES[pm]}`, body, backHref: '/laporan?r=piutang&pmode=' + pm,
       orient: printcfg.orient(req, dbm, 'laporan_piutang'), selfPath: req.url
     }));
@@ -1406,9 +1400,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const p = piutangList(taId);
     const pm = ['detail', 'tanggal'].includes(req.query.get('pmode') || '') ? req.query.get('pmode') : 'orang';
     const rekapP = piutangRekap(p, pm);
-    const sppList = sppData(taId);
-    const beasiswaTa = dbm.beasiswaTotal(taId);
-    const tunggakanSpp = Math.max(0, sppList.reduce((a, x) => a + x.total_ditagihkan, 0) - sppList.reduce((a, x) => a + x.total_diterima, 0) - beasiswaTa);
     const rekapRows = rekapP
       ? [
         [{ v: `A. ${PIUTANG_MODES[pm].toUpperCase()}`, bold: true }],
@@ -1423,18 +1414,57 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         [{ v: 'TOTAL', bold: true }, '', '', { v: p.reduce((a, x) => a + x.nominal, 0), bold: true }, { v: p.reduce((a, x) => a + x.dibayar, 0), bold: true }, { v: p.filter(x => x.status === 'belum').reduce((a, x) => a + x.sisa, 0), bold: true }]
       ];
     const rows = [...head(c.settings),
-    [{ v: 'LAPORAN PIUTANG & TAGIHAN SPP', bold: true }],
+    [{ v: 'LAPORAN PIUTANG', bold: true }],
     [`Tahun Ajaran: ${ta.nama || '-'}`, '', '', `Mode: ${PIUTANG_MODES[pm]}`], [],
     ...rekapRows,
-    [],
-    [{ v: 'B. REKAP SPP BULANAN', bold: true }],
-    [{ v: 'Bulan', bold: true }, { v: 'Ditagihkan', bold: true }, { v: 'Diterima', bold: true }, { v: 'Tunggakan', bold: true }],
-    ...sppList.map(x => [x.nama, x.total_ditagihkan, x.total_diterima, x.total_ditagihkan - x.total_diterima]),
-    [{ v: 'Beasiswa SPP aktif', bold: true }, { v: beasiswaTa, bold: true }],
-    [{ v: 'TOTAL TUNGGAKAN SETELAH BEASISWA', bold: true }, '', '', { v: tunggakanSpp, bold: true }],
     ...[[], ['Mengetahui, Kepala Sekolah', '', '', 'Bendahara'], [c.settings.sekolah_kepala || '', '', '', c.settings.sekolah_bendahara || '']]
     ];
-    xlsxSend(res, `Piutang-SPP-TA-${(ta.nama || '').replace('/', '-')}${pm !== 'detail' ? '-' + pm : ''}.xlsx`, 'Piutang', rows, [34, 32, 16, 16, 16, 16]);
+    xlsxSend(res, `Piutang-TA-${(ta.nama || '').replace('/', '-')}${pm !== 'detail' ? '-' + pm : ''}.xlsx`, 'Piutang', rows, [34, 32, 16, 16, 16, 16]);
+  });
+
+  get('/cetak/spp', (req, res) => {
+    guard(req, res, 'laporan', 'view');
+    const c = ctx(req);
+    const taId = req.query.get('ta') || (c.taId || (dbm.activeTahun() || {}).id);
+    const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
+    const sppList = sppData(taId);
+    const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
+    const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
+    const beasiswaTa = dbm.beasiswaTotal(taId);
+    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
+    const body = `<p style="font-size:12.5px;text-align:center">Rekapitulasi SPP Bulanan<br><b>Tahun Ajaran ${esc(ta.nama || '-')}</b></p>
+      <table class="doc-tbl"><thead><tr><th style="width:34px">No</th><th>Bulan</th><th style="width:120px">Ditagihkan</th><th style="width:120px">Diterima</th><th style="width:120px">Tunggakan</th></tr></thead>
+      <tbody>${sppList.map((x, i) => `<tr><td class="center">${i + 1}</td><td>${esc(x.nama)}</td><td class="num">${num(x.total_ditagihkan)}</td><td class="num">${num(x.total_diterima)}</td><td class="num">${num(Math.max(0, Number(x.total_ditagihkan || 0) - Number(x.total_diterima || 0)))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2" class="center">JUMLAH</td><td class="num">${num(totalTagih)}</td><td class="num">${num(totalTerima)}</td><td class="num">${num(tunggakanSpp)}</td></tr>
+      <tr><td colspan="4">Beasiswa SPP aktif (mengurangi tunggakan)</td><td class="num">${num(beasiswaTa)}</td></tr></tfoot></table>
+      ${ui.signBlock(c.settings, { tempat: '', tanggal: lib.tglID(todayISO()) })}`;
+    res.html(ui.docPage({
+      settings: c.settings, base: c.base, title: 'Laporan SPP', no: `Tahun Ajaran ${ta.nama || '-'}`,
+      body, backHref: '/laporan?r=spp&ta=' + taId,
+      orient: printcfg.orient(req, dbm, 'laporan_piutang'), selfPath: req.url
+    }));
+  });
+
+  get('/export/spp', (req, res) => {
+    if (!guard(req, res, 'laporan', 'export')) return;
+    const c = ctx(req);
+    const taId = req.query.get('ta') || (c.taId || (dbm.activeTahun() || {}).id);
+    const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
+    const sppList = sppData(taId);
+    const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
+    const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
+    const beasiswaTa = dbm.beasiswaTotal(taId);
+    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
+    const rows = [...head(c.settings),
+      [{ v: 'LAPORAN SPP BULANAN', bold: true }],
+      [`Tahun Ajaran: ${ta.nama || '-'}`], [],
+      [{ v: 'No', bold: true }, { v: 'Bulan', bold: true }, { v: 'Ditagihkan', bold: true }, { v: 'Diterima', bold: true }, { v: 'Tunggakan', bold: true }],
+      ...sppList.map((x, i) => [i + 1, x.nama, Number(x.total_ditagihkan || 0), Number(x.total_diterima || 0), Math.max(0, Number(x.total_ditagihkan || 0) - Number(x.total_diterima || 0))]),
+      [{ v: 'JUMLAH', bold: true }, '', { v: totalTagih, bold: true }, { v: totalTerima, bold: true }, { v: tunggakanSpp, bold: true }],
+      [{ v: 'Beasiswa SPP aktif', bold: true }, '', '', '', { v: beasiswaTa, bold: true }],
+      ...[[], ['Mengetahui, Kepala Sekolah', '', '', 'Bendahara'], [c.settings.sekolah_kepala || '', '', '', c.settings.sekolah_bendahara || '']]
+    ];
+    xlsxSend(res, `SPP-TA-${(ta.nama || '').replace('/', '-')}.xlsx`, 'SPP', rows, [8, 20, 18, 18, 18]);
   });
 
   get('/export/sertifikasi', (req, res) => {
