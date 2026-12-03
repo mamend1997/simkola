@@ -428,6 +428,24 @@
     });
   })();
 
+  /* menu export Data Iuran: tutup saat klik luar/pilih opsi */
+  (function exportMenus() {
+    const menus = $$('details.export-menu');
+    if (!menus.length) return;
+    const closeAll = except => menus.forEach(m => { if (m !== except) m.removeAttribute('open'); });
+    menus.forEach(menu => {
+      menu.addEventListener('toggle', () => { if (menu.open) closeAll(menu); });
+      menu.querySelectorAll('[data-export-mode]').forEach(btn => btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-export-mode') || 'year';
+        const form = btn.closest('form') || document.getElementById('fExpIuran');
+        const input = form ? form.querySelector('#iuranExportMode') : null;
+        if (input) input.value = mode;
+        menu.removeAttribute('open');
+      }));
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('details.export-menu')) closeAll(); });
+  })();
+
   /* modal */
   /* iframe di dalam modal (video panduan / dokumen PDF) dimuat saat modal dibuka
      dan dilepas saat ditutup → halaman ringan & pemutaran video berhenti. */
