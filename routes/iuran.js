@@ -3113,8 +3113,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         const siswaG = rekap.filter(r => r.items.some(x => x.grup_id === g.id));
         return `<div class="rincian-page">
         <div class="rincian-title">RINCIAN BULANAN — ${esc(g.nama)} (Jumlah Dibayar per Bulan)</div>
-        <table class="tbl iuran-rekap-small iuran-rincian-tbl small"><thead>
-          <tr><th class="nw">No</th><th>Nama</th><th class="nw">Kelas</th>
+        <table class="tbl iuran-rekap-small iuran-rincian-tbl small"><colgroup><col style="width:26px"><col style="width:150px"><col style="width:72px">${BULAN_TA.map(() => '<col>').join('')}<col style="width:76px"></colgroup><thead>
+          <tr><th class="iuran-no nw">No</th><th class="iuran-nama">Nama</th><th class="iuran-kelas nw">Kelas</th>
             ${BULAN_TA.map(b => `<th class="grp num">${esc(bulanLabel(b).toUpperCase())}</th>`).join('')}
             <th class="grp num">TOTAL DIBAYAR</th></tr>
         </thead><tbody>
@@ -3125,7 +3125,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             const x = det.find(y => y.bulan === b);
             return `<td class="num">${x ? num(x.dibayar) : '-'}</td>`;
           }).join('');
-          return `<tr><td class="num">${i + 1}</td><td>${esc(r.nama)}</td><td class="nw">${esc(r.kelas || '')}</td>${cells}
+          return `<tr><td class="iuran-no num">${i + 1}</td><td class="iuran-nama" title="${esc(r.nama)}">${esc(r.nama)}</td><td class="iuran-kelas nw">${esc(r.kelas || '')}</td>${cells}
             <td class="num total-pay">${num(it ? it.terbayar : 0)}</td></tr>`;
         }).join('')}
         </tbody><tfoot><tr><td colspan="3">TOTAL DIBAYAR</td>
@@ -3141,10 +3141,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).terbayar) || 0), 0))}</td>
         </tr></tfoot></table></div>`;
       }).join('')}` : `<div class="doc-title"><h3>Rekapitulasi Data Iuran Siswa</h3><div class="no">${rekap.length} siswa</div></div>
-      <table class="tbl iuran-rekap-tbl"><thead><tr><th class="iuran-no">No</th><th class="iuran-nama">Nama</th><th class="iuran-kelas">Kelas</th>
+      <table class="tbl iuran-rekap-tbl"><colgroup><col style="width:28px"><col style="width:22%"><col style="width:10%">${groups.map(() => '<col>').join('')}<col><col><col><col></colgroup><thead><tr><th class="iuran-no">No</th><th class="iuran-nama">Nama</th><th class="iuran-kelas">Kelas</th>
         ${groups.map(g => `<th class="num">${esc(g.nama)}</th>`).join('')}
         <th class="num">Total Tagihan</th><th class="num">Sudah Dibayar</th><th class="num">Potongan</th><th class="num">Terhutang</th></tr></thead><tbody>
-      ${rekap.map((r, i) => `<tr><td class="iuran-no num">${i + 1}</td><td class="iuran-nama">${esc(r.nama)}</td><td class="iuran-kelas">${esc(r.kelas || '')}</td>
+      ${rekap.map((r, i) => `<tr><td class="iuran-no num">${i + 1}</td><td class="iuran-nama" title="${esc(r.nama)}">${esc(r.nama)}</td><td class="iuran-kelas" title="${esc(r.kelas || '')}">${esc(r.kelas || '')}</td>
         ${groups.map(g => { const it = r.items.find(x => x.grup_id === g.id); return `<td class="num">${it ? num(it.nominal) : '-'}</td>`; }).join('')}
         <td class="num">${num(r.tagihan)}</td><td class="num">${num(r.terbayar)}</td><td class="num">${num(r.potongan)}</td><td class="num">${num(r.sisa)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="${3 + groups.length}">TOTAL</td>
@@ -3160,20 +3160,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .tbl.small{font-size:5.7pt}
         .tbl.small th,.tbl.small td{padding:1mm .45mm;word-break:normal}
         .tbl.small th{white-space:nowrap}
-        .tbl.iuran-rekap-tbl,.tbl.iuran-rekap-small{font-size:10pt;line-height:1.2}
-        .tbl.iuran-rekap-tbl th,.tbl.iuran-rekap-tbl td,.tbl.iuran-rekap-small th,.tbl.iuran-rekap-small td{padding:3px 6px;line-height:1.2;vertical-align:middle}
-        .tbl.iuran-rekap-tbl th.iuran-no,.tbl.iuran-rekap-tbl td.iuran-no,.tbl.iuran-rekap-small th.nw:first-child,.tbl.iuran-rekap-small td.num:first-child{width:32px;min-width:32px;max-width:32px;text-align:center;white-space:nowrap}
-        .tbl.iuran-rekap-tbl th.iuran-nama,.tbl.iuran-rekap-tbl td.iuran-nama,.tbl.iuran-rekap-small td:nth-child(2){white-space:nowrap;overflow:visible}
-        .tbl.iuran-rekap-tbl th.iuran-kelas,.tbl.iuran-rekap-tbl td.iuran-kelas,.tbl.iuran-rekap-small td:nth-child(3){white-space:nowrap}
-        .tbl.iuran-rekap-tbl td.num,.tbl.iuran-rekap-tbl th.num,.tbl.iuran-rekap-small td.num,.tbl.iuran-rekap-small th.num{white-space:nowrap}
+        .tbl.iuran-rekap-tbl,.tbl.iuran-rekap-small{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:9pt;line-height:1.15}
+        .tbl.iuran-rekap-tbl th,.tbl.iuran-rekap-tbl td,.tbl.iuran-rekap-small th,.tbl.iuran-rekap-small td{padding:2px 4px;line-height:1.15;vertical-align:middle;border-left:1px solid #bfbfbf;border-right:1px solid #bfbfbf}
+        .tbl.iuran-rekap-tbl th.iuran-no,.tbl.iuran-rekap-tbl td.iuran-no,.tbl.iuran-rekap-small th.iuran-no,.tbl.iuran-rekap-small td.iuran-no{width:26px;min-width:26px;max-width:26px;text-align:center;white-space:nowrap}
+        .tbl.iuran-rekap-tbl th.iuran-nama,.tbl.iuran-rekap-tbl td.iuran-nama,.tbl.iuran-rincian-tbl th.iuran-nama,.tbl.iuran-rincian-tbl td.iuran-nama{width:150px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tbl.iuran-rekap-tbl th.iuran-kelas,.tbl.iuran-rekap-tbl td.iuran-kelas,.tbl.iuran-rincian-tbl th.iuran-kelas,.tbl.iuran-rincian-tbl td.iuran-kelas{width:72px;max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tbl.iuran-rekap-tbl td.num,.tbl.iuran-rekap-tbl th.num,.tbl.iuran-rekap-small td.num,.tbl.iuran-rekap-small th.num,.tbl.iuran-rincian-tbl td.total-pay{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .tbl.iuran-rekap-tbl tr,.tbl.iuran-rekap-small tr{page-break-inside:avoid;break-inside:avoid}
         .tbl.small th.grp{background:#F8E4D3;text-align:center}
         .tbl.small .nw{white-space:nowrap}
-        .tbl.small td:nth-child(2){width:23mm}
-        .tbl.small td:nth-child(3){width:12mm}
         .tbl.small .total-pay{font-weight:800}
         .rincian-page{page-break-before:always;margin-top:5mm}
+        .tbl.iuran-rincian-tbl{font-size:8.5pt}
         .rincian-title{font-weight:800;font-size:10pt;margin-bottom:2mm}
+        @page{size:A4 ${dataOrient === 'portrait' ? 'portrait' : 'landscape'};margin:8mm 10mm}
         thead{display:table-header-group} tr{page-break-inside:avoid}`;
       return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Data Iuran', no: '', body, backHref: '/iuran/data', css, orient: dataOrient, selfPath: req.url }));
     }
