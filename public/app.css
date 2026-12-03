@@ -67,7 +67,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .nav{padding:6px 12px 20px; overflow-y:auto; flex:1}
 .nav-label{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.14em; color:var(--sidebar-ink,#fff); opacity:.72; padding:16px 12px 7px}
 .nav a{
-  display:flex; align-items:center; gap:11px; padding:9.5px 12px; margin-bottom:2px;
+  display:flex; align-items:center; gap:11px; padding:8.5px 12px; margin-bottom:1px;
   border-radius:11px; color:var(--sidebar-ink,#fff); font-weight:500; font-size:13.5px; transition:.16s;
 }
 .nav a svg{width:17px;height:17px;flex:0 0 17px;opacity:.75}
@@ -85,9 +85,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .nav a .pill{margin-left:auto; font-size:10.5px; background:var(--o-100); color:var(--o-700); padding:2px 7px; border-radius:20px; font-weight:700}
 .nav a.active .pill{background:rgba(255,255,255,.25); color:#fff}
 /* menu akordeon */
-.nav-group{margin-bottom:2px}
+.nav-group{margin:0 0 1px}
 .nav-toggle{
-  display:flex; align-items:center; gap:11px; width:100%; padding:9.5px 12px; border:0;
+  display:flex; align-items:center; gap:11px; width:100%; min-height:38px; padding:8.5px 12px; border:0;
   background:transparent; border-radius:11px; color:var(--ink-2); font-family:inherit;
   font-weight:650; font-size:13.5px; line-height:1.3; cursor:pointer; text-align:left; transition:.18s; color:var(--sidebar-ink,#fff);
 }
@@ -97,11 +97,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .nav-toggle .chev{width:15px;height:15px;flex:0 0 15px;opacity:.5;transform:rotate(0);transition:transform 200ms cubic-bezier(.25,1,.5,1),opacity 150ms ease}
 .nav-group.open > .nav-toggle{color:var(--sidebar-ink,#fff); background:rgba(255,255,255,.14)}
 .nav-group.open > .nav-toggle .chev{transform:rotate(180deg); opacity:.85}
-.nav-sec{display:grid;grid-template-rows:0fr;overflow:hidden;padding:0;margin:2px 0 2px 19px;border-left:1px solid transparent;opacity:0;transform:translateY(-3px);transition:grid-template-rows 200ms cubic-bezier(.25,1,.5,1),opacity 150ms ease,transform 200ms cubic-bezier(.25,1,.5,1),border-color 150ms ease,padding 200ms cubic-bezier(.25,1,.5,1);will-change:grid-template-rows,transform,opacity}
-.nav-sec>*{min-height:0;overflow:hidden}
-.nav-sec a{padding:8px 10px; font-size:13px; margin-left:2px}
-.nav-group.open > .nav-sec{grid-template-rows:1fr;padding:3px 0 5px;border-left:1px dashed var(--sidebar-line,rgba(255,255,255,.22));opacity:1;transform:translateY(0)}
-.nav-single{margin-bottom:2px}
+.nav-sec{display:grid;grid-template-rows:0fr;overflow:hidden;padding:0;margin:0 0 0 19px;border-left:1px solid transparent;opacity:0;transition:grid-template-rows 200ms cubic-bezier(.25,1,.5,1),opacity 150ms ease,border-color 150ms ease,padding 200ms cubic-bezier(.25,1,.5,1)}
+.nav-sec-inner{min-height:0;overflow:hidden}
+.nav-sec a{padding:7px 10px;line-height:1.25;font-size:13px;margin:0 0 1px 2px}
+.nav-group.open > .nav-sec{grid-template-rows:1fr;padding:2px 0 4px;border-left:1px dashed var(--sidebar-line,rgba(255,255,255,.22));opacity:1}
+.nav-single{margin-bottom:1px}
 .nav-empty{padding:14px 12px; font-size:12.5px; color:var(--muted); line-height:1.5}
 .side-foot{padding:14px; border-top:1px solid var(--sidebar-line,rgba(255,255,255,.22)); font-size:11.5px; color:var(--sidebar-ink,#fff); opacity:.82}
 .main{flex:1; min-width:0; display:flex; flex-direction:column;transition:flex-basis 200ms cubic-bezier(.25,1,.5,1),width 200ms cubic-bezier(.25,1,.5,1),transform 200ms cubic-bezier(.25,1,.5,1)}
@@ -783,7 +783,7 @@ tr.month-row:hover > td{background:#FFF4E9}
   .shell.nav-collapsed .nav-toggle{justify-content:center;padding:10px 6px}
   .shell.nav-collapsed .nav-toggle .nav-tg-txt,
   .shell.nav-collapsed .nav-toggle .chev{display:none}
-  .shell.nav-collapsed .nav-sec{display:grid !important;grid-template-rows:0fr !important;opacity:0!important;transform:translateY(-3px)!important;padding:0!important}
+  .shell.nav-collapsed .nav-sec{display:grid !important;grid-template-rows:0fr !important;opacity:0!important;padding:0!important;margin-left:0!important}
   .shell.nav-collapsed .nav a{justify-content:center;padding:10px 6px;position:relative}
   .shell.nav-collapsed .nav a span:not(.pill){display:none}
   .shell.nav-collapsed .nav a .pill{position:absolute;transform:translate(14px,-12px);font-size:9.5px;padding:1px 5px}
@@ -1399,7 +1399,7 @@ html[data-mode="dark"] .tabbar button:hover,html[data-mode="dark"] .tabbar butto
   .shell.nav-collapsed.hover-open .nav-sec a{padding:8px 10px}
   .shell.nav-collapsed.hover-open .nav a span:not(.pill){display:inline}
   .shell.nav-collapsed.hover-open .nav a .pill{position:static;transform:none;font-size:10.5px;padding:2px 7px}
-  .shell.nav-collapsed.hover-open .nav-sec{display:grid !important;grid-template-rows:1fr !important;opacity:1!important;transform:translateY(0)!important;padding:3px 0 5px!important}
+  .shell.nav-collapsed.hover-open .nav-sec{display:grid !important;grid-template-rows:1fr !important;opacity:1!important;padding:2px 0 4px!important;margin-left:19px!important}
   .shell.nav-collapsed.hover-open .nav-single a span{display:inline}
   .shell.nav-collapsed.hover-open .side-foot{text-align:left;font-size:11.5px;padding:14px}
   .shell.nav-collapsed.hover-open .sb-switch{justify-content:flex-start}
