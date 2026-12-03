@@ -289,21 +289,31 @@ td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:n
 .empty p{font-size:12.5px;margin:0}
 
 /* modal */
-.modal{position:fixed; inset:0; z-index:90; display:flex;visibility:hidden;pointer-events:none;align-items:flex-start;justify-content:center;padding:34px 16px;overflow-y:auto;background:rgba(42,26,18,0);backdrop-filter:blur(0);opacity:0;transform:translateZ(0);transition:opacity 150ms ease-out,background-color 150ms ease-out,backdrop-filter 150ms ease-out,visibility 0s linear 150ms}
+.modal{position:fixed; inset:0; z-index:90; display:flex;visibility:hidden;pointer-events:none;align-items:center;justify-content:center;padding:16px;overflow:hidden;background:rgba(42,26,18,0);backdrop-filter:blur(0);opacity:0;transform:translateZ(0);transition:opacity 150ms ease-out,background-color 150ms ease-out,backdrop-filter 150ms ease-out,visibility 0s linear 150ms}
 .modal.show{visibility:visible;pointer-events:auto;background:rgba(42,26,18,.42);backdrop-filter:blur(4px);opacity:1;transition:opacity 150ms ease-out,background-color 150ms ease-out,backdrop-filter 150ms ease-out,visibility 0s}
-.modal-box{background:#fff; border-radius:var(--r-xl); width:100%; max-width:680px; box-shadow:var(--sh-2); opacity:0;transform:scale(.95) translateY(4px);transform-origin:center top;margin:auto;transition:opacity 180ms cubic-bezier(.16,1,.3,1),transform 180ms cubic-bezier(.16,1,.3,1);will-change:transform,opacity}
+.modal-box{background:#fff; border-radius:16px; width:100%; max-width:680px; max-height:90vh; max-height:calc(100vh - 32px); height:auto; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 70px -18px rgba(42,26,18,.42); opacity:0;transform:scale(.95) translateY(4px);transform-origin:center center;margin:auto;transition:opacity 180ms cubic-bezier(.16,1,.3,1),transform 180ms cubic-bezier(.16,1,.3,1);will-change:transform,opacity}
 .modal.show .modal-box{opacity:1;transform:scale(1) translateY(0)}
 .modal.modal-closing{visibility:visible;pointer-events:none;opacity:0;background:rgba(42,26,18,0);backdrop-filter:blur(0);transition:opacity 130ms ease-out,background-color 130ms ease-out,backdrop-filter 130ms ease-out}
 .modal.modal-closing .modal-box{opacity:0;transform:scale(.97);transition:opacity 130ms cubic-bezier(.4,0,1,1),transform 130ms cubic-bezier(.4,0,1,1)}
 .modal-box.wide{max-width:840px}
-.modal-head{display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:1px solid var(--line)}
-.modal-head h3{font-size:16px}
-.modal-body{padding:22px 24px}
-.modal-foot{padding:16px 24px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; background:#FFFCFA; border-radius:0 0 var(--r-xl) var(--r-xl); flex-wrap:wrap}
+.modal-head{display:flex; align-items:center; justify-content:space-between; flex:0 0 auto; padding:20px 24px; border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:16px;min-width:0;margin:0;overflow-wrap:anywhere}
+.modal-head .xbtn{flex:0 0 32px}
+.modal-body{padding:22px 24px; min-height:0; height:auto; flex:1 1 0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; -webkit-overflow-scrolling:touch}
+.modal-body::-webkit-scrollbar{width:8px}
+.modal-body::-webkit-scrollbar-track{background:transparent}
+.modal-body::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+.modal-foot{padding:16px 24px; flex:0 0 auto; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; background:#FFFCFA; border-radius:0 0 var(--r-xl) var(--r-xl); flex-wrap:wrap}
+.modal-foot>.btn,.modal-foot>a{flex:0 0 auto}
+.modal-body .field{margin-bottom:12px}
+.modal-body .row2{gap:10px}
+.modal-body .row2 .field{margin-bottom:12px}
+.modal-body .alert{margin-bottom:12px}
+.modal-body .check{margin-bottom:10px}
 .xbtn{border:0;background:#F7F1EB;width:32px;height:32px;border-radius:9px;cursor:pointer;color:var(--ink-2);font-size:17px;line-height:1}
 .xbtn:hover{background:var(--o-100); color:var(--o-700)}
 .app-confirm{z-index:140;align-items:center;padding:20px;background:rgba(22,18,35,.58);backdrop-filter:blur(7px)}
-.app-confirm .app-confirm-box{max-width:440px;padding:30px 30px 24px;border:1px solid rgba(255,255,255,.55);text-align:center;overflow:hidden}
+.app-confirm .app-confirm-box{max-width:440px;max-height:calc(100vh - 32px);padding:30px 30px 24px;border:1px solid rgba(255,255,255,.55);border-radius:16px;text-align:center;overflow-y:auto;overflow-x:hidden}
 .app-confirm-top{display:flex;justify-content:center;margin:0 0 17px}
 .app-confirm-icon{width:58px;height:58px;border-radius:19px;display:grid;place-items:center;color:var(--o-700);background:var(--o-50);box-shadow:inset 0 0 0 1px var(--line)}
 .app-confirm-icon svg{width:29px;height:29px}
@@ -790,7 +800,21 @@ tr.month-row:hover > td{background:#FFF4E9}
   .shell.nav-collapsed .side-foot{text-align:center;font-size:10px;padding:10px 4px}
   .shell.nav-collapsed .nav-single a span{display:none}
 }
-@media (max-width:980px){ .collapse-btn{display:none} }
+@media (max-height:560px){
+  .modal{padding:8px}
+  .modal-box{max-height:calc(100vh - 16px)}
+  .modal-head{padding:12px 16px}
+  .modal-body{padding:14px 16px}
+  .modal-foot{padding:10px 16px}
+}
+@media (max-width:980px){
+  .collapse-btn{display:none}
+  .modal{padding:12px}
+  .modal-box{max-height:90vh;max-height:calc(100vh - 24px);border-radius:16px}
+  .modal-head{padding:16px 18px}
+  .modal-body{padding:18px}
+  .modal-foot{padding:12px 18px}
+}
 
 /* ===== ronde 10: modul slip gaji modern & portal pegawai ===== */
 /* tabel modern slip di SIMKEU (sejajar dengan modul lain) */
@@ -1155,6 +1179,8 @@ html[data-mode="dark"] tbody td{border-bottom-color:#262040}
 html[data-mode="dark"] tbody tr:hover{background:#241E3E}
 html[data-mode="dark"] tfoot td{background:#241E3E;border-top-color:var(--line)}
 html[data-mode="dark"] .modal-foot{background:#1E1934;border-top-color:var(--line)}
+.modal-body>.toggle-form{margin-bottom:0}
+.modal-foot .btn{min-height:40px}
 html[data-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 html[data-mode="dark"] select,
 html[data-mode="dark"] textarea{background:#141126;border-color:var(--line-2);color:var(--ink)}
