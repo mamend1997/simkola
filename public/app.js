@@ -457,7 +457,24 @@
     if (!m) return;
     m.querySelectorAll('iframe[data-src]').forEach(f => f.removeAttribute('src'));
   }
-  function open(id) { const m = document.getElementById(id); if (m) { m.classList.remove('modal-closing'); m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } }
+  function portalModalToBody(m) {
+    if (!m || m.parentElement === document.body) return;
+    m.__modalParent = m.parentElement;
+    m.__modalNext = m.nextSibling;
+    document.body.appendChild(m);
+  }
+  function restoreModalFromBody(m) {
+    if (!m || m.parentElement !== document.body) return;
+    const parent = m.__modalParent;
+    const next = m.__modalNext;
+    try {
+      if (parent && parent.isConnected) {
+        if (next && next.parentElement === parent) parent.insertBefore(m, next);
+        else parent.appendChild(m);
+      }
+    } catch (e) { }
+  }
+  function open(id) { const m = document.getElementById(id); if (m) { portalModalToBody(m); m.classList.remove('modal-closing'); m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } }
   function close(m) {
     if (!m || m.classList.contains('modal-closing')) return;
     m.classList.remove('show');
@@ -466,6 +483,7 @@
     document.body.style.overflow = '';
     window.setTimeout(() => {
       m.classList.remove('modal-closing');
+      restoreModalFromBody(m);
       if (!document.querySelector('.modal.show')) document.body.style.overflow = '';
     }, 130);
   }
@@ -1327,8 +1345,7 @@ function terbilang(n) {
         if (summary) summary.textContent = 'Belum ada kelompok yang dipilih — centang dulu kelompok penerimaan pada tabel, lalu klik lagi.';
         if (bkuWrap) bkuWrap.hidden = false;
         if (nonBkuBtn) nonBkuBtn.hidden = false;
-        modal.classList.add('show');
-        document.body.style.overflow = 'hidden';
+        open(modal.id);
         return;
       }
       if (holder) {
@@ -1340,8 +1357,7 @@ function terbilang(n) {
       }
       if (bkuWrap) bkuWrap.hidden = picked.length > 0 && picked.every(b => b.dataset.targetBku);
       if (nonBkuBtn) nonBkuBtn.hidden = picked.length > 0 && picked.every(b => b.dataset.nonbkuAllowed === '0');
-      modal.classList.add('show');
-      document.body.style.overflow = 'hidden';
+      open(modal.id);
     });
   });
 
@@ -2240,8 +2256,8 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
   const qa = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
   if (!q) return;
 
-  const openModal = id => { const m = document.getElementById(id); if (m) m.classList.add('show'); };
-  const closeModal = id => { const m = document.getElementById(id); if (m) m.classList.remove('show'); };
+  const openModal = id => open(id);
+  const closeModal = id => close(document.getElementById(id));
 
   /* ---- helper: isi variabel {tag} pada template ---- */
   function fillTags(tpl, vars) {
