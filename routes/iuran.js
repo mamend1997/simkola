@@ -929,8 +929,24 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <a class="btn btn-sm" target="_blank" href="${esc(tagihanPdfHref)}">${ui.icon('printer')}Cetak Tagihan PDF</a>
           <a class="btn btn-sm wa-icon-btn" href="${c.base}/iuran/pengingat">${ui.icon('whatsapp')}Jadwal Pengingat</a>
           ${canExport ? `<form method="get" action="${c.base}/iuran/export" id="fExpIuran" style="display:inline-flex;gap:6px">${keepHidden}
+            <input type="hidden" name="mode" id="iuranExportMode" value="year">
+            ${groups.some(g => g.jenis === 'bulanan') ? `
+            <details class="export-menu" data-export-menu>
+              <summary class="btn btn-sm">${ui.icon('download')}Export Excel</summary>
+              <div class="export-menu-list">
+                <button type="submit" name="format" value="xlsx" data-export-mode="year">Rekap per Tahun</button>
+                <button type="submit" name="format" value="xlsx" data-export-mode="month">Cetak per Bulan</button>
+              </div>
+            </details>
+            <details class="export-menu" data-export-menu>
+              <summary class="btn btn-sm">${ui.icon('printer')}Export PDF</summary>
+              <div class="export-menu-list">
+                <button type="submit" name="format" value="pdf" formtarget="_blank" data-export-mode="year">Rekap per Tahun</button>
+                <button type="submit" name="format" value="pdf" formtarget="_blank" data-export-mode="month">Cetak per Bulan</button>
+              </div>
+            </details>` : `
             <button class="btn btn-sm" name="format" value="xlsx">${ui.icon('download')}Export Excel</button>
-            <button class="btn btn-sm" name="format" value="pdf" formtarget="_blank">${ui.icon('printer')}Export PDF</button>
+            <button class="btn btn-sm" name="format" value="pdf" formtarget="_blank">${ui.icon('printer')}Export PDF</button>`}
             <button class="btn btn-sm" formaction="${c.base}/iuran/tagihan/pdf" formmethod="get" formtarget="_blank">${ui.icon('printer')}Cetak Tagihan Terpilih</button>
           </form>` : ''}
           ${editable ? `<button type="button" class="btn btn-sm wa-icon-btn" data-open="mWaMassal">${ui.icon('whatsapp')}Kirim WA Massal</button>` : ''}
@@ -3087,19 +3103,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ? allGroups.filter(g => d.grupIds.includes(g.id))
       : allGroups.filter(g => rekap.some(r => r.items.some(it => it.grup_id === g.id)));
     const bulanan = groups.filter(g => g.jenis === 'bulanan');
+    const exportMode = bulanan.length && req.query.get('mode') === 'month' ? 'month' : 'year';
     if (req.query.get('format') === 'pdf') {
-      const body = `<div class="doc-title"><h3>Rekapitulasi Data Iuran Siswa</h3><div class="no">${rekap.length} siswa</div></div>
-      <table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th>
-        ${groups.map(g => `<th class="num">${esc(g.nama)}</th>`).join('')}
-        <th class="num">Total Tagihan</th><th class="num">Sudah Dibayar</th><th class="num">Potongan</th><th class="num">Terhutang</th></tr></thead><tbody>
-      ${rekap.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas || '')}</td>
-        ${groups.map(g => { const it = r.items.find(x => x.grup_id === g.id); return `<td class="num">${it ? num(it.nominal) : '-'}</td>`; }).join('')}
-        <td class="num">${num(r.tagihan)}</td><td class="num">${num(r.terbayar)}</td><td class="num">${num(r.potongan)}</td><td class="num">${num(r.sisa)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="${3 + groups.length}">TOTAL</td>
-        <td class="num">${num(rekap.reduce((s, r) => s + r.tagihan, 0))}</td>
-        <td class="num">${num(rekap.reduce((s, r) => s + r.terbayar, 0))}</td>
-        <td class="num">${num(rekap.reduce((s, r) => s + r.potongan, 0))}</td>
-        <td class="num">${num(rekap.reduce((s, r) => s + r.sisa, 0))}</td></tr></tfoot></table>
+      const body = exportMode === 'month' ? `<div class="doc-title"><h3>Rincian Bulanan SPP</h3><div class="no">${rekap.length} siswa</div></div>
       ${bulanan.map(g => {
         const siswaG = rekap.filter(r => r.items.some(x => x.grup_id === g.id));
         return `<div class="rincian-page">
@@ -3131,8 +3137,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           }).join('')}
           <td class="num">${num(siswaG.reduce((a, r) => a + Number(((r.items.find(x => x.grup_id === g.id) || {}).terbayar) || 0), 0))}</td>
         </tr></tfoot></table></div>`;
-      }).join('')}`;
-      const dataOrient = bulanan.length ? 'landscape' : printcfg.orient(req, dbm, 'laporan_piutang');
+      }).join('')}` : `<div class="doc-title"><h3>Rekapitulasi Data Iuran Siswa</h3><div class="no">${rekap.length} siswa</div></div>
+      <table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th>
+        ${groups.map(g => `<th class="num">${esc(g.nama)}</th>`).join('')}
+        <th class="num">Total Tagihan</th><th class="num">Sudah Dibayar</th><th class="num">Potongan</th><th class="num">Terhutang</th></tr></thead><tbody>
+      ${rekap.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas || '')}</td>
+        ${groups.map(g => { const it = r.items.find(x => x.grup_id === g.id); return `<td class="num">${it ? num(it.nominal) : '-'}</td>`; }).join('')}
+        <td class="num">${num(r.tagihan)}</td><td class="num">${num(r.terbayar)}</td><td class="num">${num(r.potongan)}</td><td class="num">${num(r.sisa)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="${3 + groups.length}">TOTAL</td>
+        <td class="num">${num(rekap.reduce((s, r) => s + r.tagihan, 0))}</td>
+        <td class="num">${num(rekap.reduce((s, r) => s + r.terbayar, 0))}</td>
+        <td class="num">${num(rekap.reduce((s, r) => s + r.potongan, 0))}</td>
+        <td class="num">${num(rekap.reduce((s, r) => s + r.sisa, 0))}</td></tr></tfoot></table>`;
+      const dataOrient = exportMode === 'month' && bulanan.length ? 'landscape' : printcfg.orient(req, dbm, 'laporan_piutang');
       const css = `@page{size:A4 ${dataOrient === 'portrait' ? 'portrait' : 'landscape'};margin:7mm}
         .doc{max-width:none;width:100%}
         .tbl{table-layout:fixed;width:100%}
@@ -3150,39 +3167,67 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         thead{display:table-header-group} tr{page-break-inside:avoid}`;
       return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Data Iuran', no: '', body, backHref: '/iuran/data', css, orient: dataOrient, selfPath: req.url }));
     }
-    // excel dinamis — tiap bulan punya kolom TAGIHAN / SUDAH DIBAYAR / SISA yang terpisah
-    const head = ['NO', 'NAMA', 'KELAS'];
-    for (const g of groups) {
-      if (g.jenis === 'bulanan') {
-        for (const b of BULAN_TA) {
-          const bl = bulanLabel(b).toUpperCase();
-          head.push(`${g.nama} - ${bl} TAGIHAN`, `${g.nama} - ${bl} SUDAH DIBAYAR`, `${g.nama} - ${bl} SISA`);
-        }
-        head.push(`${g.nama} - TOTAL TAGIHAN`, `${g.nama} - SUDAH DIBAYAR`, `${g.nama} - SISA`);
-      } else head.push(`${g.nama} - TAGIHAN`, `${g.nama} - SUDAH DIBAYAR`, `${g.nama} - SISA`);
-    }
-    head.push('TOTAL TAGIHAN', 'SUDAH DIBAYAR', 'POTONGAN', 'TERHUTANG');
-    const rows = [head.map(v => ({ v, bold: true }))];
     const pmapAll = payMapFor(rekap.flatMap(r => r.items.map(i => i.id)));
-    for (const r of rekap) {
-      const line = [rows.length, r.nama, r.kelas || ''];
-      for (const g of groups) {
-        const it = r.items.find(x => x.grup_id === g.id);
-        if (g.jenis === 'bulanan') {
+    let head;
+    let rows;
+    if (exportMode === 'month' && bulanan.length) {
+      head = ['NO', 'NAMA', 'KELAS'];
+      for (const g of bulanan) {
+        for (const b of BULAN_TA) head.push(`${g.nama} - ${bulanLabel(b).toUpperCase()} BAYAR`);
+      }
+      head.push('TOTAL DIBAYAR');
+      rows = [head.map(v => ({ v, bold: true }))];
+      for (const r of rekap) {
+        const line = [rows.length, r.nama, r.kelas || ''];
+        let totalDibayar = 0;
+        for (const g of bulanan) {
+          const it = r.items.find(x => x.grup_id === g.id);
           const detail = it ? monthlyDetail(it, g, pmapAll.get(it.id) || []) : [];
           for (const b of BULAN_TA) {
             const dt = detail.find(x => x.bulan === b);
-            line.push(dt ? Number(dt.tagihan) : 0, dt ? Number(dt.dibayar) : 0, dt ? Number(dt.sisa) : 0);
+            const val = dt ? Number(dt.dibayar || 0) : 0;
+            line.push(val); totalDibayar += val;
           }
-          line.push(it ? Number(it.nominal) : 0, it ? Number(it.terbayar) : 0, it ? Number(it.sisa) : 0);
-        } else line.push(it ? Number(it.nominal) : 0, it ? Number(it.terbayar) : 0, it ? Number(it.sisa) : 0);
+        }
+        line.push(totalDibayar);
+        rows.push(line);
       }
-      line.push(Number(r.tagihan), Number(r.terbayar), Number(r.potongan), Number(r.sisa));
-      rows.push(line);
+      const tot = ['', 'TOTAL DIBAYAR', ''];
+      for (let i = 3; i < head.length; i++) tot.push(rows.slice(1).reduce((s, r) => s + (Number(r[i]) || 0), 0));
+      rows.push(tot);
+    } else if (exportMode === 'year' && bulanan.length) {
+      head = ['NO', 'NAMA', 'KELAS', ...groups.map(g => g.nama), 'TOTAL TAGIHAN', 'SUDAH DIBAYAR', 'POTONGAN', 'TERHUTANG'];
+      rows = [head.map(v => ({ v, bold: true }))];
+      for (const r of rekap) {
+        const line = [rows.length, r.nama, r.kelas || ''];
+        for (const g of groups) {
+          const it = r.items.find(x => x.grup_id === g.id);
+          line.push(it ? Number(it.nominal || 0) : 0);
+        }
+        line.push(Number(r.tagihan), Number(r.terbayar), Number(r.potongan), Number(r.sisa));
+        rows.push(line);
+      }
+      const tot = ['', 'TOTAL', ''];
+      for (let i = 3; i < head.length; i++) tot.push(rows.slice(1).reduce((s, r) => s + (Number(r[i]) || 0), 0));
+      rows.push(tot);
+    } else {
+      head = ['NO', 'NAMA', 'KELAS'];
+      for (const g of groups) head.push(`${g.nama} - TAGIHAN`, `${g.nama} - SUDAH DIBAYAR`, `${g.nama} - SISA`);
+      head.push('TOTAL TAGIHAN', 'SUDAH DIBAYAR', 'POTONGAN', 'TERHUTANG');
+      rows = [head.map(v => ({ v, bold: true }))];
+      for (const r of rekap) {
+        const line = [rows.length, r.nama, r.kelas || ''];
+        for (const g of groups) {
+          const it = r.items.find(x => x.grup_id === g.id);
+          line.push(it ? Number(it.nominal || 0) : 0, it ? Number(it.terbayar || 0) : 0, it ? Number(it.sisa || 0) : 0);
+        }
+        line.push(Number(r.tagihan), Number(r.terbayar), Number(r.potongan), Number(r.sisa));
+        rows.push(line);
+      }
+      const tot = ['', 'TOTAL', ''];
+      for (let i = 3; i < head.length; i++) tot.push(rows.slice(1).reduce((s, r) => s + (Number(r[i]) || 0), 0));
+      rows.push(tot);
     }
-    const tot = ['', 'TOTAL', ''];
-    for (let i = 3; i < head.length; i++) tot.push(rows.slice(1).reduce((s, r) => s + (Number(r[i]) || 0), 0));
-    rows.push(tot);
     xlsxSend(res, 'data-iuran.xlsx', 'Data Iuran', rows, [6, 28, 14, ...head.slice(3).map(() => 15)]);
   });
 
