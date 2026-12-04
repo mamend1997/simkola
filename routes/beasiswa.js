@@ -24,14 +24,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       : db.prepare(sel + ' ORDER BY b.id DESC').all();
   }
   function sppTotals(taId) {
-    const paid = dbm.sppTerimaMap(taId);
-    const list = db.prepare('SELECT * FROM spp WHERE tahun_ajaran_id=?').all(taId);
-    let tagih = 0, terima = 0;
+    const list = dbm.sppRekap(taId);
+    let tagih = 0, terima = 0, potongan = 0;
     for (const r of list) {
-      tagih += Number(r.total_ditagihkan || 0);
-      terima += Number(r.diterima_manual || 0) + Number(paid[r.bulan] || 0);
+      tagih += Number(r.ditagihkan || 0);
+      terima += Number(r.diterima || 0);
+      potongan += Number(r.potongan || 0);
     }
-    return { tagih, terima, bruto: Math.max(0, tagih - terima) };
+    return { tagih, terima, potongan, bruto: Math.max(0, tagih - terima - potongan) };
   }
   function grupNominalMap() {
     const map = {};

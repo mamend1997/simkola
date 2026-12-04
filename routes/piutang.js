@@ -55,23 +55,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     return map;
   }
 
-  /** baris SPP satu tahun ajaran: tagihan + diterima manual + penerimaan otomatis dari transaksi */
+  /** baris SPP satu tahun ajaran: langsung dari Grup Iuran SPP, termasuk pembayaran & potongan. */
   function sppRows(taId) {
     if (!taId) return [];
-    const stored = db.prepare('SELECT * FROM spp WHERE tahun_ajaran_id=? ORDER BY bulan').all(taId);
-    const map = {}; stored.forEach(r => map[r.bulan] = r);
-    const auto = dbm.sppTerimaMap(taId);
-    return lib.BULAN.map((nama, i) => {
-      const b = i + 1;
-      const r = map[b] || { total_ditagihkan: 0, total_diterima: 0, diterima_manual: 0 };
-      const manual = Number(r.diterima_manual || 0);
-      const transaksi = Number(auto[b] || 0);
-      return {
-        bulan: b, nama, total_ditagihkan: Number(r.total_ditagihkan || 0),
-        diterima_manual: manual, diterima_transaksi: transaksi,
-        total_diterima: manual + transaksi
-      };
-    });
+    return dbm.sppRekap(taId).map(r => ({
+      bulan: r.bulan,
+      nama: lib.BULAN[((Number(r.bulan) - 1 + 12) % 12)],
+      total_ditagihkan: Number(r.ditagihkan || 0),
+      diterima_manual: 0,
+      diterima_transaksi: 0,
+      total_diterima: Number(r.diterima || 0),
+      potongan: Number(r.potongan || 0),
+      tunggakan: Number(r.tunggakan || 0)
+    }));
   }
 
   /* ================= halaman ================= */
@@ -118,10 +114,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     })();
     const totalTagih = sppList.reduce((s, r) => s + r.total_ditagihkan, 0);
     const totalTerima = sppList.reduce((s, r) => s + r.total_diterima, 0);
-    const beasiswaTa = dbm.beasiswaTotal(taId);
+    const totalPotongan = sppList.reduce((s, r) => s + Number(r.potongan || 0), 0);
+    const beasiswaTa = totalPotongan;
     const tunggakanBruto = Math.max(0, totalTagih - totalTerima);
-    const tunggakanSpp = Math.max(0, tunggakanBruto - beasiswaTa);
-    const editableSpp = c.can('piutang', 'create') || c.can('piutang', 'edit');
+    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - totalPotongan);
 
     const editP = req.query.get('edit') ? db.prepare('SELECT * FROM piutang WHERE id=?').get(req.query.get('edit')) : null;
 
@@ -366,29 +362,25 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
 
     <div class="card">
-      <div class="card-head"><div><h3>Tagihan SPP Siswa (Rekap Bulanan)</h3><div class="sub">Total ditagihkan bisa diedit · total diterima terkunci &amp; otomatis dari transaksi kode rekening 4.1.01 (Penerimaan SPP)</div></div>
+      <div class="card-head"><div><h3>Tagihan SPP Siswa (Rekap Bulanan)</h3><div class="sub">Ditagihkan, diterima, dan potongan dihitung langsung dari Grup Iuran SPP</div></div>
         <div class="toolbar">
           <a class="btn btn-sm" href="${c.base}/laporan?r=piutang&ta=${taId}" target="_blank">${ui.icon('printer')}Cetak Rekap SPP</a>
         </div>
       </div>
-      <form method="post" action="${c.base}/spp/save">
-        <input type="hidden" name="tahun_ajaran_id" value="${taId || ''}">
-        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima <span class="badge gray plain">terkunci</span></th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
+        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima</th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
           ${sppList.map(r => {
-      const tung = r.total_ditagihkan - r.total_diterima;
-      const pct = r.total_ditagihkan > 0 ? (r.total_diterima / r.total_ditagihkan) * 100 : 0;
+      const tung = Number(r.tunggakan || Math.max(0, r.total_ditagihkan - r.total_diterima - r.potongan));
+      const pct = r.total_ditagihkan > 0 ? ((r.total_diterima + Number(r.potongan || 0)) / r.total_ditagihkan) * 100 : 0;
       return `<tr><td class="t-strong">${r.nama}</td>
-            <td class="num">${editableSpp ? ui.moneyInput('tagih_' + r.bulan, r.total_ditagihkan) : rupiah(r.total_ditagihkan)}</td>
+            <td class="num">${rupiah(r.total_ditagihkan)}</td>
             <td class="num"><div class="t-strong">${rupiah(r.total_diterima)}</div>
-              <div class="t-sub">${r.diterima_transaksi ? `${rupiah(r.diterima_transaksi)} dari transaksi` : 'belum ada transaksi SPP'}${r.diterima_manual ? ` · ${rupiah(r.diterima_manual)} saldo awal` : ''}</div></td>
+              <div class="t-sub">Pembayaran Grup Iuran SPP${r.potongan ? ` · Potongan ${rupiah(r.potongan)}` : ''}</div></td>
             <td class="num" style="color:${tung > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(tung)}</td>
             <td>${ui.prog(pct, pct >= 95 ? 'g' : pct >= 70 ? '' : 'r')}<div class="t-sub">${pct.toFixed(0)}%</div></td></tr>`;
     }).join('')}
         </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td><td></td></tr></tfoot></table></div>
-        ${editableSpp ? `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Total Tagihan SPP</button></div>` : ''}
-      </form>
       <div class="alert info mt-2">${ui.icon('info')}<div><b>Beasiswa SPP:</b> ${rupiah(beasiswaTa)} dari <a href="${c.base}/beasiswa?ta=${taId}"><b>Master Data Beasiswa</b></a> otomatis mengurangi tunggakan SPP. Tunggakan bruto ${rupiah(tunggakanBruto)} → setelah beasiswa ${rupiah(tunggakanSpp)}.</div></div>
-      <p class="help mt-2">Kolom <b>Total Diterima</b> terkunci: nilainya bertambah otomatis setiap ada transaksi pemasukan dengan kode rekening <b>4.1.01 — Penerimaan SPP</b> pada bulan terkait. Sisa tunggakan (ditagihkan − diterima) dipakai sebagai nilai aset piutang pada Dashboard &amp; Rekonsiliasi Kas.</p>
+      <p class="help mt-2">Angka ditagihkan, diterima, potongan, dan tunggakan dihitung langsung dari tagihan serta pembayaran pada Grup Iuran SPP tahun pelajaran yang dipilih.</p>
     </div>
 
     <div class="card mt-3" id="rekapInput">
@@ -715,23 +707,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   /* ================= SPP ================= */
   post('/spp/save', (req, res) => {
     if (!guard(req, res, 'piutang', 'create')) return;
-    const taId = req.body.tahun_ajaran_id;
-    if (!taId) return backGo(req, res, 'Tahun ajaran belum dipilih.', 'err');
-    const auto = dbm.sppTerimaMap(taId);
-    db.transaction(() => {
-      for (let i = 1; i <= 12; i++) {
-        const tagih = lib.parseMoney(req.body['tagih_' + i]);
-        const existing = db.prepare('SELECT * FROM spp WHERE tahun_ajaran_id=? AND bulan=?').get(taId, i);
-        const manual = existing ? Number(existing.diterima_manual || 0) : 0;
-        // total_diterima hanya untuk kompatibilitas laporan lama — nilainya selalu = manual + transaksi
-        const terima = manual + Number(auto[i] || 0);
-        db.prepare(`INSERT INTO spp (tahun_ajaran_id,bulan,total_ditagihkan,total_diterima,keterangan,diterima_manual) VALUES (?,?,?,?,'',?)
-          ON CONFLICT(tahun_ajaran_id,bulan) DO UPDATE SET total_ditagihkan=excluded.total_ditagihkan, total_diterima=excluded.total_diterima`)
-          .run(taId, i, tagih, terima, manual);
-      }
-    })();
-    dbm.logAudit(req.user, 'EDIT', 'spp', `Memperbarui total tagihan SPP bulanan TA ${taId} (total diterima otomatis dari transaksi 4.1.01)`);
-    backGo(req, res, 'Total tagihan SPP diperbarui. Total diterima mengikuti transaksi Penerimaan SPP.', 'ok');
+    backGo(req, res, 'Target SPP dihitung dari Grup Iuran SPP dan tidak dapat diganti manual.', 'ok');
   });
 
   /* ================= import piutang ================= */
@@ -842,10 +818,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     })();
     const totalTagih = sppList.reduce((s, r) => s + r.total_ditagihkan, 0);
     const totalTerima = sppList.reduce((s, r) => s + r.total_diterima, 0);
-    const beasiswaTa = dbm.beasiswaTotal(taId);
+    const totalPotongan = sppList.reduce((s, r) => s + Number(r.potongan || 0), 0);
+    const beasiswaTa = totalPotongan;
     const tunggakanBruto = Math.max(0, totalTagih - totalTerima);
-    const tunggakanSpp = Math.max(0, tunggakanBruto - beasiswaTa);
-    const editableSpp = c.can('piutang', 'create') || c.can('piutang', 'edit');
+    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - totalPotongan);
     // realisasi riil dari data iuran (grup SPP)
     const series = dbm.sppSeries(taId);
     const realTotal = series.reduce((a, r) => a + r.diterima, 0);
@@ -880,25 +856,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card">
       <div class="card-head"><div><h3>Target &amp; Realisasi SPP (Rekap Bulanan)</h3>
-        <div class="sub">Kolom target boleh diubah · realisasi terkunci &amp; otomatis dari transaksi kode rekening 4.1.01</div></div>
-        <div class="toolbar"><a class="btn btn-sm" href="${c.base}/laporan?r=piutang&ta=${esc(taId || '')}" target="_blank">${ui.icon('printer')}Cetak Rekap</a></div></div>
-      <form method="post" action="${c.base}/spp/save">
-        <input type="hidden" name="tahun_ajaran_id" value="${esc(taId || '')}">
-        <input type="hidden" name="back" value="/spp">
-        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima <span class="badge gray plain">terkunci</span></th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
+        <div class="sub">Ditagihkan, diterima, dan potongan sinkron dengan pembayaran Grup Iuran SPP</div></div>
+        <div class="toolbar"><a class="btn btn-sm" href="${c.base}/laporan?r=spp&ta=${esc(taId || '')}" target="_blank">${ui.icon('printer')}Cetak Rekap</a></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima</th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
         ${sppList.map(r => {
-      const tung = r.total_ditagihkan - r.total_diterima;
-      const pct = r.total_ditagihkan > 0 ? (r.total_diterima / r.total_ditagihkan) * 100 : 0;
+      const tung = Number(r.tunggakan || Math.max(0, r.total_ditagihkan - r.total_diterima - r.potongan));
+      const pct = r.total_ditagihkan > 0 ? ((r.total_diterima + Number(r.potongan || 0)) / r.total_ditagihkan) * 100 : 0;
       return `<tr><td class="t-strong">${r.nama}</td>
-          <td class="num">${editableSpp ? ui.moneyInput('tagih_' + r.bulan, r.total_ditagihkan) : rupiah(r.total_ditagihkan)}</td>
+          <td class="num">${rupiah(r.total_ditagihkan)}</td>
           <td class="num"><div class="t-strong">${rupiah(r.total_diterima)}</div>
-            <div class="t-sub">${r.diterima_transaksi ? `${rupiah(r.diterima_transaksi)} dari transaksi` : 'belum ada transaksi SPP'}${r.diterima_manual ? ` · ${rupiah(r.diterima_manual)} saldo awal` : ''}</div></td>
+            <div class="t-sub">Pembayaran Grup Iuran SPP${r.potongan ? ` · Potongan ${rupiah(r.potongan)}` : ''}</div></td>
           <td class="num" style="color:${tung > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(tung)}</td>
           <td>${ui.prog(pct, pct >= 95 ? 'g' : pct >= 70 ? '' : 'r')}<div class="t-sub">${pct.toFixed(0)}%</div></td></tr>`;
     }).join('')}
         </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td><td></td></tr></tfoot></table></div>
-        ${editableSpp ? `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Total Tagihan SPP</button></div>` : ''}
-      </form>
       <div class="alert info mt-2">${ui.icon('info')}<div><b>Beasiswa SPP:</b> ${rupiah(beasiswaTa)} dari <a href="${c.base}/beasiswa?ta=${esc(taId || '')}"><b>Master Data Beasiswa</b></a> otomatis mengurangi tunggakan.
         Tunggakan bruto ${rupiah(tunggakanBruto)} → setelah beasiswa ${rupiah(tunggakanSpp)}.</div></div>
     </div>`;

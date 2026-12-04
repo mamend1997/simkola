@@ -2373,25 +2373,9 @@ function sppPeriode(ta, bulan) {
   return `${y}-${String(bulan).padStart(2, '0')}`;
 }
 /** total transaksi Penerimaan SPP (CoA 4.1.01) per bulan SPP */
-function sppTerimaMap(taId) {
-  const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId);
-  const out = {};
-  if (!ta) return out;
-  const paid = {};
-  for (const r of db.prepare(`SELECT substr(t.tanggal,1,7) p, COALESCE(SUM(t.nominal),0) s
-      FROM transaksi t JOIN coa c ON c.id=t.coa_id
-      WHERE t.status='posted' AND c.kode='4.1.01' GROUP BY p`).all()) paid[r.p] = Number(r.s || 0);
-  for (let b = 1; b <= 12; b++) {
-    const p = sppPeriode(ta, b);
-    if (paid[p]) out[b] = paid[p];
-  }
-  return out;
-}
-/** deret 12 bulan penerimaan SPP (untuk line chart dashboard) */
-function sppSeries(taId) {
-  const months = BULAN_TA.map(b => ({ bulan: b, label: `${String(NAMA_BULAN[b - 1] || '').slice(0, 3)}`, diterima: 0, ditagihkan: 0 }));
+function sppRekap(taId) {
+  const months = BULAN_TA.map(b => ({ bulan: b, label: `${String(NAMA_BULAN[b - 1] || '').slice(0, 3)}`, ditagihkan: 0, diterima: 0, potongan: 0, tunggakan: 0 }));
   if (!taId) return months;
-  // sumber angka = DATA IURAN RIIL (grup bulanan bernama SPP; bila tidak ada, seluruh grup bulanan)
   const groups = iuranGrupList(taId, {}).filter(g => g.jenis === 'bulanan');
   const sppOnly = groups.filter(g => /\bspp\b/i.test(String(g.nama || '').trim()));
   const use = sppOnly.length ? sppOnly : groups;
@@ -2399,20 +2383,87 @@ function sppSeries(taId) {
   const ids = new Set(use.map(g => g.id));
   const tags = iuranTagihanRows({ taId, aktifOnly: true }).filter(t => ids.has(t.grup_id));
   const pays = iuranPaysMap(tags.map(t => t.id));
-  const acc = new Map();
+  const acc = new Map(months.map(m => [m.bulan, { ditagihkan: 0, diterima: 0, potongan: 0 }]));
+
   for (const t of tags) {
     const tingkat = t.tingkat || siswaTingkat(t.siswa_id, t.tahun_ajaran_id);
-    for (const m of iuranMonthDetail(t.grup_id, pays.get(t.id) || [], tingkat)) {
-      const cur = acc.get(m.bulan) || { tagihan: 0, dibayar: 0 };
-      cur.tagihan += Number(m.tagihan || 0);
-      cur.dibayar += Number(m.dibayar || 0);
-      acc.set(m.bulan, cur);
+    const detail = iuranMonthDetail(t.grup_id, pays.get(t.id) || [], tingkat);
+    for (const m of detail) {
+      const cur = acc.get(m.bulan);
+      cur.ditagihkan += Number(m.tagihan || 0);
+    }
+    const payments = (pays.get(t.id) || []).filter(p => p.status !== 'void');
+    const explicitUsed = new Map();
+
+    // Pembayaran yang menyebut bulan dialokasikan ke bulan tersebut.
+    for (const p of payments) {
+      const b = Number(p.bulan || 0);
+      if (!acc.has(b)) continue;
+      const m = detail.find(x => x.bulan === b);
+      if (!m) continue;
+      const cur = acc.get(b);
+      const already = explicitUsed.get(b) || 0;
+      const cash = String(p.status || '').toLowerCase() === 'beasiswa'
+        ? 0 : (Number(p.dibayar || 0) > 0 ? Number(p.dibayar || 0) : Math.max(0, Number(p.jumlah || 0) - Number(p.potongan || 0)));
+      const pot = Number(p.potongan || 0);
+      const room = Math.max(0, Number(m.tagihan || 0) - already);
+      const cashUse = Math.min(room, cash);
+      const potUse = Math.min(Math.max(0, room - cashUse), pot);
+      cur.diterima += cashUse;
+      cur.potongan += potUse;
+      explicitUsed.set(b, already + cashUse + potUse);
+    }
+
+    // Pembayaran tanpa bulan dialokasikan FIFO ke bulan yang masih memiliki sisa.
+    const noMonth = payments.filter(p => !(Number(p.bulan || 0) > 0));
+    for (const p of noMonth) {
+      let cash = String(p.status || '').toLowerCase() === 'beasiswa'
+        ? 0 : (Number(p.dibayar || 0) > 0 ? Number(p.dibayar || 0) : Math.max(0, Number(p.jumlah || 0) - Number(p.potongan || 0)));
+      let pot = Number(p.potongan || 0);
+      for (const m of detail) {
+        if (cash <= 0 && pot <= 0) break;
+        const cur = acc.get(m.bulan);
+        const explicit = explicitUsed.get(m.bulan) || 0;
+        const allocatedTagihan = explicit + cur.diterima - detail.filter(x => x.bulan === m.bulan).reduce((sum, x) => sum + 0, 0);
+        const room = Math.max(0, Number(m.tagihan || 0) - explicit);
+        if (room <= 0) continue;
+        const potUse = Math.min(room, pot);
+        cur.potongan += potUse;
+        pot -= potUse;
+        const cashRoom = Math.max(0, room - potUse);
+        const cashUse = Math.min(cashRoom, cash);
+        cur.diterima += cashUse;
+        cash -= cashUse;
+        explicitUsed.set(m.bulan, explicit + potUse + cashUse);
+      }
     }
   }
+
   return months.map(m => {
-    const a = acc.get(m.bulan) || { tagihan: 0, dibayar: 0 };
-    return { ...m, diterima: a.dibayar, ditagihkan: a.tagihan };
+    const a = acc.get(m.bulan) || { ditagihkan: 0, diterima: 0, potongan: 0 };
+    return { ...m,
+      ditagihkan: a.ditagihkan,
+      diterima: a.diterima,
+      potongan: a.potongan,
+      tunggakan: Math.max(0, a.ditagihkan - a.diterima - a.potongan)
+    };
   });
+}
+function sppTerimaMap(taId) {
+  const out = {};
+  for (const r of sppRekap(taId)) out[r.bulan] = Number(r.diterima || 0);
+  return out;
+}
+/** deret 12 bulan penerimaan SPP (untuk line chart dashboard) */
+function sppSeries(taId) {
+  return sppRekap(taId).map(r => ({
+    bulan: r.bulan,
+    label: r.label,
+    diterima: Number(r.diterima || 0),
+    ditagihkan: Number(r.ditagihkan || 0),
+    potongan: Number(r.potongan || 0),
+    tunggakan: Number(r.tunggakan || 0)
+  }));
 }
 function sppTunggakan(tahunId) {
   const list = tahunId
@@ -2420,13 +2471,7 @@ function sppTunggakan(tahunId) {
     : db.prepare('SELECT * FROM tahun_ajaran').all();
   let total = 0;
   for (const ta of list) {
-    const paid = sppTerimaMap(ta.id);
-    let tung = 0;
-    for (const r of db.prepare('SELECT * FROM spp WHERE tahun_ajaran_id=?').all(ta.id)) {
-      const diterima = Number(r.diterima_manual || 0) + Number(paid[r.bulan] || 0);
-      tung += Math.max(0, Number(r.total_ditagihkan || 0) - diterima);
-    }
-    total += Math.max(0, tung - beasiswaTotal(ta.id));
+    total += sppRekap(ta.id).reduce((sum, r) => sum + Number(r.tunggakan || 0), 0);
   }
   return total;
 }
@@ -4255,7 +4300,10 @@ function iuranMonthDetail(grupId, payments, tingkat) {
   if (!months.length) return [];
   let pool = 0;
   for (const p of (payments || [])) {
-    const j = Number(p.jumlah || 0) + Number(p.potongan || 0);
+    const dibayar = Number(p.dibayar || 0);
+    const jumlah = Number(p.jumlah || 0);
+    const potongan = Number(p.potongan || 0);
+    const j = Math.max(0, (dibayar > 0 ? dibayar : jumlah) + potongan);
     if (!(j > 0)) continue;
     const m = p.bulan ? months.find(x => x.bulan === Number(p.bulan)) : null;
     if (m) {
@@ -5006,7 +5054,7 @@ module.exports = {
   getSetting, setSetting, settingsAll, logAudit, activeTahun, allTahun, allBku, allBkuRaw, bkuIuranGroups, bkuForIuranGrup, bkuRabRows, bkuRabSummary, autoBku,
   bkuSaldo, bkuIuranReceived, bkuUsesIuranSaldo, bkuIncomeEnabled, bkuTransactionVisibleSql, bkuRegularIncome, bkuTotals, bkuVisibleIncomeTotal, globalTotals, dbSizeBytes, storageQuotaBytes, storageInfo, kasBankTunai, asetKas, asetLain, pinjamanAkun,
   asetLedger, asetMutasi, pinjamanList, asetNonKasTotal,
-  piutangPegawaiTotal, piutangSisa, sppTunggakan, sppPeriode, sppTerimaMap, sppTampil, sppSeries,
+  piutangPegawaiTotal, piutangSisa, sppTunggakan, sppPeriode, sppTerimaMap, sppTampil, sppSeries, sppRekap,
   COA_EXPENSE_KATEGORI, COA_INCOME_KATEGORI, KATEGORI_LABEL, effKategori, cloneTaMaster, cloneKelasTa, autoGraduateStudents, purgeGhostData,
   sertifikasiTampil, piutangLainRows, piutangLainSisa, piutangLainTotal, piutangLainNeraca, honorTugasJam,
   piutangLainnyaTampil, piutangKategoriList, piutangKategoriById, piutangKategoriByNama,
