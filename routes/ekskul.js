@@ -148,7 +148,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         ${printKinds.map(jenis => `<a target="_blank" href="${c.base}/ekskul/cetak?periode=${esc(periode)}&amp;jenis=${encodeURIComponent(jenis)}">${esc(jenis)}</a>`).join('')}
       </div>
     </details>`;
-    const content = `<div class="between mb-2">
+    const content = `<div class="between mb-2 ekskul-topbar">
       <form method="get" action="${c.base}/ekskul" class="flex" style="gap:8px">
         <div class="field" style="margin:0"><label>Periode</label><input type="month" name="periode" value="${esc(periode)}" data-autosubmit></div>
       </form>
@@ -158,9 +158,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         ${editable ? `<button class="btn btn-primary" data-open="mAddEkskul">${ui.icon('plus')}Input Honor (Tabel Grid)</button>` : ''}
       </div>
     </div>
-    <div class="alert info mb-3">${ui.icon('info')}<div>Input honor di sini <b>tidak langsung</b> memotong BKU. Data masuk ke <b>Antrean Posting Honor Ekskul</b> untuk ditinjau, lalu diposting ke BKU sasaran.
-      Saat posting, setiap <b>jenis ekstrakurikuler</b> (mis. Pramuka &amp; Paskibra) dibuat sebagai <b>transaksi BKU tersendiri</b> — tidak digabung.
-      <br><b>Periode Kinerja/Honor</b> (mis. Oktober) tetap tercatat pada laporan honor, sedangkan <b>tanggal transaksi BKU</b> memakai tanggal aktual saat posting (hari ini) — tidak dipaksa ke akhir bulan.</div></div>
     <div class="card">
       <div class="card-head"><div><h3>Honor Pembina Ekstrakurikuler — ${esc(dbm.periodeLabel(periode))}</h3><div class="sub">${rows.length} pembina · total ${rupiah(total)}</div></div></div>
       ${rows.length ? `<div class="table-wrap sticky-head"><table><thead><tr>
