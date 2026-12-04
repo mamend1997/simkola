@@ -4340,7 +4340,7 @@ function iuranPaysMap(tagihanIds) {
 }
 /** tagihan + pembayaran (yang tidak di-void) */
 function iuranTagihanRows(opts = {}) {
-  let sql = `SELECT t.*, s.nama siswa_nama, s.nisn, s.parent_phone, k.nama kelas_nama, k.tingkat, g.nama grup_nama, g.jenis grup_jenis,
+  let sql = `SELECT t.*, s.nama siswa_nama, s.nisn, s.parent_phone, k.nama kelas_nama, k.nama_kelas, k.tingkat, k.urutan kelas_urutan, g.nama grup_nama, g.jenis grup_jenis,
       COALESCE((SELECT SUM(b.jumlah) FROM iuran_bayar b WHERE b.tagihan_id=t.id AND b.status<>'void'),0) terbayar,
       COALESCE((SELECT SUM(b.potongan) FROM iuran_bayar b WHERE b.tagihan_id=t.id AND b.status<>'void'),0) total_potongan,
       COALESCE((SELECT SUM(b.dibayar) FROM iuran_bayar b WHERE b.tagihan_id=t.id AND b.status<>'void'),0) kas_diterima,
@@ -4396,7 +4396,7 @@ function iuranRekapSiswa(rows) {
     let s = map.get(r.siswa_id);
     if (!s) {
       s = {
-        siswa_id: r.siswa_id, nama: r.siswa_nama, nisn: r.nisn, kelas: r.kelas_nama, parent_phone: r.parent_phone,
+        siswa_id: r.siswa_id, nama: r.siswa_nama, nisn: r.nisn, kelas: r.nama_kelas || r.kelas_nama, tingkat: r.tingkat || '', kelas_urutan: Number(r.kelas_urutan || 0), parent_phone: r.parent_phone,
         tahun_ajaran_id: r.tahun_ajaran_id, tagihan: 0, terbayar: 0, potongan: 0, kas: 0, sisa: 0,
         items: []
       };
@@ -4406,7 +4406,27 @@ function iuranRekapSiswa(rows) {
     s.sisa += r.sisa;
     s.items.push(r);
   }
-  return Array.from(map.values()).map(s => ({ ...s, sisa: Math.max(0, s.sisa) }));
+  return iuranSortRows(Array.from(map.values()).map(s => ({ ...s, sisa: Math.max(0, s.sisa) })));
+}
+/** Urutan cetak/ekspor iuran: tingkat → nama kelas → nama siswa (A–Z). */
+function iuranSortRows(rows) {
+  const text = v => String(v || '').trim();
+  const nameOf = r => text(r && (r.nama || r.siswa_nama || (r.siswa && r.siswa.nama)));
+  const classOf = r => text(r && (r.kelas || r.kelas_nama || (r.siswa && r.siswa.kelas)));
+  const tingkatOf = r => text(r && (r.tingkat || (r.siswa && r.siswa.tingkat)));
+  return Array.from(rows || []).sort((a, b) => {
+    const ca = classOf(a);
+    const cb = classOf(b);
+    const ta = tingkatUrut(tingkatOf(a));
+    const tb = tingkatUrut(tingkatOf(b));
+    if (ta !== tb && ca && cb) return ta - tb;
+    const kelasCmp = ca.localeCompare(cb, 'id', { sensitivity: 'base', numeric: true });
+    if (kelasCmp) return kelasCmp;
+    const ua = Number(a.kelas_urutan || a.urutan || 0);
+    const ub = Number(b.kelas_urutan || b.urutan || 0);
+    if (ua !== ub) return ua - ub;
+    return nameOf(a).localeCompare(nameOf(b), 'id', { sensitivity: 'base', numeric: true });
+  });
 }
 function iuranBayarRows(opts = {}) {
   let sql = `SELECT b.*, s.nama siswa_nama, s.nisn, k.nama kelas_nama, k.tingkat, g.nama grup_nama, g.jenis grup_jenis,
@@ -5078,7 +5098,7 @@ module.exports = {
   taAutoFor, taAutoId, TRASH_DAYS, TRASH_LABEL, trashAdd, trashList, trashPurge, trashRestore,
   SISWA_STATUS, programList, kelasList, kelasById, siswaList,
   penempatanList, penempatanSet, siswaSyncCurrent, taSortKey,
-  BULAN_TA, iuranGrupList, iuranNominalMap, iuranTotalFor, siswaTingkat, iuranMonthDetail, iuranPaysMap, iuranTagihanRows, iuranRekapSiswa, iuranBayarRows,
+  BULAN_TA, iuranGrupList, iuranNominalMap, iuranTotalFor, siswaTingkat, iuranMonthDetail, iuranPaysMap, iuranTagihanRows, iuranRekapSiswa, iuranSortRows, iuranBayarRows,
   ekskulRows, ekskulPending, dedupeAset,
   // ronde 9: analitik iuran, rekap sertifikasi, OTP portal, pesan orang tua, beasiswa siswa
   iuranAnalytics, sertifikasiRekap, otpCreate, otpGet, otpVerify,
