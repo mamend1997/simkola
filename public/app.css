@@ -1613,10 +1613,14 @@ html[data-mode="dark"] .pihak-btn{color:#B9B3CC}
 html[data-mode="dark"] .period-bar{background:#241F3A; border-color:#3A3358}
 html[data-mode="dark"] .period-bar input,html[data-mode="dark"] .period-bar select{background:#1C1830}
 
+.ekskul-topbar{position:relative;z-index:500}
 .export-menu{position:relative;display:inline-flex}
+.ekskul-topbar .export-menu{z-index:510}
+.ekskul-topbar .export-menu[open]{z-index:520}
 .export-menu>summary{list-style:none;cursor:pointer;user-select:none}
 .export-menu>summary::-webkit-details-marker{display:none}
 .export-menu-list{position:absolute;z-index:220;top:calc(100% + 6px);right:0;width:max-content;min-width:170px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-2)}
+.ekskul-topbar .export-menu-list{z-index:530}
 .export-menu-list button{display:block;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:9px 10px;border-radius:7px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .export-menu-list button:hover{background:var(--o-50);color:var(--o-700)}
 .export-menu-list a{display:block;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:7px;font-size:12.5px;font-weight:650}
