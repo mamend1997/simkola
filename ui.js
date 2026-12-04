@@ -184,7 +184,8 @@ const NAV = [
     id: 'piutang', group: 'Piutang', icon: 'card', items: [
       { href: '/piutang', key: 'piutang', label: 'Piutang Pegawai', icon: 'card' },
       { href: '/piutang-lain', key: 'piutang_lain', label: 'Piutang Sertifikasi', icon: 'shield' },
-      { href: '/piutang-lainnya', key: 'piutang_lainnya', label: 'Piutang Lainnya', icon: 'layers' }
+      { href: '/piutang-lainnya', key: 'piutang_lainnya', label: 'Piutang Lainnya', icon: 'layers' },
+      { href: '/pengingat-piutang', key: 'piutang_lainnya', activeKey: 'pengingat_piutang', label: 'Pengingat Piutang', icon: 'whatsapp' }
     ]
   },
   {

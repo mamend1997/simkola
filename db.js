@@ -1801,7 +1801,7 @@ const RESERVED_SLUGS = new Set(['login', 'logout', 'assets', 'favicon.ico', 'fav
   'beasiswa', 'ekskul', 'tahun-ajaran', 'anggaran', 'saldo-awal', 'mutasi-kas', 'mutasi-kelas', 'kelas',
   'program-keahlian', 'tutup-bulanan', 'desain-cetak', 'reset-tahun', 'audit-orphan', 'tampilan-menu',
   'tarif-honor', 'catatan-pegawai', 'pesan-orangtua', 'catatan-orangtua', 'siswa-nonaktif', 'portal-pegawai', 'portal-slip',
-  'pengaturan-backup', 'tema', 'spp', 'petunjuk',
+  'pengaturan-backup', 'pengingat-piutang', 'tema', 'spp', 'petunjuk',
   // halaman publik bertoken (BKU & Grup Iuran) tidak boleh dipakai sebagai slug portal sekolah
   'publik',
   // multi-tenant: halaman layanan & portal SaaS tidak boleh dipakai sebagai slug portal sekolah

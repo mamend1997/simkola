@@ -8,6 +8,7 @@ const printcfg = require('../printcfg');
  * Tanpa login petugas. Favicon mengikuti logo sekolah (route /favicon.ico).
  */
 const wa = require('../wa');
+const piutangAccess = require('../piutang_access');
 
 module.exports = ({ get, post, dbm, lib, ui }) => {
   const { db } = dbm;
@@ -19,7 +20,7 @@ module.exports = ({ get, post, dbm, lib, ui }) => {
   const slipUrl = (base, sub = '') => `${base}/${dbm.portalSlugs().slip}${sub}`;
   const kindUrl = (base, isSlip, sub = '') => isSlip ? slipUrl(base, sub) : pgUrl(base, sub);
 
-  function shell({ base, settings, content, title, aktif = 'piutang' }) {
+  function shell({ base, settings, content, title, aktif = 'piutang', noindex = false }) {
     const logo = settings.sekolah_logo
       ? `<img src="${esc(settings.sekolah_logo)}"${ui.logoSrcset(settings, "52px")} alt="Logo" width="52" height="52" fetchpriority="high" decoding="async">`
       : `<div class="p-logo-ph">${esc((settings.sekolah_nama || 'S').charAt(0))}</div>`;
@@ -30,6 +31,7 @@ module.exports = ({ get, post, dbm, lib, ui }) => {
     return `<!DOCTYPE html><html lang="id" data-mode="${ui.modeOf(settings)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ${esc(settings.sekolah_nama || 'Sekolah')}</title>
+${noindex ? '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">' : ''}
 ${ui.fontLinks()}
 ${ui.logoPreconnect([settings.sekolah_logo])}
 ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.sekolah_logo)}" fetchpriority="high">` : ''}
@@ -48,7 +50,7 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     ${lainnya}
   </header>
   ${content}
-  <footer class="portal-foot">© ${new Date().getFullYear()} ${esc(settings.sekolah_nama || '')}${footerId ? ' · ' + esc(footerId) : ''}<br>Data hanya ditampilkan setelah verifikasi OTP WhatsApp.</footer>
+  <footer class="portal-foot">© ${new Date().getFullYear()} ${esc(settings.sekolah_nama || '')}${footerId ? ' · ' + esc(footerId) : ''}<br>Data ditampilkan setelah verifikasi identitas.</footer>
 </div>
 <script src="${base}/assets/app.js?v=${ui.ASSET_V}" defer></script>
 </body></html>`;
@@ -127,6 +129,22 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     const base = req.BASE;
     if (dbm.getSetting('portal_pegawai_aktif', '1') !== '1') {
       return res.html(closedBlock(settings, base, 'Pengelola sekolah menonaktifkan portal piutang pegawai. Silakan hubungi bendahara sekolah.', 'piutang'));
+    }
+    const accessToken = String(req.query.get('akses') || '');
+    if (accessToken) {
+      const pegawaiId = piutangAccess.verifyToken(dbm, accessToken);
+      const pg = pegawaiId ? db.prepare('SELECT * FROM pegawai WHERE id=? AND aktif=1').get(pegawaiId) : null;
+      if (!pg) {
+        return res.html(shell({
+          base, settings, title: 'Tautan Tidak Valid', aktif: 'piutang', noindex: true,
+          content: searchBlock({ base, kind: 'piutang', err: 'Tautan pengingat tidak valid atau sudah kedaluwarsa. Minta bendahara mengirimkan pengingat terbaru.' })
+        }));
+      }
+      dbm.logAudit(null, 'PORTAL PIUTANG', 'piutang', `Portal publik: ${pg.nama} membuka rincian piutang via tautan aman`);
+      return res.html(shell({
+        base, settings, title: 'Rincian Piutang', aktif: 'piutang', noindex: true,
+        content: piutangResult({ base, settings, pg, directAccess: true })
+      }));
     }
     res.html(shell({ base, settings, title: 'Cek Piutang Pegawai', aktif: 'piutang', content: searchBlock({ base, kind: 'piutang' }) }));
   });
@@ -219,7 +237,7 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     </div>`;
   }
 
-  function piutangResult({ base, settings, pg, token = '', ok = '', err = '' }) {
+  function piutangResult({ base, settings, pg, token = '', ok = '', err = '', directAccess = false }) {
     // Sinkronkan status kolom + hitung agregat langsung dari tabel pembayaran (bukan cache),
     // sehingga transaksi yang sudah lunas TIDAK PERNAH muncul sebagai tagihan aktif.
     try { dbm.piutangSyncStatus(); } catch (e) { }
@@ -290,7 +308,7 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
         </div>
         <div class="center mt-2"><a class="btn" href="${pgUrl(base)}">${ui.icon('search')}Kembali ke Halaman Pencarian</a></div>
       </div>
-      ${catatanForm({ base, kind: 'piutang', pg, token, ok, err })}`;
+      ${directAccess ? '<p class="help">Tautan ini hanya untuk melihat rincian piutang. Untuk mengirim catatan kepada bendahara, buka portal dan verifikasi melalui OTP WhatsApp.</p>' : catatanForm({ base, kind: 'piutang', pg, token, ok, err })}`;
   }
 
   post('/portal-pegawai/verifikasi', (req, res) => {
