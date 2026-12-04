@@ -124,6 +124,23 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     return monthlyDetail(tagihan, grup, payments).find(m => m.bulan === Number(bulan)) || null;
   }
   function statusText(st) { return (STATUS_LABEL[st] || [st || '-'])[0]; }
+  /** Tanggal pembayaran terakhir (bukan tanggal dibuat) untuk tiap tagihan non-bulanan. */
+  function latestPaymentDates(tagihanIds) {
+    const ids = [].concat(tagihanIds || []).map(Number).filter(Boolean);
+    const out = new Map();
+    if (!ids.length) return out;
+    const placeholders = ids.map(() => '?').join(',');
+    const rows = db.prepare(`SELECT tagihan_id, tanggal
+      FROM iuran_bayar
+      WHERE status<>'void' AND tagihan_id IN (${placeholders})
+        AND COALESCE(tanggal,'')<>''
+        AND (COALESCE(jumlah,0)>0 OR COALESCE(dibayar,0)>0)
+      ORDER BY tanggal DESC, id DESC`).all(...ids);
+    for (const r of rows) {
+      if (!out.has(r.tagihan_id)) out.set(r.tagihan_id, r.tanggal);
+    }
+    return out;
+  }
 
   /* ---------- pilihan item iuran (per grup / per bulan) ---------- */
   /** "g:<tagihanId>" = satu grup (non-bulanan) · "m:<tagihanId>:<bulan>" = satu bulan */
@@ -589,6 +606,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     // sehingga TA lampau / TA baru tetap menampilkan daftar siswa yang benar.
     const siswaKelas = kelasId ? dbm.siswaList({ kelasId, taId, status: ['aktif', 'lulus', 'pindah', 'do'] }) : [];
     const tags = dbm.iuranTagihanRows({ grupId: g.id });
+    const paymentDates = g.jenis === 'nonbulanan' ? latestPaymentDates(tags.map(t => t.id)) : new Map();
     const assignedIds = new Set(tags.map(t => t.siswa_id));
     const editable = c.can('iuran', 'edit');
     const late = modalCollector();
@@ -670,12 +688,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-check-group-all="lepas">${ui.icon('check')}Pilih Semua</button>
             <button type="button" class="btn btn-sm" data-check-group-none="lepas">${ui.icon('x')}Hapus Ceklis</button>
+            <a class="btn btn-sm" href="${c.base}/iuran/grup/${g.id}/export">${ui.icon('download')}Export Excel</a>
             ${editable ? `<button class="btn btn-sm btn-danger" form="fLepas">${ui.icon('trash')}Hapus Penetapan Terpilih</button>` : ''}
           </div>
         </div>
         <div class="table-wrap sticky-head"><table><thead><tr>
           <th style="width:38px"><input type="checkbox" data-check-group-box="lepas" title="Pilih semua siswa yang ditetapkan"></th>
-          <th>NISN</th><th>Nama</th><th>Kelas</th><th class="num">Tagihan</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
+          <th>NISN</th><th>Nama</th><th>Kelas</th><th class="num">Tagihan</th><th class="num">Dibayar</th><th class="num">Sisa</th>${g.jenis === 'nonbulanan' ? '<th>Tanggal Pembayaran</th>' : ''}<th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${tags.map(t => {
         const lock = Number(t.beasiswa_locked) === 1;
         return `<tr class="${lock ? 'row-locked' : ''}">
@@ -683,6 +702,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td class="mono">${esc(t.nisn || '-')}</td>
           <td><a class="link-strong" href="${c.base}/iuran/data/${t.siswa_id}">${esc(t.siswa_nama)}</a></td><td>${esc(t.kelas_nama || '-')}</td>
           <td class="num">${rupiah(t.nominal)}</td><td class="num">${rupiah(t.terbayar)}</td><td class="num">${rupiah(t.sisa)}</td>
+          ${g.jenis === 'nonbulanan' ? `<td class="nowrap">${Number(t.terbayar) > 0 && paymentDates.get(t.id) ? tglID(paymentDates.get(t.id)) : '-'}</td>` : ''}
           <td>${statusBadge(t.status)}${lock ? '<div class="lock-note" style="margin-top:4px">Beasiswa · terlindungi</div>' : ''}</td>
           <td class="right nowrap"><a class="btn btn-sm" href="${c.base}/iuran/data/${t.siswa_id}">${ui.icon('eye')}Detail</a>
           ${editable && !lock ? `<button class="btn btn-sm btn-danger" form="fLepas" name="single" value="${t.id}" data-confirm-click="Hapus penetapan ${esc(t.grup_nama)} untuk ${esc(t.siswa_nama)}?" title="Hapus penetapan">${ui.icon('trash')}</button>` : ''}
@@ -692,6 +712,31 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${late.html()}
     </div>`;
     page(req, res, { title: 'Detail Grup Iuran', sub: `${g.nama} — penetapan & nominal`, active: 'iuran', content });
+  });
+
+  get('/iuran/grup/:id/export', (req, res) => {
+    guard(req, res, 'iuran', 'view');
+    const g = db.prepare('SELECT * FROM iuran_grup WHERE id=?').get(req.params.id);
+    if (!g) return res.notFound();
+    const tags = dbm.iuranTagihanRows({ grupId: g.id });
+    const paymentDates = g.jenis === 'nonbulanan' ? latestPaymentDates(tags.map(t => t.id)) : new Map();
+    const head = ['NO', 'NISN', 'NAMA SISWA', 'KELAS', 'NOMINAL TAGIHAN', 'TERBAYAR', 'SISA'];
+    if (g.jenis === 'nonbulanan') head.push('TANGGAL PEMBAYARAN');
+    head.push('STATUS');
+    const rows = [head.map(v => ({ v, bold: true }))];
+    tags.forEach((t, i) => {
+      const line = [i + 1, t.nisn || '-', t.siswa_nama || '-', t.kelas_nama || '-', Number(t.nominal || 0), Number(t.terbayar || 0), Number(t.sisa || 0)];
+      if (g.jenis === 'nonbulanan') {
+        line.push(Number(t.terbayar) > 0 && paymentDates.get(t.id) ? tglID(paymentDates.get(t.id)) : '-');
+      }
+      line.push(statusText(t.status));
+      rows.push(line);
+    });
+    const widths = [6, 16, 28, 18, 18, 18, 18];
+    if (g.jenis === 'nonbulanan') widths.push(20);
+    widths.push(16);
+    const safeName = String(g.nama || 'grup-iuran').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'grup-iuran';
+    xlsxSend(res, `siswa-tertetapkan-${safeName}.xlsx`, 'Siswa Tertetapkan', rows, widths);
   });
 
   post('/iuran/grup/:id/nominal', (req, res) => {
