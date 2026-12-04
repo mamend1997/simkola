@@ -637,6 +637,11 @@ tr.inline-edit-row .inline-uraian{min-width:220px}
   .table-scroll,.table-wrap.sticky-head,.table-wrap{max-height:none !important;overflow:visible !important;border:0}
   .table-scroll table thead th,.table-wrap table thead th,.payroll-table thead th{position:static !important;box-shadow:none}
   .table-scroll table tfoot td{position:static !important}
+  /* Pembungkus tabel/section dan table tidak boleh memaksa seluruh tabel loncat halaman. */
+  .doc,.content,.print-area,.table-wrap,.table-scroll,.rincian-page,table,tbody{
+    page-break-inside:auto !important; break-inside:auto !important;
+  }
+  thead{display:table-header-group}
 }
 
 /* ============ cetak: baris JUMLAH/TOTAL hanya sekali, di halaman terakhir ============
