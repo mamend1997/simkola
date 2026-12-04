@@ -363,14 +363,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `<div class="card">
       <div class="card-head"><div><h3>Grup Iuran</h3><div class="sub">${groups.length} grup pada tahun pelajaran terpilih</div></div>
-        <div class="toolbar">
-          <form method="get" action="${c.base}/iuran" class="flex" style="gap:6px">
-            <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taId) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
-            <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari nama grup" style="width:170px">
-            <button class="btn btn-sm">${ui.icon('search')}Filter</button>
-          </form>
-          ${c.can('iuran', 'create') ? ui.openModalBtn('mSalinPeriodik', 'Salin Periodik') : ''}
-          ${c.can('iuran', 'create') ? ui.openModalBtn('mAddGrup', 'Tambah Grup Iuran') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <form method="get" action="${c.base}/iuran" class="toolbar toolbar-filter" style="gap:6px">
+              <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taId) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
+              <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari nama grup" style="width:170px">
+              <button class="btn btn-sm">${ui.icon('search')}Filter</button>
+            </form>
+          </div>
+          <div class="toolbar-right">
+            ${c.can('iuran', 'create') ? ui.openModalBtn('mSalinPeriodik', 'Salin Periodik') : ''}
+            ${c.can('iuran', 'create') ? ui.openModalBtn('mAddGrup', 'Tambah Grup Iuran') : ''}
+          </div>
         </div></div>
       ${groups.length ? `<div class="table-wrap sticky-head"><table><thead><tr>
         <th>Nama Grup</th><th>Jenis</th><th>Tahun Ajaran</th><th class="num">Nominal (total)</th><th class="num">Siswa</th><th>Status</th><th>Publik</th><th class="right">Aksi</th>

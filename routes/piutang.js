@@ -186,19 +186,23 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card mb-3">
       <div class="card-head"><div><h3>Manajemen Piutang Pegawai</h3><div class="sub">Pembayaran boleh dicicil bertahap — setiap cicilan otomatis menambah kas &amp; mengurangi sisa piutang</div></div>
-        <div class="toolbar">
-          <form method="get" action="${c.base}/piutang" class="toolbar" style="gap:6px">
-            <input name="q" value="${esc(fq)}" placeholder="Cari nama pegawai…" data-table-search="#tblPiutangPegawai,#tblRekapPegawai" style="width:190px" title="Ketik untuk menyaring tabel, Enter/Cari untuk mencari ke seluruh data">
-            <select name="f" data-autosubmit>
-              <option value="">Semua Status</option>
-              <option value="belum" ${fStatus === 'belum' ? 'selected' : ''}>Belum Lunas</option>
-              <option value="lunas" ${fStatus === 'lunas' ? 'selected' : ''}>Lunas</option>
-            </select>
-            <button class="btn btn-sm">${ui.icon('search')}Cari</button>
-          </form>
-          <a class="btn btn-sm" href="${c.base}/laporan?r=piutang" target="_blank">${ui.icon('printer')}Cetak Rekap</a>
-          ${c.can('piutang', 'create') ? `<button class="btn btn-sm" data-open="mImport">${ui.icon('upload')}Import Excel/CSV</button>` : ''}
-          ${c.can('piutang', 'create') ? ui.openModalBtn('mAdd', 'Tambah Piutang') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <form method="get" action="${c.base}/piutang" class="toolbar toolbar-filter" style="gap:6px">
+              <input name="q" value="${esc(fq)}" placeholder="Cari nama pegawai…" data-table-search="#tblPiutangPegawai,#tblRekapPegawai" style="width:190px" title="Ketik untuk menyaring tabel, Enter/Cari untuk mencari ke seluruh data">
+              <select name="f" data-autosubmit>
+                <option value="">Semua Status</option>
+                <option value="belum" ${fStatus === 'belum' ? 'selected' : ''}>Belum Lunas</option>
+                <option value="lunas" ${fStatus === 'lunas' ? 'selected' : ''}>Lunas</option>
+              </select>
+              <button class="btn btn-sm">${ui.icon('search')}Cari</button>
+            </form>
+          </div>
+          <div class="toolbar-right">
+            <a class="btn btn-sm" href="${c.base}/laporan?r=piutang" target="_blank">${ui.icon('printer')}Cetak Rekap</a>
+            ${c.can('piutang', 'create') ? `<button class="btn btn-sm" data-open="mImport">${ui.icon('upload')}Import Excel/CSV</button>` : ''}
+            ${c.can('piutang', 'create') ? ui.openModalBtn('mAdd', 'Tambah Piutang') : ''}
+          </div>
         </div></div>
       ${piutangFilter.length ? `<div class="table-scroll tall"><table id="tblPiutangPegawai"><thead><tr><th>Nama Pegawai</th><th>Tanggal Utang</th><th class="num">Nominal Utang</th><th class="num">Sudah Dicicil</th><th class="num">Sisa</th><th>Status</th><th>Keterangan</th><th class="right">Aksi</th></tr></thead><tbody>
         ${pagePiutang.map(p => `<tr>
