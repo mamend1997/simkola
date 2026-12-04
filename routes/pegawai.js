@@ -65,17 +65,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="between mb-1">
           <div class="small muted">Centang pegawai untuk hapus masal atau kirim slip honor via WhatsApp.
             Terpilih: <b data-check-count="pegawaiIds">0</b> pegawai.</div>
-          <div class="toolbar">
+          <div class="toolbar pegawai-mass-toolbar">
             <button type="button" class="btn btn-sm" data-check-all="pegawaiIds">${ui.icon('check')}Pilih Semua</button>
             <button type="button" class="btn btn-sm" data-check-none="pegawaiIds">${ui.icon('x')}Hapus Ceklis</button>
-            <span class="flex" style="gap:6px;align-items:flex-end">
-              <span class="field" style="margin:0"><label style="font-size:11.5px">Periode slip</label>
-                <input type="month" name="periode" value="${esc(dbm.currentPeriode())}" style="min-width:150px"></span>
-              <button class="btn btn-sm btn-green" type="submit" formmethod="post" formaction="${c.base}/pegawai/slip-wa"
-                data-confirm-click="Kirim slip honor periode terpilih ke pegawai yang dicentang via WhatsApp?">
-                ${ui.icon('whatsapp')}Kirim Slip Honor Masal (WA) (<b data-check-count="pegawaiIds">0</b>)
-              </button>
-            </span>
+            <input type="month" name="periode" value="${esc(dbm.currentPeriode())}" title="Periode slip" aria-label="Periode slip" style="min-width:150px">
+            <button class="btn btn-sm btn-green" type="submit" formmethod="post" formaction="${c.base}/pegawai/slip-wa"
+              data-confirm-click="Kirim slip honor periode terpilih ke pegawai yang dicentang via WhatsApp?">
+              ${ui.icon('whatsapp')}Kirim Slip Honor Masal (WA) (<b data-check-count="pegawaiIds">0</b>)
+            </button>
             ${editable ? `<button class="btn btn-sm btn-danger" type="submit" formmethod="post" formaction="${c.base}/pegawai/hapus-masal"
               data-confirm-click="Hapus masal pegawai yang dicentang? Data pegawai dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).">
               ${ui.icon('trash')}Hapus Masal Terpilih (<b data-check-count="pegawaiIds">0</b>)</button>` : ''}
