@@ -546,7 +546,7 @@ function modal(id, { title, body, footer = '', wide = false, autoShow = false, a
     </div>
   </div>`;
 }
-function openModalBtn(id, label, cls = 'btn-primary', ico = 'plus') {
+function openModalBtn(id, label, cls = 'btn btn-sm btn-primary', ico = 'plus') {
   return `<button type="button" class="${cls}" data-open="${id}">${ico ? icon(ico) : ''}${esc(label)}</button>`;
 }
 function emptyState(title, desc = '') {
