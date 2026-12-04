@@ -49,12 +49,16 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     const content = `<div class="card mb-3">
       <div class="card-head"><div><h3>Master Data Pegawai</h3><div class="sub">Nama, jabatan/tugas, rekening &amp; pemilik rekening — otomatis menjadi pilihan pada modul Piutang Pegawai</div></div>
-        <div class="toolbar">
-          <input placeholder="Cari nama / jabatan" data-table-search="#tblPegawai" style="width:200px">
-          <a class="btn btn-sm" href="${c.base}/pegawai/template">${ui.icon('download')}Template Excel</a>
-          <a class="btn btn-sm" href="${c.base}/pegawai/export">${ui.icon('download')}Export Excel</a>
-          ${editable ? `<button class="btn btn-sm" data-open="mImport">${ui.icon('upload')}Import Excel</button>` : ''}
-          ${editable ? ui.openModalBtn('mAdd', 'Tambah Pegawai') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <input placeholder="Cari nama / jabatan" data-table-search="#tblPegawai" style="width:220px">
+          </div>
+          <div class="toolbar-right">
+            <a class="btn btn-sm" href="${c.base}/pegawai/template">${ui.icon('download')}Template Excel</a>
+            <a class="btn btn-sm" href="${c.base}/pegawai/export">${ui.icon('download')}Export Excel</a>
+            ${editable ? `<button class="btn btn-sm" data-open="mImport">${ui.icon('upload')}Import Excel</button>` : ''}
+            ${editable ? ui.openModalBtn('mAdd', 'Tambah Pegawai') : ''}
+          </div>
         </div></div>
       ${rows.length ? `<form id="fPegawaiMass" method="post" action="${c.base}/pegawai/hapus-masal">
         <input type="hidden" name="back" value="/pegawai">

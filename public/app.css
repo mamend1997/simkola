@@ -203,6 +203,14 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .btn-icon{padding:7px 8px}
 /* toolbar/action controls: horizontal, compact, and aligned with search fields */
 .toolbar{align-items:center}
+.card-head>.toolbar{
+  flex:1 1 100%; width:100%; max-width:100%; margin-left:0;
+  justify-content:flex-start;
+}
+.toolbar-split{justify-content:space-between}
+.toolbar-left,.toolbar-right,.toolbar-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.toolbar-left{flex:1 1 280px;min-width:0}
+.toolbar-right{flex:0 1 auto;justify-content:flex-end;margin-left:auto}
 .toolbar>.btn,.toolbar>button,.toolbar>a.btn,.card-head>.btn,.card-head>button{
   height:38px; min-height:38px; padding:8px 12px; border-radius:9px;
   box-shadow:none;
@@ -210,7 +218,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .toolbar input:not([type=hidden]),.toolbar select{
   height:38px; min-height:38px; padding-top:7px; padding-bottom:7px;
 }
-.card-head .toolbar{margin-left:auto}
+.card-head .toolbar{margin-left:0}
 .card-head .toolbar>.btn,.card-head .toolbar>button,.card-head .toolbar>a.btn{
   flex:0 0 auto;
 }
@@ -1415,6 +1423,9 @@ html[data-mode="dark"] .tabbar button:hover,html[data-mode="dark"] .tabbar butto
 @media (max-width:560px){
   .toolbar .flex{flex-wrap:wrap;min-width:0}
   .toolbar .flex>*{min-width:0;max-width:100%}
+  .toolbar-split{align-items:flex-start}
+  .toolbar-left,.toolbar-right{width:100%;flex:1 1 100%;justify-content:flex-start;margin-left:0}
+  .toolbar-left>*{flex:1 1 auto}
 }
 
 /* =====================================================================

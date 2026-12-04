@@ -80,12 +80,16 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `<div class="card">
       <div class="card-head"><div><h3>Program Keahlian</h3><div class="sub">Daftar jurusan / konsentrasi keahlian sekolah</div></div>
-        <div class="toolbar">
-          <form method="get" action="${c.base}/program-keahlian" class="flex" style="gap:6px">
-            <input name="q" value="${esc(q)}" placeholder="Cari program / ketua" style="width:190px">
-            <button class="btn btn-sm">${ui.icon('search')}Cari</button>
-          </form>
-          ${c.can('program', 'create') ? ui.openModalBtn('mAddProgram', 'Tambah Program Keahlian') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <form method="get" action="${c.base}/program-keahlian" class="toolbar toolbar-filter" style="gap:6px">
+              <input name="q" value="${esc(q)}" placeholder="Cari program / ketua" style="width:190px">
+              <button class="btn btn-sm">${ui.icon('search')}Cari</button>
+            </form>
+          </div>
+          <div class="toolbar-right">
+            ${c.can('program', 'create') ? ui.openModalBtn('mAddProgram', 'Tambah Program Keahlian') : ''}
+          </div>
         </div></div>
       ${all.length ? `<div class="table-wrap sticky-head"><table><thead><tr>
         <th>Program Keahlian</th><th>Program Studi</th><th>Ketua Program Studi</th><th class="num">Kelas</th><th>Status</th><th class="right">Aksi</th>
@@ -184,15 +188,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `<div class="card">
       <div class="card-head"><div><h3>Data Kelas</h3><div class="sub">${rows.length} kelas pada tahun pelajaran terpilih</div></div>
-        <div class="toolbar">
-          <form method="get" action="${c.base}/kelas" class="flex flex-wrap" style="gap:6px">
-            <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
-            <select name="program" data-autosubmit><option value="">Semua Program</option>${progs.map(p => `<option value="${p.id}" ${String(progId) === String(p.id) ? 'selected' : ''}>${esc(p.nama)}</option>`).join('')}</select>
-            <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari kelas / wali" style="width:170px">
-            <button class="btn btn-sm">${ui.icon('search')}Filter</button>
-          </form>
-          <a class="btn btn-sm" href="${c.base}/kelas/export?ta=${taSel}&program=${esc(progId)}">${ui.icon('download')}Export Excel</a>
-          ${editable ? ui.openModalBtn('mAddKelas', 'Tambah Kelas') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <form method="get" action="${c.base}/kelas" class="toolbar toolbar-filter" style="gap:6px">
+              <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
+              <select name="program" data-autosubmit><option value="">Semua Program</option>${progs.map(p => `<option value="${p.id}" ${String(progId) === String(p.id) ? 'selected' : ''}>${esc(p.nama)}</option>`).join('')}</select>
+              <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari kelas / wali" style="width:170px">
+              <button class="btn btn-sm">${ui.icon('search')}Filter</button>
+            </form>
+          </div>
+          <div class="toolbar-right">
+            <a class="btn btn-sm" href="${c.base}/kelas/export?ta=${taSel}&program=${esc(progId)}">${ui.icon('download')}Export Excel</a>
+            ${editable ? ui.openModalBtn('mAddKelas', 'Tambah Kelas') : ''}
+          </div>
         </div></div>
       ${rows.length ? `<div class="table-wrap sticky-head"><table><thead><tr>
         <th>Nama Kelas</th><th>Tingkat</th><th>Program Keahlian</th><th>Wali Kelas</th><th class="num">Siswa Aktif</th><th>Status</th><th class="right">Aksi</th>
@@ -295,10 +303,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `<div class="card">
       <div class="card-head"><div><h3>Data Siswa</h3><div class="sub">${rows.length} siswa aktif/non-aktif pada filter ini</div></div>
-        <div class="toolbar">
-          <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
-          ${editable ? `<button class="btn btn-sm" data-open="mImportSiswa">${ui.icon('upload')}Import Excel</button>` : ''}
-          ${c.can('siswa', 'create') ? ui.openModalBtn('mAddSiswa', 'Tambah Siswa') : ''}
+        <div class="toolbar toolbar-split">
+          <div class="toolbar-left">
+            <span class="small muted">Tindakan data siswa</span>
+          </div>
+          <div class="toolbar-right">
+            <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
+            ${editable ? `<button class="btn btn-sm" data-open="mImportSiswa">${ui.icon('upload')}Import Excel</button>` : ''}
+            ${c.can('siswa', 'create') ? ui.openModalBtn('mAddSiswa', 'Tambah Siswa') : ''}
+          </div>
         </div></div>
       ${editable && rows.length ? `<form method="post" action="${c.base}/siswa/bulk" id="fBulkSiswa" class="bulk-panel mb-2"
           data-confirm="Terapkan perubahan massal ke siswa yang dicentang?">
