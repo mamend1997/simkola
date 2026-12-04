@@ -398,6 +398,7 @@ const FEATURE_PARENT = {
  * awalan paling spesifik lebih dulu.
  */
 const PATH_FEATURES = [
+  ['/pengingat-piutang', 'piutang_lainnya'],
   ['/piutang-lainnya', 'piutang_lainnya'], ['/piutang-lain', 'piutang_lain'],
   ['/catatan-pegawai', 'catatan'], ['/catatan-orangtua', 'catatan'], ['/pesan-orangtua', 'catatan'],
   ['/mutasi-kelas', 'mutasi_kelas'], ['/program-keahlian', 'program'],

@@ -340,11 +340,20 @@ const periode = today.slice(0, 7);
   /* ===== 13. cetak honor ekskul terpisah per jenis ===== */
   await req('POST', '/ekskul/save-grid', { periode, jenis: 'Pramuka', nama_pembina: ['Pembina A', 'Pembina B'], kehadiran: ['4', '6'], harga_satuan: ['50000', '40000'] });
   await req('POST', '/ekskul/save-grid', { periode, jenis: 'Paskibra', nama_pembina: ['Pembina C'], kehadiran: ['8'], harga_satuan: ['50000'] });
+  r = await req('GET', `/ekskul?periode=${periode}`);
+  ok('dropdown cetak menampilkan semua jenis pada periode', /Semua Ekskul \(Terpisah per Ekskul\)/.test(r.text)
+    && /jenis=Pramuka/.test(r.text) && /jenis=Paskibra/.test(r.text));
   r = await req('GET', `/ekskul/cetak?periode=${periode}`);
-  const blocks = (r.text.match(/class="eks-block"/g) || []).length;
+  const blocks = (r.text.match(/class="eks-block(?: eks-break)?"/g) || []).length;
   ok('cetak ekskul: tabel terpisah per jenis', blocks === 2 && /PRAMUKA/.test(r.text) && /PASKIBRA/.test(r.text), 'blocks=' + blocks);
   ok('tiap tabel punya total & tanda tangan sendiri', (r.text.match(/JUMLAH HONOR/g) || []).length === 2 && (r.text.match(/Tanda Terima/g) || []).length === 2);
-  ok('grand total seluruh jenis', /TOTAL SELURUH JENIS EKSTRAKURIKULER/.test(r.text));
+  ok('kop sekolah dan pemisah halaman tampil per blok', (r.text.match(/class="kop"/g) || []).length === 2
+    && (r.text.match(/class="eks-break"/g) || []).length === 1
+    && /break-after:page/.test(r.text));
+  r = await req('GET', `/ekskul/cetak?periode=${periode}&jenis=Pramuka`);
+  ok('cetak pilihan jenis hanya memuat satu ekskul', (r.text.match(/class="eks-block(?: eks-break)?"/g) || []).length === 1
+    && (r.text.match(/class="kop"/g) || []).length === 1
+    && /PRAMUKA/.test(r.text) && !/PASKIBRA/.test(r.text));
   r = await req('GET', `/ekskul/export?periode=${periode}`, null, { binary: true });
   const eh = X.readXlsx(Buffer.from(r.text))[0].rows.map(row => row.map(c => X.cellText(c)));
   ok('export ekskul dipisah per jenis', eh.some(x => /PRAMUKA/.test(x.join('|'))) && eh.some(x => /PASKIBRA/.test(x.join('|'))) && eh.some(x => /SUBTOTAL/.test(x.join('|'))));

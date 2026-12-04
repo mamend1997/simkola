@@ -11,6 +11,7 @@ const path = require('path');
 const SRC_INCLUDE_FILES = [
   'server.js', 'env.js', 'db.js', 'lib.js', 'ui.js', 'wa.js', 'xlsx-read.js',
   'importer.js', 'impcache.js', 'printcfg.js', 'backupdata.js', 'sourcepack.js',
+  'publicurl.js', 'piutang_access.js', 'piutang_message.js',
   'package.json', 'package-lock.json', '.env.example', '.gitignore', 'AGENTS.md', 'README.md'
 ];
 const SRC_INCLUDE_DIRS = ['routes', 'public', 'dev-tests'];

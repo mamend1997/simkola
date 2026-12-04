@@ -139,13 +139,22 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>`;
 
     const total = totalOf(rows);
+    const printKinds = [...new Set(rows.map(r => String(r.jenis || '').trim() || 'Tanpa Jenis'))]
+      .sort((a, b) => a.localeCompare(b, 'id'));
+    const printMenu = `<details class="export-menu">
+      <summary class="btn btn-sm">${ui.icon('printer')}Cetak PDF</summary>
+      <div class="export-menu-list">
+        <a target="_blank" href="${c.base}/ekskul/cetak?periode=${esc(periode)}">Semua Ekskul (Terpisah per Ekskul)</a>
+        ${printKinds.map(jenis => `<a target="_blank" href="${c.base}/ekskul/cetak?periode=${esc(periode)}&amp;jenis=${encodeURIComponent(jenis)}">${esc(jenis)}</a>`).join('')}
+      </div>
+    </details>`;
     const content = `<div class="between mb-2">
       <form method="get" action="${c.base}/ekskul" class="flex" style="gap:8px">
         <div class="field" style="margin:0"><label>Periode</label><input type="month" name="periode" value="${esc(periode)}" data-autosubmit></div>
       </form>
       <div class="toolbar">
         <a class="btn btn-sm" href="${c.base}/ekskul/export?periode=${esc(periode)}">${ui.icon('download')}Export Excel</a>
-        <a class="btn btn-sm" target="_blank" href="${c.base}/ekskul/cetak?periode=${esc(periode)}">${ui.icon('printer')}Cetak PDF</a>
+        ${printMenu}
         ${editable ? `<button class="btn btn-primary" data-open="mAddEkskul">${ui.icon('plus')}Input Honor (Tabel Grid)</button>` : ''}
       </div>
     </div>
@@ -499,6 +508,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     guard(req, res, 'ekskul', 'view');
     const c = ctx(req);
     const periode = /^\d{4}-\d{2}$/.test(req.query.get('periode') || '') ? req.query.get('periode') : defaultPeriode(c.ta);
+    const selectedJenis = String(req.query.get('jenis') || '').trim();
     const rows = dbm.ekskulRows(periode);
     // kelompokkan per JENIS ekstrakurikuler → satu tabel terpisah tiap jenis (tidak digabung)
     const map = new Map();
@@ -507,8 +517,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(r);
     }
-    const groups = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'));
-    const total = totalOf(rows);
+    const groups = [...map.entries()]
+      .filter(([jenis]) => !selectedJenis || jenis === selectedJenis)
+      .sort((a, b) => a[0].localeCompare(b[0], 'id'));
     const EL = printcfg.labels(dbm, 'honor_ekskul');
     const signCols = `<div class="sign-grid sign-3 kwit-sign" style="margin-top:6mm">
         <div class="sig"><div class="sig-head"><div>${esc(EL.ttd_kepala || 'Mengetahui:')}</div><div>Kepala ${esc(c.settings.sekolah_nama || 'Sekolah')}</div></div><div class="space"></div>
@@ -519,12 +530,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="nm">${esc(c.settings.sekolah_bendahara || '...............................')}</div>
           <div>NIP. ${esc(c.settings.sekolah_nip_bendahara || '.......................')}</div></div>
       </div>`;
-    const tables = groups.map(([jenis, list]) => {
+    const tables = groups.map(([jenis, list], blockIndex) => {
       const sub = list.reduce((a, r) => a + r.jumlah, 0);
       const posts = [...new Set(list.map(r => postingOf(r)))].filter(Boolean);
       const postNote = posts.length === 1 && posts[0] !== periode
         ? `<div style="font-size:9pt">Dibukukan ke BKU ${esc(dbm.periodeLabel(posts[0]))}</div>` : '';
-      return `<div class="eks-block">
+      return `<div class="eks-block${blockIndex < groups.length - 1 ? ' eks-break' : ''}">
+        ${ui.kop(c.settings)}
         <div class="doc-title" style="text-align:center;margin:0 0 2.5mm">
           <h3 style="font-size:12pt;margin:0">${esc(EL.judul || 'DAFTAR HONOR PEMBINA EKSTRAKURIKULER')}</h3>
           <div style="font-weight:800;font-size:11pt">${esc(jenis.toUpperCase())}</div>
@@ -546,17 +558,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         ${signCols}
       </div>`;
     }).join('');
-    const body = `${ui.kop(c.settings)}
-      ${tables || '<p style="text-align:center">Belum ada data honor pada periode ini.</p>'}
-      ${groups.length > 1 ? `<div class="grand-total">TOTAL SELURUH JENIS EKSTRAKURIKULER: <b>${rupiah(total)}</b> (${groups.length} jenis)</div>` : ''}`;
+    const body = tables || '<p style="text-align:center">Belum ada data honor pada periode ini.</p>';
     const orient = printcfg.orient(req, dbm, 'honor_ekskul');
     res.html(ui.printPage({
       settings: c.settings, base: c.base, title: 'Daftar Honor Pembina Ekskul', backHref: '/ekskul',
       orient, selfPath: req.url,
       pageCss: `@page{size:A4 ${orient === 'portrait' ? 'portrait' : 'landscape'};margin:11mm}
         .print-area{padding:0}
-        .eks-block{page-break-after:always}
-        .eks-block:last-of-type{page-break-after:auto}
+        .eks-break{page-break-after:always;break-after:page}
         .tbl{width:100%;border-collapse:collapse;font-size:9pt}
         .tbl th,.tbl td{border:1px solid #333;padding:1.5mm 2mm}
         .tbl th{background:#FCEFE3;text-align:left;font-size:8.6pt}
