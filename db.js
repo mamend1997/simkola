@@ -4561,23 +4561,31 @@ function iuranAnalytics(taId) {
         if (!mrows.length) continue;
         let pool = [];   // pembayaran tanpa bulan (FIFO)
         for (const p of list) {
-          const j = Number(p.jumlah || 0) + Number(p.potongan || 0);
+          const potongan = Number(p.potongan || 0);
+          const cash = Number(p.dibayar || p.jumlah || 0);
+          const j = Math.max(0, cash + potongan);
           if (!(j > 0)) continue;
           const metode = p.metode === 'transfer' ? 'transfer' : 'tunai';
           const target = p.bulan ? mrows.find(x => x.bulan === Number(p.bulan)) : null;
           if (target) {
             const add = Math.min(Math.max(0, target.tagihan - target.dibayar), j);
-            target.dibayar += add; target[metode] += add;
-            if (j - add > 0) pool.push({ sisa: j - add, metode });
-          } else pool.push({ sisa: j, metode });
+            const cashAdd = Math.min(add, cash);
+            target.dibayar += add;
+            target[metode] += cashAdd;
+            if (j - add > 0) pool.push({ sisa: j - add, cash: Math.max(0, cash - cashAdd), metode });
+          } else pool.push({ sisa: j, cash, metode });
         }
         for (const m of mrows) {
           let need = Math.max(0, m.tagihan - m.dibayar);
           while (need > 0 && pool.length) {
             const head = pool[0];
             const add = Math.min(need, head.sisa);
-            m.dibayar += add; m[head.metode] += add;
-            need -= add; head.sisa -= add;
+            const cashAdd = Math.min(add, Number(head.cash || 0));
+            m.dibayar += add;
+            m[head.metode] += cashAdd;
+            need -= add;
+            head.sisa -= add;
+            head.cash = Math.max(0, Number(head.cash || 0) - cashAdd);
             if (head.sisa <= 0) pool.shift();
           }
         }
@@ -4590,16 +4598,21 @@ function iuranAnalytics(taId) {
         }
       } else {
         nonBulanan.tagihan += Number(t.nominal || 0);
+        const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId);
+        const taFrom = String(ta && ta.tanggal_mulai ? ta.tanggal_mulai : '').slice(0, 10);
+        const taTo = String(ta && ta.tanggal_selesai ? ta.tanggal_selesai : '').slice(0, 10);
         for (const p of list) {
           const metode = p.metode === 'transfer' ? 'transfer' : 'tunai';
-          const nominal = Number(p.jumlah || 0);
+          const nominal = Number(p.dibayar || p.jumlah || 0);
           nonBulanan.dibayar += nominal;
           if (g) {
             g.total[metode] += nominal;
-            // iuran non-bulanan dibukukan pada BULAN TANGGAL PEMBAYARAN agar kolom
-            // Juli–Juni pada tabel "Rincian Penerimaan per Grup" ikut terisi
-            const pm = Number(String(p.tanggal || '').slice(5, 7)) || 0;
-            if (pm >= 1 && pm <= 12 && g.sel[pm]) g.sel[pm][metode] += nominal;
+            // Hanya tanggal nyata dalam rentang TA dipetakan ke Juli–Juni.
+            const tanggal = String(p.tanggal || '').slice(0, 10);
+            if (tanggal && (!taFrom || !taTo || (tanggal >= taFrom && tanggal <= taTo))) {
+              const pm = Number(tanggal.slice(5, 7)) || 0;
+              if (pm >= 1 && pm <= 12 && g.sel[pm]) g.sel[pm][metode] += nominal;
+            }
           }
         }
       }
