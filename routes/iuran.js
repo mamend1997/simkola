@@ -1044,7 +1044,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       const siswa = db.prepare('SELECT id,nama,nisn FROM siswa WHERE id=?').get(siswaId);
       if (!siswa) return null;
       return {
-        siswa: { ...siswa, kelas: (tags[0] || {}).kelas_nama || '-' },
+        siswa: { ...siswa, kelas: (tags[0] || {}).nama_kelas || (tags[0] || {}).kelas_nama || '-', tingkat: (tags[0] || {}).tingkat || '', kelas_urutan: Number((tags[0] || {}).kelas_urutan || 0) },
         lines,
         tagihan: lines.reduce((sum, r) => sum + r.tagihan, 0),
         dibayar: lines.reduce((sum, r) => sum + r.dibayar, 0),
@@ -1104,7 +1104,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const selected = (req.query.getAll ? req.query.getAll('siswa') : []).map(Number).filter(Boolean);
     const ids = selected.length ? selected : d.rekap.map(r => Number(r.siswa_id));
     if (!ids.length) return res.redirect(c.base + '/iuran/data?err=' + encodeURIComponent('Tidak ada siswa bertagihan untuk dicetak.'));
-    const records = tagihanPdfRecords(ids, d.taId);
+    const records = dbm.iuranSortRows(tagihanPdfRecords(ids, d.taId).map(r => ({
+      nama: r.siswa.nama,
+      kelas: r.siswa.kelas,
+      tingkat: r.siswa.tingkat,
+      kelas_urutan: r.siswa.kelas_urutan,
+      record: r
+    }))).map(x => x.record);
     return renderTagihanPdf(req, res, records, '/iuran/data?ta=' + (d.taId || ''), d.taId);
   });
 
@@ -1388,10 +1394,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     // grupkan tagihan per siswa
     const bySiswa = new Map();
     for (const t of tags) {
-      if (!bySiswa.has(t.siswa_id)) bySiswa.set(t.siswa_id, { id: t.siswa_id, nama: t.siswa_nama || t.nama, nisn: t.nisn, kelas: t.kelas_nama, tags: [] });
+      if (!bySiswa.has(t.siswa_id)) bySiswa.set(t.siswa_id, { id: t.siswa_id, nama: t.siswa_nama || t.nama, nisn: t.nisn, kelas: t.nama_kelas || t.kelas_nama, tingkat: t.tingkat || '', kelas_urutan: Number(t.kelas_urutan || 0), tags: [] });
       bySiswa.get(t.siswa_id).tags.push(t);
     }
-    let students = Array.from(bySiswa.values()).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+    let students = dbm.iuranSortRows(Array.from(bySiswa.values()));
     if (siswaId) students = students.filter(s => Number(s.id) === siswaId);
 
     const bulanHead = BULAN_TA.map(b => bulanTahunLabel(b, taRow));
