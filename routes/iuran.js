@@ -39,6 +39,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   /** tagihan yang dikunci karena dibayar otomatis oleh modul Beasiswa */
   const isLocked = t => Number(t && t.beasiswa_locked) === 1;
   function bulanLabel(b) { return BULAN[(Number(b) - 1 + 12) % 12] || '-'; }
+  function bulanPendek(b) {
+    return ['JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES', 'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN'][(Number(b) - 7 + 12) % 12] || '-';
+  }
   function modalCollector() {
     const list = [];
     const put = (id, opts) => { list.push(ui.modal(id, opts)); return ''; };
@@ -1123,7 +1126,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       backHref, orient, selfPath: req.url,
       pageCss: `@page{size:A4 ${orient === 'landscape' ? 'landscape' : 'portrait'};margin:10mm}
         html,body{margin:0;padding:0;background:#fff}.print-area{padding:0}
-        .bill-page{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+        .bill-page{page-break-after:always;break-after:page}
         .bill-page:last-child{page-break-after:auto;break-after:auto}
         .bill-title{text-align:center;margin:5mm 0}.bill-title h2{font-size:15pt;margin:0 0 1mm}
         .bill-title div{font-size:10pt;color:#444}
@@ -1137,7 +1140,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .bill-table tfoot td{font-weight:800;background:#fff5e9}
         .bill-empty{border:1px solid #bbb;padding:8mm;text-align:center;margin-top:8mm}
         .bill-note{font-size:8pt;color:#555;margin-top:3mm}
-        @media print{.bill-page{page-break-inside:avoid;break-inside:avoid}}`,
+        @media print{.bill-page{page-break-inside:auto;break-inside:auto}}`,
       body: pages
     }));
   }
@@ -3160,14 +3163,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const exportMode = bulanan.length && req.query.get('mode') === 'month' ? 'month' : 'year';
     if (req.query.get('format') === 'pdf') {
       const body = exportMode === 'month' ? `<div class="doc-title"><h3>Rincian Bulanan SPP</h3><div class="no">${rekap.length} siswa</div></div>
-      ${bulanan.map(g => {
+      ${bulanan.map((g, gi) => {
         const siswaG = rekap.filter(r => r.items.some(x => x.grup_id === g.id));
-        return `<div class="rincian-page">
+        return `<div class="rincian-page${gi === 0 ? ' rincian-page-first' : ''}">
         <div class="rincian-title">RINCIAN BULANAN — ${esc(g.nama)} (Jumlah Dibayar per Bulan)</div>
         <table class="tbl iuran-rekap-small iuran-rincian-tbl small"><colgroup><col style="width:38px"><col style="width:150px"><col style="width:72px">${BULAN_TA.map(() => '<col>').join('')}<col style="width:76px"></colgroup><thead>
           <tr><th class="iuran-no nw">No</th><th class="iuran-nama">Nama</th><th class="iuran-kelas nw">Kelas</th>
-            ${BULAN_TA.map(b => `<th class="grp num">${esc(bulanLabel(b).toUpperCase())}</th>`).join('')}
-            <th class="grp num">TOTAL DIBAYAR</th></tr>
+            ${BULAN_TA.map(b => `<th class="grp num" title="${esc(bulanLabel(b))}">${esc(bulanPendek(b))}</th>`).join('')}
+            <th class="grp num">TOTAL</th></tr>
         </thead><tbody>
         ${siswaG.map((r, i) => {
           const it = r.items.find(x => x.grup_id === g.id);
@@ -3223,9 +3226,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .tbl.small th.grp{background:#F8E4D3;text-align:center}
         .tbl.small .nw{white-space:nowrap}
         .tbl.small .total-pay{font-weight:800}
-        .rincian-page{page-break-before:always;margin-top:5mm}
+        .rincian-page{page-break-before:always;margin-top:2mm}
+        .rincian-page-first{page-break-before:auto;margin-top:0}
         .tbl.iuran-rincian-tbl{font-size:8.5pt}
-        .rincian-title{font-weight:800;font-size:10pt;margin-bottom:2mm}
+        .rincian-title{font-weight:800;font-size:10pt;margin:0 0 1mm}
+        .doc-title{margin:1mm 0 1mm}
+        .doc-title h3{margin:0 0 1mm}
+        .tbl.iuran-rincian-tbl thead th{white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:7.8pt}
         @page{size:A4 ${dataOrient === 'portrait' ? 'portrait' : 'landscape'};margin:8mm 10mm}
         thead{display:table-header-group} tr{page-break-inside:avoid}`;
       return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Data Iuran', no: '', body, backHref: '/iuran/data', css, orient: dataOrient, selfPath: req.url }));
