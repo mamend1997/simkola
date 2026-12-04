@@ -766,10 +766,13 @@ tr.month-row:hover > td{background:#FFF4E9}
 .matrix-tbl thead th{background:var(--o-50);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);position:sticky;top:0}
 .matrix-tbl td.num,.matrix-tbl th.num{text-align:right}
 .matrix-tbl tbody tr:nth-child(even) td{background:#FFFCF9}
-.matrix-tbl tfoot td{font-weight:800;background:var(--o-50)}
-.matrix-tbl .col-name{position:sticky;left:0;background:#fff;z-index:2;font-weight:600;min-width:180px}
-.matrix-tbl thead .col-name{background:var(--o-50);z-index:3}
+.matrix-tbl tfoot td{position:sticky;bottom:0;z-index:7;font-weight:800;background:#FFF4E8}
+.matrix-tbl .col-name{position:sticky;left:0;background:#fff;z-index:6;font-weight:600;min-width:200px;width:200px;max-width:200px;white-space:normal;overflow:hidden;text-overflow:clip;box-shadow:1px 0 0 var(--line)}
+.matrix-tbl thead .col-name{background:#FDF7F2;z-index:9}
+.matrix-tbl tbody tr:nth-child(even) td.col-name{background:#FFFCF9}
 .matrix-tbl tr.total-row td{font-weight:800;background:#FFF6EE}
+.matrix-tbl tr.total-row td.col-name{background:#FFF6EE;z-index:8}
+.matrix-tbl tfoot td.col-name{background:#FFF4E8;z-index:10;bottom:0;left:0}
 .bar-duo{display:flex;gap:2px;align-items:flex-end;height:54px}
 .bar-duo i{display:block;width:9px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#FB923C,#EA580C)}
 .bar-duo i.b2{background:linear-gradient(180deg,#60A5FA,#2563EB)}
@@ -1179,6 +1182,12 @@ html[data-mode="dark"] thead th{background:#211C39;border-bottom-color:var(--lin
 html[data-mode="dark"] tbody td{border-bottom-color:#262040}
 html[data-mode="dark"] tbody tr:hover{background:#241E3E}
 html[data-mode="dark"] tfoot td{background:#241E3E;border-top-color:var(--line)}
+html[data-mode="dark"] .matrix-tbl .col-name,
+html[data-mode="dark"] .matrix-tbl tbody tr:nth-child(even) td.col-name,
+html[data-mode="dark"] .matrix-tbl tr.total-row td.col-name,
+html[data-mode="dark"] .matrix-tbl tfoot td.col-name{background:#1B1730;color:var(--ink)}
+html[data-mode="dark"] .matrix-tbl thead .col-name{background:#211C39}
+html[data-mode="dark"] .matrix-tbl tfoot td{background:#241E3E}
 html[data-mode="dark"] .modal-foot{background:#1E1934;border-top-color:var(--line)}
 .modal-body>.toggle-form{margin-bottom:0}
 .modal-foot .btn{min-height:40px}
