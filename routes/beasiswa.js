@@ -89,7 +89,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <input type="hidden" name="id" value="${ed ? ed.id : ''}">
         <input type="hidden" name="tahun_ajaran_id" value="${esc(taId || '')}">
         <input type="hidden" name="back" value="/beasiswa?ta=${esc(taId || '')}">
-        <div class="row2">
+        <div class="row2 bea-detail-top">
           <div class="field"><label>Nama Beasiswa <span style="color:var(--red)">*</span></label>
             <input name="nama" value="${esc(ed ? ed.nama : '')}" required maxlength="120" placeholder="Contoh: Beasiswa Prestasi Akademik"></div>
           <div class="field"><label>Tahun Ajaran</label>
