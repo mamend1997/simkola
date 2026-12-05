@@ -306,7 +306,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <input name="q" value="${esc(q)}" placeholder="Cari nama atau NISN" title="Nama atau NISN" aria-label="Cari nama atau NISN">
             <select name="kelas" data-autosubmit title="Kelas" aria-label="Kelas"><option value="">Semua Kelas</option>${kelasAll.map(k => `<option value="${k.id}" ${String(kelasId) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
             <select name="ta" data-autosubmit title="Tahun Pelajaran" aria-label="Tahun Pelajaran">${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select>
-            <button class="btn btn-sm" type="submit">${ui.icon('search')}Cari</button>
           </form>
           <div class="siswa-actions">
             ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal</button>` : ''}
