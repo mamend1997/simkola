@@ -777,7 +777,11 @@ tr.dragging{opacity:.55}
 #mBeasiswa [data-bea-step="2"],#mBeasiswa [data-bea-step="3"]{margin-bottom:0}
 #mBeasiswa [data-bea-step="1"]{padding:16px 18px}
 #mBeasiswa [data-bea-step="1"] .card-head{margin-bottom:14px}
-#mBeasiswa [data-bea-step="2"] .table-scroll.tall,#mBeasiswa [data-bea-step="3"] .table-scroll.short{max-height:none;overflow:visible}
+#mBeasiswa [data-bea-step="2"]{min-height:0}
+#mBeasiswa [data-bea-step="2"] .table-scroll.tall{max-height:340px!important;overflow-y:auto!important}
+#mBeasiswa [data-bea-step="2"] .table-scroll.tall table{border-collapse:separate;border-spacing:0}
+#mBeasiswa [data-bea-step="2"] .table-scroll.tall thead th{position:sticky;top:0;z-index:10}
+#mBeasiswa [data-bea-step="3"] .table-scroll.short{max-height:340px!important;overflow-y:auto!important}
 #mBeasiswa .bea-detail-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.55fr);gap:14px}
 #mBeasiswa .bea-detail-top .field{min-width:0;margin-bottom:0}
 #mBeasiswa .bea-detail-top input{width:100%;min-height:42px;height:42px}

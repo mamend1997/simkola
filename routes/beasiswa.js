@@ -82,8 +82,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     /* ---------- STEP 1: detail beasiswa ---------- */
     const detailCard = `<div class="card mb-3 bea-step-active" data-bea-step="1">
-      <div class="card-head"><div><h3><span class="step-no">1</span> Detail Beasiswa</h3>
-        <div class="sub">Nama, sumber dana, grup iuran yang mendapat potongan &amp; besaran beasiswa</div></div>
+      <div class="card-head"><div><h3><span class="step-no">1</span> Detail Beasiswa</h3></div>
         ${ed ? `<div class="toolbar"><span class="badge orange">Mode Edit</span><a class="btn btn-sm" href="${c.base}/beasiswa?ta=${esc(taId || '')}">${ui.icon('x')}Batal Edit</a></div>` : ''}</div>
       <form method="post" action="${c.base}/beasiswa/save" id="fBeasiswa" data-bea-form>
         <input type="hidden" name="id" value="${ed ? ed.id : ''}">
@@ -109,7 +108,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
                 <span class="t-sub">${rupiah(g.total_nominal || 0)}</span></span>
             </label>`).join('') : '<div class="muted small">Belum ada grup iuran pada tahun pelajaran ini.</div>'}
           </div>
-          <div class="help">Centang semua grup yang mendapat potongan. Potongan dibagi berurutan sesuai urutan grup di atas.</div></div>
+          </div>
 
         <div data-bea-bulan-wrap style="display:${edBulan.length || !ed ? '' : 'none'}">
           <div class="field"><label>Bulan yang Mendapat Beasiswa <span class="t-sub">(untuk grup bulanan)</span></label>
@@ -119,7 +118,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
                 <span>${esc(bulanLabel(b))}</span></label>`).join('')}
             </div>
               <button type="button" class="btn btn-sm" data-bea-bulan-none>${ui.icon('x')}Kosongkan</button></div>
-            <div class="help">Bila semua bulan dikosongkan, potongan berlaku untuk seluruh bulan yang ditagihkan.</div></div>
         </div>
 
         <div class="row3">
@@ -134,29 +132,22 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <div class="hint">Beasiswa nonaktif disimpan sebagai catatan tanpa potongan.</div></div>
         </div>
 
-        <div class="bea-calc" data-bea-calc>
-          <div><span class="muted small">Total tagihan grup &amp; bulan terpilih</span><b data-bea-tagihan>Rp 0</b></div>
-          <div><span class="muted small">Potongan per siswa</span><b data-bea-per-siswa>Rp 0</b></div>
-          <div><span class="muted small">Siswa penerima</span><b data-bea-jumlah>0</b></div>
-          <div><span class="muted small">Total nilai beasiswa</span><b data-bea-total>Rp 0</b></div>
-        </div>
       </form>
     </div>`;
 
     /* ---------- STEP 2: penetapan siswa (masih di dalam form yang sama) ---------- */
     const siswaCard = `<div class="card mb-3" data-bea-step="2">
-      <div class="card-head"><div><h3><span class="step-no">2</span> Penetapan Siswa Penerima</h3>
-        <div class="sub">Filter kelas &amp; cari nama di sini — isian detail beasiswa di atas tidak akan hilang</div></div>
+      <div class="card-head"><div><h3><span class="step-no">2</span> Penetapan Siswa Penerima</h3></div>
         <div class="toolbar"><span class="badge blue plain"><b data-bea-jumlah>0</b> siswa dipilih</span></div></div>
       <div class="filterbar">
-        <div class="field"><label>Filter Kelas <span class="t-sub">(tanpa memuat ulang halaman)</span></label>
-          <select data-bea-kelas>
+        <div class="field">
+          <select data-bea-kelas aria-label="Filter kelas">
             <option value="">Semua kelas</option>
             ${kelasAll.map(k => `<option value="${esc(k.nama)}">${esc(k.nama)}</option>`).join('')}
           </select></div>
-        <div class="field"><label>Cari Nama / NISN</label>
-          <input data-bea-search placeholder="Ketik nama atau NISN" autocomplete="off"></div>
-        <div class="field"><label>Pilih Cepat</label>
+        <div class="field">
+          <input data-bea-search placeholder="Cari nama atau NISN" autocomplete="off" aria-label="Cari nama atau NISN"></div>
+        <div class="field">
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-bea-pick-visible>${ui.icon('check')}Pilih yang Tampil</button>
             <button type="button" class="btn btn-sm" data-bea-unpick>${ui.icon('x')}Kosongkan</button>
@@ -175,26 +166,22 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <td>${ui.badge(s.status === 'aktif' ? 'Aktif' : s.status, s.status === 'aktif' ? 'green' : 'gray')}</td>
       </tr>`).join('') : '<tr><td colspan="5" class="center muted">Belum ada siswa aktif pada tahun pelajaran ini.</td></tr>'}
       </tbody></table></div>
-      <div class="help mt-1">Tip: gunakan <b>Pilih yang Tampil</b> setelah memfilter kelas untuk memilih satu kelas sekaligus.</div>
     </div>`;
 
     /* ---------- STEP 3: rekap data ---------- */
     const rekapCard = `<div class="card mb-3" data-bea-step="3">
-      <div class="card-head"><div><h3><span class="step-no">3</span> Rekap Data</h3>
-        <div class="sub">Periksa ringkasan sebelum menyimpan</div></div></div>
+      <div class="card-head"><div><h3><span class="step-no">3</span> Rekap Data</h3></div></div>
       <div class="bea-rekap" data-bea-rekap>
         <div class="kv">
           <dt>Nama Beasiswa</dt><dd data-bea-r-nama>${esc(ed ? ed.nama : '(belum diisi)')}</dd>
           <dt>Grup Iuran</dt><dd data-bea-r-grup>${esc(ed ? (edGrup.map(g => (groups.find(x => x.id === g.grup_id) || {}).nama).filter(Boolean).join(', ') || '-') : '-')}</dd>
           <dt>Bulan</dt><dd data-bea-r-bulan>${esc(edBulan.length ? edBulan.map(bulanLabel).join(', ') : 'Semua bulan yang ditagihkan')}</dd>
-          <dt>Potongan per Siswa</dt><dd data-bea-r-per>Rp 0</dd>
           <dt>Jumlah Siswa</dt><dd data-bea-r-siswa>0</dd>
-          <dt>Total Nilai Beasiswa</dt><dd data-bea-r-total>Rp 0</dd>
         </div>
       </div>
       ${ed && edRecips.length ? `<div class="t-strong mt-2 mb-1">Penerima tersimpan saat ini</div>
-        <div class="table-scroll short"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th class="num">Potongan</th></tr></thead><tbody>
-        ${edRecips.map(x => `<tr><td>${esc(x.siswa_nama)}</td><td>${esc(x.kelas_nama || '-')}</td><td class="num">${rupiah(x.nominal)}</td></tr>`).join('')}
+        <div class="table-scroll short"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th></tr></thead><tbody>
+        ${edRecips.map(x => `<tr><td>${esc(x.siswa_nama)}</td><td>${esc(x.kelas_nama || '-')}</td></tr>`).join('')}
         </tbody></table></div>` : ''}
     </div>`;
 
