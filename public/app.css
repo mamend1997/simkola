@@ -1126,6 +1126,14 @@ p.help svg,p.hint svg,.portal-card .help svg,.portal-card .hint svg{width:13px;h
 .bea-calc>div{display:flex;flex-direction:column;gap:2px}
 .bea-calc b{font-size:15px;font-variant-numeric:tabular-nums}
 .bea-rekap .kv dt{font-weight:700}
+@keyframes bulkPanelIn{
+  0%{opacity:0;transform:translateY(-8px) scale(.985)}
+  65%{opacity:1;transform:translateY(2px) scale(1.004)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.bulk-toggle{min-height:38px}
+.bulk-panel:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both;transform-origin:top center}
+.bulk-panel-close{color:var(--muted)}
 @media (max-width:640px){
   .guide-grid{grid-template-columns:1fr}
   .menu-ico-cell{min-width:0}
@@ -1640,7 +1648,7 @@ html[data-mode="dark"] .export-menu-list a:hover{background:#241E3E;color:var(--
 .piutang-wa-breakdown span{display:block;color:var(--muted);overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion: reduce){
-  .sidebar,.sidebar *,.main,.content,.content>*,.modal,.modal-box,.nav-sec,.nav-toggle,.nav-toggle .chev,.chev{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
+  .sidebar,.sidebar *,.main,.content,.content>*,.modal,.modal-box,.bulk-panel,.nav-sec,.nav-toggle,.nav-toggle .chev,.chev{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
   .modal{visibility:hidden}.modal.show{visibility:visible}
   .modal.show .modal-box{opacity:1;transform:none}
   .modal.modal-closing .modal-box{opacity:0;transform:none}
