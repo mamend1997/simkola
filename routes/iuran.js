@@ -971,8 +971,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${d.tingkatIds.map(id => `<input type="hidden" name="tingkat" value="${esc(id)}">`).join('')}`;
 
     const content = `<div class="card mb-3">
-      <div class="card-head"><div><h3>Data Iuran &amp; Rekapitulasi Tagihan Siswa</h3>
-        <div class="sub">${d.rekap.length} siswa · total tagihan ${rupiah(totalTagih)} · sudah dibayar ${rupiah(totalBayar)}</div></div>
+      <div class="card-head">
         <div class="toolbar">
           <a class="btn btn-sm" href="${c.base}/iuran/bulanan?ta=${d.taId || ''}">${ui.icon('calendar')}Rincian Bulanan</a>
           <a class="btn btn-sm" target="_blank" href="${esc(tagihanPdfHref)}">${ui.icon('printer')}Cetak Tagihan PDF</a>
@@ -1013,7 +1012,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         ${d.kelasIds.length || d.grupIds.length || d.tingkatIds.length || d.q ? `<a class="btn" href="${c.base}/iuran/data?ta=${d.taId || ''}">Reset</a>` : ''}
       </form>
       ${d.rekap.length ? `<div class="between mb-1">
-          <div class="small muted">Centang siswa untuk membatasi <b>Export Excel/PDF</b> atau cetak tagihan hanya pada siswa terpilih.</div>
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-check-all="siswa">${ui.icon('check')}Pilih Semua Siswa</button>
             <button type="button" class="btn btn-sm" data-check-none="siswa">${ui.icon('x')}Hapus Ceklis</button>
@@ -1046,8 +1044,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <td class="num">${rupiah(totalPot)}</td>
         <td class="num">${rupiah(totalSisa)}</td><td></td></tr></tfoot></table></div>`
         : ui.emptyState('Belum ada data iuran', 'Tetapkan grup iuran ke siswa terlebih dahulu.')}
-      <p class="help mt-2">Siswa berstatus <b>non-aktif</b> (nonaktif, lulus, pindah, DO) otomatis disembunyikan dari daftar &amp; export ini.
-        Kelola atau aktifkan kembali lewat menu <a href="${c.base}/siswa-nonaktif">Siswa Non-Aktif</a>.</p>
     </div>
     ${editable ? ui.modal('mImportIuran', {
       title: 'Import Data Iuran (Excel / CSV)', wide: true,
