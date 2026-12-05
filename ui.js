@@ -223,6 +223,7 @@ const NAV = [
       { href: '/pegawai', key: 'pegawai', label: 'Data Pegawai', icon: 'users' },
       { href: '/payroll', key: 'payroll', label: 'Payroll & Leger Honor', icon: 'wallet' },
       { href: '/payroll/slip', key: 'payroll', activeKey: 'payroll_slip', label: 'Slip Gaji Pegawai', icon: 'printer' },
+      { href: '/payroll/kolom', key: 'payroll', activeKey: 'payroll_kolom', label: 'Pengaturan Kolom Leger', icon: 'settings' },
       { href: '/ekskul', key: 'ekskul', label: 'Honor Pembina Ekskul', icon: 'target' },
       { href: '/ekskul/antrean', key: 'ekskul', activeKey: 'ekskul_queue', label: 'Antrean Posting Ekskul', icon: 'clock' }
     ]

@@ -41,8 +41,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `<div class="split">
       <div class="card">
-        <div class="card-head"><div><h3>${ed ? 'Ubah Kolom' : 'Tambah Kolom Baru'}</h3>
-          <div class="sub">Nama, tipe, satuan, dan rumus kalkulasi otomatis</div></div>
+        <div class="card-head"><div><h3>${ed ? 'Ubah Kolom' : 'Tambah Kolom Baru'}</h3></div>
           ${ed ? `<a class="btn btn-sm" href="${c.base}/payroll/kolom">${ui.icon('x')}Batal</a>` : ''}</div>
         <form method="post" action="${c.base}/payroll/kolom/simpan">
           <input type="hidden" name="id" value="${ed ? ed.id : ''}">
@@ -73,12 +72,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <label class="check mb-2"><input type="checkbox" name="aktif" value="1" ${!ed || ed.aktif ? 'checked' : ''}> Tampilkan kolom ini pada leger</label>
           <div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}${ed ? 'Simpan Perubahan' : 'Tambah Kolom'}</button></div>
         </form>
-        <div class="alert info mt-2">${ui.icon('info')}<div>Perubahan struktur kolom <b>langsung</b> berlaku pada leger,
-          cetakan PDF, dan export Excel. Histori nilai kolom yang dihapus tetap tersimpan di database.</div></div>
       </div>
       <div class="card">
-        <div class="card-head"><div><h3>Struktur Kolom Leger (${cols.length})</h3>
-          <div class="sub">Urutan di sini menentukan urutan pada tabel, cetakan &amp; Excel</div></div>
+        <div class="card-head"><div><h3>Struktur Kolom Leger (${cols.length})</h3></div>
           <a class="btn btn-sm" href="${c.base}/payroll">${ui.icon('back')}Ke Leger</a></div>
         <div class="table-wrap" style="max-height:64vh;overflow:auto"><table><thead><tr>
           <th class="num">#</th><th>Kolom</th><th>Tipe</th><th>Satuan</th><th>Rumus</th><th>Jenis</th><th>Status</th><th></th>
