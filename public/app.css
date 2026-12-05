@@ -756,6 +756,22 @@ tr.dragging{opacity:.55}
 .recap-grid .rc .sm{font-size:11px;color:var(--muted)}
 @media (max-width:620px){.portal-head{flex-wrap:wrap}.portal-head .portal-login{margin-left:0}}
 
+/* ===== Riwayat Pengingat: filter & aksi sejajar ===== */
+.wa-history-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wa-history-filter{display:flex;align-items:flex-end;gap:10px;flex:1 1 520px;min-width:0;flex-wrap:wrap}
+.wa-history-filter .field{flex:1 1 180px;min-width:180px;margin:0}
+.wa-history-filter .field input,.wa-history-filter .field select,.wa-history-filter>.btn,.wa-history-filter>a.btn{height:38px;margin:0}
+.wa-history-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;flex-wrap:wrap}
+.wa-history-actions .btn{height:38px;white-space:nowrap}
+@media(max-width:620px){.wa-history-filter{width:100%}.wa-history-actions{width:100%;justify-content:flex-start}}
+
+/* ===== modal scroll: header tetap, isi scroll ===== */
+.modal{align-items:flex-start;padding-top:24px;padding-bottom:24px}
+.modal-box{max-height:calc(100vh - 48px)}
+.modal-layout{max-height:calc(100vh - 48px)}
+.modal-body{overflow-y:auto}
+@media(max-height:560px){.modal{align-items:flex-start;padding-top:8px;padding-bottom:8px}.modal-box,.modal-layout{max-height:calc(100vh - 16px)}}
+
 /* ===== tambahan ronde: filter multi-pilih, rincian bulanan, review payroll ===== */
 .multipick{position:relative;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:190px}
 .multipick > summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;color:var(--ink-2);list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center}

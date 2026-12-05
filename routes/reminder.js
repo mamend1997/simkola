@@ -192,22 +192,24 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card">
       <div class="card-head"><div><h3>Riwayat Pengiriman (Broadcast History)</h3>
-        <div class="sub">${logs.length} baris terakhir · status antrean diproses worker latar dengan jeda acak 2–5 detik</div></div>
-        <div class="toolbar">
+        <div class="sub">${logs.length} baris terakhir</div></div></div>
+      <div class="wa-history-toolbar mb-2">
+        <form method="get" action="${c.base}${BACK}" class="wa-history-filter">
+          <div class="field"><label>Status</label><select name="status" data-autosubmit>
+            <option value="">Semua status</option>
+            ${Object.entries(reminder.STATUS).map(([k, v]) => `<option value="${k}" ${stFilter === k ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}
+          </select></div>
+          <div class="field"><label>Cari Nama / Nomor</label><input name="q" value="${esc(qLog)}" placeholder="Nama siswa atau 628…"></div>
+          <button class="btn btn-sm">${ui.icon('search')}Filter</button>
+          ${stFilter || qLog ? `<a class="btn btn-sm" href="${c.base}${BACK}">Reset</a>` : ''}
+        </form>
+        <div class="wa-history-actions">
           ${canEdit && stats.failed ? `<form method="post" action="${c.base}${BACK}/riwayat" style="display:inline">
             <input type="hidden" name="aksi" value="retry"><button class="btn btn-sm">${ui.icon('refresh')}Kirim Ulang Gagal (${stats.failed})</button></form>` : ''}
           ${canEdit ? `<form method="post" action="${c.base}${BACK}/riwayat" style="display:inline" data-confirm="Hapus riwayat pengiriman yang sudah terkirim/gagal?">
             <input type="hidden" name="aksi" value="bersih"><button class="btn btn-sm btn-danger">${ui.icon('trash')}Hapus Riwayat</button></form>` : ''}
-        </div></div>
-      <form method="get" action="${c.base}${BACK}" class="filterbar">
-        <div class="field"><label>Status</label><select name="status" data-autosubmit>
-          <option value="">Semua status</option>
-          ${Object.entries(reminder.STATUS).map(([k, v]) => `<option value="${k}" ${stFilter === k ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}
-        </select></div>
-        <div class="field"><label>Cari Nama / Nomor</label><input name="q" value="${esc(qLog)}" placeholder="Nama siswa atau 628…"></div>
-        <button class="btn">${ui.icon('search')}Filter</button>
-        ${stFilter || qLog ? `<a class="btn" href="${c.base}${BACK}">Reset</a>` : ''}
-      </form>
+        </div>
+      </div>
       ${logs.length ? `<div class="table-scroll tall"><table id="tblWALog"><thead><tr>
         <th class="nowrap">Tanggal Kirim</th><th>Nama Siswa</th><th>No. HP Orang Tua</th><th>Kelas</th>
         <th class="num">Nominal</th><th>Status</th><th>Pesan Error</th><th class="right">Aksi</th>
