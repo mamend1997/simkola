@@ -132,11 +132,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl, qu
         <div class="sub">${rows.length} penerima · total sisa piutang ${rupiah(rows.reduce((sum, row) => sum + row.total, 0))}</div></div>
         ${editable ? `<button class="btn btn-primary" type="submit" form="fPengingatPiutang" data-confirm="Kirim pengingat melalui WhatsApp kepada semua nama yang dicentang? Pesan akan dimasukkan ke antrean.">${ui.icon('whatsapp')}Kirim Tagihan Piutang Masal (WA) (<b data-check-count="ids" data-check-scope="#tblPengingatPiutang">0</b>)</button>` : ''}
       </div>
-      ${gateway.url ? `<div class="alert info">${ui.icon('whatsapp')}<div>Gateway WhatsApp aktif (${gateway.source === 'pusat' ? 'pusat' : gateway.source === 'env' ? '.env' : 'sekolah'}). Pesan akan dikirim bertahap melalui antrean.</div></div>`
+      ${gateway.url ? ''
         : `<div class="alert warn">${ui.icon('alert')}<div>Gateway WhatsApp belum diatur. Periksa Pengaturan Sistem atau konfigurasi WA pusat sebelum mengirim pengingat.</div></div>`}
-      <div class="alert info">${ui.icon('info')}<div>Saldo menggabungkan Piutang Pegawai, Piutang Sertifikasi, dan Piutang Lainnya lintas tahun ajaran. Pengiriman memakai gateway WhatsApp aktif dan diproses bertahap melalui antrean.</div></div>
-      <form method="get" action="${c.base}${PATH}" class="filterbar">
-        <div class="field"><label>Cari nama, nomor WA, atau rincian piutang</label><input name="q" value="${esc(q)}" placeholder="Cari penerima" data-table-search="#tblPengingatPiutang" autocomplete="off"></div>
+      <form method="get" action="${c.base}${PATH}" class="filterbar piutang-reminder-filter">
+        <div class="field"><input name="q" value="${esc(q)}" placeholder="Cari penerima" data-table-search="#tblPengingatPiutang" autocomplete="off"></div>
         <button class="btn">${ui.icon('search')}Terapkan</button>
         ${q ? `<a class="btn" href="${c.base}${PATH}">Reset</a>` : ''}
       </form>
