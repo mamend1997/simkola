@@ -648,7 +648,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const sumber = ['siswa', 'semua'].includes(req.query.get('sumber') || '')
       ? req.query.get('sumber') : 'semua';
     const rows = dbm.portalPesanList({ status: st || undefined, sumber: sumber === 'semua' ? 'siswa' : sumber, limit: 400 });
-    const baru = rows.filter(x => x.status === 'baru').length;
     const qs = (extra = '') => {
       const p = new URLSearchParams();
       if (st) p.set('status', st);
@@ -658,19 +657,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       return base + (p.toString() ? '&' : '?') + extra;
     };
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Rekap Catatan Orang Tua</h3>
-        <div class="sub">${rows.length} catatan · ${baru} belum ditindaklanjuti · dikirim orang tua/wali melalui portal publik</div></div>
-        <form method="get" action="${c.base}/catatan-orangtua" class="toolbar">
-          <select name="sumber" data-autosubmit aria-label="Sumber catatan">
-            <option value="siswa" ${sumber === 'siswa' ? 'selected' : ''}>Tagihan Siswa (orang tua)</option>
-            <option value="semua" ${sumber === 'semua' ? 'selected' : ''}>Semua catatan orang tua</option>
-          </select>
-          <select name="status" data-autosubmit aria-label="Status catatan">
-            <option value="">Semua Status</option>
-            <option value="baru" ${st === 'baru' ? 'selected' : ''}>Baru</option>
-            <option value="selesai" ${st === 'selesai' ? 'selected' : ''}>Selesai Ditindaklanjuti</option>
-          </select>
-        </form></div>
+      <form method="get" action="${c.base}/catatan-orangtua" class="catatan-ortu-filter flex flex-wrap items-center gap-3">
+        <select name="sumber" data-autosubmit aria-label="Sumber catatan">
+          <option value="siswa" ${sumber === 'siswa' ? 'selected' : ''}>Tagihan Siswa (orang tua)</option>
+          <option value="semua" ${sumber === 'semua' ? 'selected' : ''}>Semua catatan orang tua</option>
+        </select>
+        <select name="status" data-autosubmit aria-label="Status catatan">
+          <option value="">Semua Status</option>
+          <option value="baru" ${st === 'baru' ? 'selected' : ''}>Baru</option>
+          <option value="selesai" ${st === 'selesai' ? 'selected' : ''}>Selesai Ditindaklanjuti</option>
+        </select>
+      </form>
       ${rows.length ? `<div class="table-wrap sticky-head"><table><thead><tr><th>Waktu</th><th>Sumber</th><th>Nama Pengirim</th><th>Catatan</th><th>Balasan Sekolah</th><th>Kontak</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(x => {
       const sm = 'siswa';

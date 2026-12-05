@@ -119,11 +119,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `${pengelola ? '' : form}
       <div class="card">
-        <div class="card-head"><div><h3>${pengelola ? 'Rekap Catatan Pegawai' : 'Catatan Saya'}</h3>
-          <div class="sub">${pengelola
-        ? `${list.length} catatan dari pegawai yang mengisi form · identitas pengirim tercatat otomatis dari sesi login`
-        : `${list.length} catatan yang Anda kirim ke bendahara`}${pengelola && belum ? ` · ${belum} belum selesai` : ''}</div></div>
-          ${pengelola && belum ? `<div class="toolbar"><span class="badge amber">${belum} perlu ditindaklanjuti</span></div>` : ''}</div>
+        ${pengelola ? '' : `<div class="card-head"><div><h3>Catatan Saya</h3>
+          <div class="sub">${list.length} catatan yang Anda kirim ke bendahara</div></div></div>`}
         ${filterBar}
         <div id="tblCatatan">${list.length ? list.map(item).join('') : ui.emptyState('Belum ada catatan', pengelola ? 'Catatan dari pegawai akan muncul di sini otomatis setelah form dikirim.' : 'Kirim catatan pertama Anda melalui formulir di atas.')}</div>
       </div>`;

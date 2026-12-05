@@ -1255,6 +1255,9 @@ tr.row-muted>td{background:#FCFAF8;color:var(--muted)}
 .catatan-item .ci-balas .lbl{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#15803D}
 .catatan-list{display:flex;flex-direction:column}
 .catatan-locked-nama{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:11px;border:1px dashed var(--line-2);background:#FBF9F7}
+.catatan-ortu-filter{margin-bottom:14px}
+.catatan-ortu-filter select{width:240px;max-width:240px;height:38px;margin:0}
+@media(max-width:620px){.catatan-ortu-filter select{width:100%;max-width:none}}
 .catatan-locked-nama b{color:var(--ink)}
 .catatan-locked-nama .t-sub{font-size:11.5px}
 .env-tbl td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:nowrap}
