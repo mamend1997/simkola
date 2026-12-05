@@ -191,7 +191,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       title: 'Input Honor Pembina Ekskul (Tabel Grid)', body: gridForm(), wide: true,
       footer: `<button class="btn" data-close="mAddEkskul">Batal</button><button class="btn btn-primary" form="fmGrid">${ui.icon('save')}Simpan Semua Baris</button>`
     }) : ''}
-    <p class="help mt-2">Setelah semua item lengkap, buka <a href="${c.base}/ekskul/antrean"><b>Antrean Posting Honor Ekskul</b></a> untuk memposting total honor ke BKU.</p>`;
+    `;
     page(req, res, { title: 'Honor Pembina Ekskul', sub: 'Input honor pembina ekstrakurikuler & antrean posting', active: 'ekskul', content });
   });
 
@@ -411,7 +411,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     }).join('')}
     ${groups.length ? '' : ui.emptyState('Antrean posting kosong', 'Semua honor pembina ekstrakurikuler sudah diposting ke BKU.')}
     <div class="card">
-      <div class="card-head"><div><h3>Riwayat Antrean Posting (Sudah Terposting)</h3><div class="sub">${postedAll.length} item${postedAll.length > posted.length ? ` · menampilkan ${posted.length} terbaru` : ''} · hapus akan menghapus transaksi BKU sasaran sekaligus</div></div></div>
+      <div class="card-head"><div><h3>Riwayat Antrean Posting (Sudah Terposting)</h3></div></div>
       ${posted.length ? `<div class="table-scroll"><table><thead><tr><th>Periode Honor</th><th>Bulan Posting BKU</th><th>Jenis</th><th>Pembina</th><th class="num">Jumlah</th><th>No. Bukti BKU</th><th>Diposting</th><th>Oleh</th><th class="right">Aksi</th></tr></thead><tbody>
         ${posted.map(r => {
       const trx = r.transaksi_id ? db.prepare('SELECT * FROM transaksi WHERE id=?').get(r.transaksi_id) : null;
