@@ -1805,6 +1805,73 @@ function terbilang(n) {
         if (!perSiswa()) { e.preventDefault(); alert('Isi nominal potongan atau persentase beasiswa.'); return; }
       });
     }
+    // ===== wizard modal Tambah/Edit Beasiswa =====
+    const beaModal = document.getElementByById('mBeasiswa');
+    const beaBody = beaModal ? beaModal.querySelector('.modal-body') : null;
+    const beaSteps = beaModal ? Array.from(beaModal.querySelectorAll('[data-bea-step]')) : [];
+    const beaPrev = beaModal ? beaModal.querySelector('[data-bea-wizard-prev]') : null;
+    const beaNext = beaModal ? beaModal.querySelector('[data-bea-wizard-next]') : null;
+    const beaSave = beaModal ? beaModal.querySelector('[data-bea-wizard-save]') : null;
+    const beaCancel = beaModal ? beaModal.querySelector('[data-bea-wizard-cancel]') : null;
+    let beaStep = 1;
+
+    const showBeaStep = step => {
+      beaStep = Math.max(1, Math.min(3, Number(step) || 1));
+      beaSteps.forEach(el => {
+        const active = Number(el.dataset.beaStep) === beaStep;
+        el.classList.toggle('bea-step-active', active);
+      });
+      if (beaPrev) beaPrev.style.display = beaStep === 1 ? 'none' : '';
+      if (beaNext) beaNext.style.display = beaStep === 3 ? 'none' : '';
+      if (beaSave) beaSave.style.display = beaStep === 3 ? '' : 'none';
+      if (beaBody) beaBody.scrollTop = 0;
+      updateRekap();
+    };
+
+    const resetBeaWizard = () => {
+      if (!beaModal) return;
+      showBeaStep(1);
+      if (beaForm) {
+        const isEdit = !!beaForm.querySelector('input[name="id"]')?.value;
+        if (!isEdit) {
+          beaForm.reset();
+          document.querySelectorAll('input[name="penerima"]').forEach(c => { c.checked = false; });
+          syncBulanWrap();
+          updateRekap();
+        }
+      }
+    };
+
+    if (beaPrev) beaPrev.addEventListener('click', () => showBeaStep(beaStep - 1));
+    if (beaNext) beaNext.addEventListener('click', () => {
+      if (beaStep === 1) {
+        const nm = beaForm.querySelector('input[name="nama"]');
+        if (!nm || !nm.value.trim()) { if (nm) nm.focus(); alert('Isi Nama Beasiswa terlebih dahulu.'); return; }
+        if (!selectedGroups().length) { alert('Centang minimal satu grup iuran yang mendapat beasiswa.'); return; }
+        if (!perSiswa()) { alert('Isi nominal potongan atau persentase beasiswa.'); return; }
+        showBeaStep(2);
+        return;
+      }
+      if (beaStep === 2) {
+        if (!jumlahSiswa()) { alert('Centang minimal satu siswa penerima beasiswa.'); return; }
+        showBeaStep(3);
+      }
+    });
+    if (beaCancel) beaCancel.addEventListener('click', () => { resetBeaWizard(); if (beaModal) close(beaModal); });
+    if (beaModal) {
+      beaModal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', resetBeaWizard));
+      const beaModalObserver = new MutationObserver(() => {
+        if (beaModal.classList.contains('show')) {
+          showBeaStep(beaStep || 1);
+        } else if (!beaModal.classList.contains('modal-closing')) {
+          resetBeaWizard();
+        }
+      });
+      beaModalObserver.observe(beaModal, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    showBeaStep(1);
+
     // selaraskan nominal/persentase saat halaman dibuka
     if (nominalIn && digits(nominalIn.value) > 0 && persenIn && !String(persenIn.value || '').trim()) {
       const base = tagihanTotal();
