@@ -57,7 +57,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     const content = `<div class="between mb-3">
       <form method="get" action="${c.base}/rekon" class="flex" style="gap:8px">
-        <div class="field" style="margin:0"><label>BKU untuk Catat Biaya Adm / Bunga &amp; Cetak</label>
+        <div class="field" style="margin:0">
           <select name="bku" data-autosubmit>
             <option value="">Semua BKU (gabungan)</option>
             ${bkuss.map(x => `<option value="${x.id}" ${String(x.id) === String(bkuId) ? 'selected' : ''}>${esc(x.nama)} — ${x.status === 'aktif' ? 'Aktif' : 'Ditutup'}</option>`).join('')}
