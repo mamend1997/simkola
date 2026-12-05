@@ -84,8 +84,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${statCard('Gagal', stats.failed, 'alert', 'red')}
     </div>
 
-    ${gateway.url ? `<div class="alert info">${ui.icon('send')}<div><b>Gateway WhatsApp aktif</b> (${gateway.source === 'pusat' ? 'gateway pusat Super Admin' : gateway.source === 'env' ? 'variabel lingkungan .env' : 'pengaturan sekolah ini'}):
-      <code>${esc(String(gateway.url).replace(/token=[^&]+/i, 'token=***'))}</code> · format <code>${esc(gateway.payload)}</code>.</div></div>` : ''}
     ${!gateway.url ? `<div class="alert warn">${ui.icon('alert')}<div><b>Gateway WhatsApp belum diatur.</b>
       Pesan tetap masuk antrean, tetapi akan berstatus <b>Gagal</b> sampai URL gateway &amp; token diisi pada
       <a href="${c.base}/pengguna">Pengaturan Sistem</a> (atau variabel <code>WA_API_URL</code>/<code>WA_API_TOKEN</code> di <code>.env</code>,
@@ -228,8 +226,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </tr>`;
     }).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada riwayat pengiriman', 'Riwayat akan muncul setelah pesan pengingat masuk antrean.')}
-      <p class="help mt-2">Status <b>Menunggu</b> berarti pesan sudah masuk antrean dan akan dikirim oleh worker latar.
-        Pesan <b>Gagal</b> menyimpan alasan dari gateway (mis. nomor tidak valid / gateway belum diatur).</p>
     </div>
     ${ui.modal('mWaViewTx', {
       title: 'Isi Pesan Terkirim',
