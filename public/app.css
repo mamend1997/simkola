@@ -1100,6 +1100,17 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
   .iuran-grup-filter input[name=q],.iuran-grup-filter select[name=ta]{flex:1 1 140px;min-width:0;width:100%}
 }
 
+/* ===== Data Iuran: toolbar aksi sejajar ===== */
+.iuran-data-card-head{width:100%;margin-bottom:14px}
+.iuran-data-toolbar{width:100%;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px}
+.iuran-data-toolbar>.btn,.iuran-data-toolbar>button,.iuran-data-toolbar>a.btn,.iuran-data-toolbar form>.btn,.iuran-data-toolbar details>.btn{height:38px;flex:0 0 auto;white-space:nowrap}
+.iuran-data-toolbar #fExpIuran{display:inline-flex!important;align-items:center;flex-wrap:wrap;gap:10px}
+.iuran-data-toolbar #fExpIuran .export-menu{display:inline-flex}
+@media(max-width:620px){
+  .iuran-data-toolbar{gap:8px}
+  .iuran-data-toolbar #fExpIuran{width:100%;gap:8px}
+}
+
 /* ===== ronde 12: perubahan massal siswa & ceklis generik ===== */
 .pick-cell{width:38px;text-align:center;padding:6px 4px}
 .pick-cell input[type=checkbox]{width:16px;height:16px;min-width:0;cursor:pointer;accent-color:#EA580C}
