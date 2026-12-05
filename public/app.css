@@ -770,8 +770,9 @@ tr.dragging{opacity:.55}
 #mBeasiswa .modal-box{width:100%;max-width:min(840px,calc(100vw - 32px));height:min(92vh,860px);max-height:calc(100vh - 32px);min-height:520px;margin:0 auto}
 #mBeasiswa .modal-layout{height:100%;min-height:0;max-height:inherit}
 #mBeasiswa .modal-head{flex:0 0 72px}
-#mBeasiswa .modal-body{height:0;min-height:0;flex:1 1 0;display:flex;flex-direction:column;gap:20px;overflow-y:auto;overflow-x:hidden;padding:16px 24px 22px}
-#mBeasiswa [data-bea-step]{flex:0 0 auto;min-width:0;min-height:0;overflow:visible}
+#mBeasiswa .modal-body{height:0;min-height:0;flex:1 1 0;display:block;gap:0;overflow-y:auto;overflow-x:hidden;padding:16px 24px 22px}
+#mBeasiswa [data-bea-step]{display:none;flex:0 0 auto;min-width:0;min-height:0;overflow:visible}
+#mBeasiswa [data-bea-step].bea-step-active{display:block}
 #mBeasiswa [data-bea-step="1"]{margin-bottom:0}
 #mBeasiswa [data-bea-step="2"],#mBeasiswa [data-bea-step="3"]{margin-bottom:0}
 #mBeasiswa [data-bea-step="1"]{padding:16px 18px}

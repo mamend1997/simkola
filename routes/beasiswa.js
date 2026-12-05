@@ -181,8 +181,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     /* ---------- STEP 3: rekap data ---------- */
     const rekapCard = `<div class="card mb-3" data-bea-step="3">
       <div class="card-head"><div><h3><span class="step-no">3</span> Rekap Data</h3>
-        <div class="sub">Periksa ringkasan sebelum menyimpan</div></div>
-        ${canCreate ? `<div class="toolbar"><button class="btn btn-primary" type="submit" form="fBeasiswa">${ui.icon('save')}${ed ? 'Simpan Perubahan' : 'Simpan Beasiswa'}</button></div>` : ''}</div>
+        <div class="sub">Periksa ringkasan sebelum menyimpan</div></div></div>
       <div class="bea-rekap" data-bea-rekap>
         <div class="kv">
           <dt>Nama Beasiswa</dt><dd data-bea-r-nama>${esc(ed ? ed.nama : '(belum diisi)')}</dd>
@@ -197,14 +196,16 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="table-scroll short"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th class="num">Potongan</th></tr></thead><tbody>
         ${edRecips.map(x => `<tr><td>${esc(x.siswa_nama)}</td><td>${esc(x.kelas_nama || '-')}</td><td class="num">${rupiah(x.nominal)}</td></tr>`).join('')}
         </tbody></table></div>` : ''}
-      ${canCreate ? `<div class="form-actions"><button class="btn btn-primary" type="submit" form="fBeasiswa">${ui.icon('save')}${ed ? 'Simpan Perubahan' : 'Simpan Beasiswa'}</button>
-        <a class="btn" href="${c.base}/beasiswa?ta=${esc(taId || '')}">${ui.icon('refresh')}Reset Form</a></div>` : ''}
     </div>`;
 
     const beasiswaModal = canCreate || ed
       ? ui.modal('mBeasiswa', {
         title: ed ? 'Edit Beasiswa' : 'Tambah Beasiswa',
         body: `${detailCard}${siswaCard}${rekapCard}`,
+        footer: `<button type="button" class="btn" data-bea-wizard-cancel> Batal</button>
+          <button type="button" class="btn" data-bea-wizard-prev style="display:none">Kembali</button>
+          <button type="button" class="btn btn-primary" data-bea-wizard-next>Berikutnya</button>
+          <button type="submit" form="fBeasiswa" class="btn btn-primary" data-bea-wizard-save style="display:none">${ui.icon('save')}${ed ? 'Simpan Perubahan' : 'Simpan Beasiswa'}</button>`,
         wide: true,
         autoShow: !!ed,
         autoKey: ed ? `edit-${ed.id}-${Date.now()}` : ''
