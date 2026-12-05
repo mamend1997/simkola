@@ -613,6 +613,7 @@ require('./routes/piutang_lainnya')({ get, post, dbm, lib, ui, page, ctx, guard,
 require('./routes/pengingat_piutang')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl, queue, saas });
 require('./routes/pegawai')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });
 require('./routes/payroll')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });
+require('./routes/payroll_kolom')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });
 require('./routes/beasiswa')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });
 require('./routes/tutup')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });
 require('./routes/bku_detail')({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl });

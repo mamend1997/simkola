@@ -940,7 +940,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     }));
   });
 
-  /* ================= MODUL SLIP GAJI (sumber data: DRAF LEGER HONOR) ================= */
+  /* ================= MODUL SLIP GAJI ================= */
   get('/payroll/slip', (req, res) => {
     guard(req, res, 'payroll', 'view');
     const c = ctx(req);
@@ -957,8 +957,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     const content = `<div class="card mb-3">
       <div class="card-head">
-        <div><h3>Slip Gaji Pegawai — ${esc(dbm.periodeLabel(periode))}</h3>
-          <div class="sub">Sumber data: <b>Draf Leger Honor</b> periode ini ${posted ? '(sudah diposting ke BKU)' : '(belum diposting — tetap dapat dilihat & dicetak)'}</div></div>
+        <div><h3>Slip Gaji Pegawai — ${esc(dbm.periodeLabel(periode))}</h3></div>
         <div class="toolbar">
           <a class="btn btn-sm btn-primary" target="_blank" href="${c.base}/payroll/slip/cetak?periode=${periode}">${ui.icon('printer')}Cetak Semua Slip (A4 · 9/halaman)</a>
           <a class="btn btn-sm" href="${c.base}/payroll?periode=${periode}">${ui.icon('edit')}Buka Draf Leger</a>
@@ -979,8 +978,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <input type="hidden" name="periode" value="${esc(periode)}">
       </form>
       <div class="between mb-1">
-        <div class="small muted">Centang pegawai untuk mengirim slip honor via WhatsApp (tautan langsung, tanpa kode OTP).
-          Terpilih: <b data-check-count="slipIds">0</b> pegawai.</div>
+        <div></div>
         <div class="toolbar">
           <button class="btn btn-sm btn-green" type="submit" form="fSlipWa"
             data-confirm-click="Kirim slip honor periode ${esc(dbm.periodeLabel(periode))} ke pegawai yang dicentang via WhatsApp?">
@@ -1015,8 +1013,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <td class="num">${rupiah(tot.penerimaan)}</td><td class="num">${rupiah(tot.potongan)}</td>
           <td class="num">${rupiah(tot.kasbon)}</td><td class="num"><span class="slip-diterima">${rupiah(tot.diterima)}</span></td><td></td>
         </tr></tfoot></table></div>`
-      : ui.emptyState('Belum ada data slip pada periode ini', 'Slip gaji diambil dari draf leger honor. Buat draf leger pada periode tersebut terlebih dahulu.')}
-      <p class="help mt-2">Slip memakai data tersimpan pada draf leger honor — perubahan pada draf langsung terlihat di slip, termasuk periode yang belum diposting ke BKU.</p>
+      : ui.emptyState('Belum ada data slip pada periode ini', '')}
     </div>`;
     page(req, res, { title: 'Slip Gaji Pegawai', sub: 'Slip honor per periode dari draf leger honor', active: 'payroll_slip', content });
   });
