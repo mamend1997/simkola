@@ -118,7 +118,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
                 ${(edBulan.length ? edBulan.includes(b) : true) ? 'checked' : ''}>
                 <span>${esc(bulanLabel(b))}</span></label>`).join('')}
             </div>
-            <div class="toolbar mt-1"><button type="button" class="btn btn-sm" data-bea-bulan-all>${ui.icon('check')}Pilih Semua Bulan</button>
               <button type="button" class="btn btn-sm" data-bea-bulan-none>${ui.icon('x')}Kosongkan</button></div>
             <div class="help">Bila semua bulan dikosongkan, potongan berlaku untuk seluruh bulan yang ditagihkan.</div></div>
         </div>

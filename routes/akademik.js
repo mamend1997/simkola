@@ -320,7 +320,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div><div class="t-strong">Perubahan Massal Siswa</div>
             <div class="t-sub">Centang siswa pada tabel, lalu pilih aksi di bawah. Terpilih: <b data-check-count="siswa">0</b> siswa.</div></div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="siswa">${ui.icon('check')}Pilih Semua</button>
             <button type="button" class="btn btn-sm" data-check-none="siswa">Kosongkan</button>
             <button type="button" class="btn btn-sm bulk-panel-close" data-bulk-siswa-close>${ui.icon('x')}Tutup</button>
           </div>
@@ -783,8 +782,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="card">
           <div class="card-head"><div><h3>Kelas Asal</h3><div class="sub">${esc(kAsalRow ? kAsalRow.nama + ' · TA ' + taName(kAsalRow.tahun_ajaran_id) : '-')}</div></div>
             <div class="toolbar">
-              <button type="button" class="btn btn-sm" data-check-all="siswa_id">${ui.icon('check')}Pilih Semua</button>
-              <button type="button" class="btn btn-sm" data-check-none="siswa_id">${ui.icon('x')}Hapus Ceklis</button>
             </div></div>
           ${siswa.length ? `<div class="table-scroll short"><table><thead><tr><th style="width:42px"><input type="checkbox" data-check-all-box="siswa_id"></th><th>NISN</th><th>Nama</th><th>JK</th></tr></thead><tbody>
             ${siswa.map(s => `<tr><td><input type="checkbox" name="siswa_id" value="${s.id}"></td><td class="mono">${esc(s.nisn || '-')}</td><td class="t-strong">${esc(s.nama)}</td><td>${s.jenis_kelamin === 'P' ? 'P' : 'L'}</td></tr>`).join('')}
@@ -914,8 +911,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="between mb-1">
           <div class="small muted">Centang siswa lalu klik <b>Aktifkan Kembali Siswa Terpilih</b> untuk mengaktifkan banyak siswa sekaligus.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="siswa_id">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="siswa_id">${ui.icon('x')}Hapus Ceklis</button>
           </div>
         </div>
         <div class="table-wrap sticky-head"><table><thead><tr>
@@ -936,8 +931,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     }).join('')}
       </tbody></table></div>
         ${editable ? `<div class="form-actions">
-          <button type="button" class="btn" data-check-all="siswa_id">${ui.icon('check')}Pilih Semua</button>
-          <button type="button" class="btn" data-check-none="siswa_id">${ui.icon('x')}Hapus Ceklis</button>
           <button class="btn btn-green" form="fAktifBulk" data-confirm-click="Aktifkan kembali semua siswa yang dicentang?">${ui.icon('refresh')}Aktifkan Kembali Siswa Terpilih</button>
         </div>` : ''}` : ui.emptyState('Tidak ada siswa non-aktif', 'Siswa yang dinonaktifkan atau lulus akan tampil di sini.')}
       ${late.html()}

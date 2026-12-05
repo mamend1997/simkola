@@ -661,8 +661,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="between mb-1">
             <div class="t-sub">${siswaKelas.length} siswa di kelas ini · ${siswaKelas.filter(s => assignedIds.has(s.id)).length} sudah ditetapkan</div>
             <div class="toolbar">
-              <button type="button" class="btn btn-sm" data-check-all="siswa_id">${ui.icon('check')}Pilih Semua</button>
-              <button type="button" class="btn btn-sm" data-check-none="siswa_id">${ui.icon('x')}Hapus Ceklis</button>
             </div>
           </div>
           <div class="table-scroll short"><table><thead><tr><th style="width:40px"><input type="checkbox" data-check-all-box="siswa_id"></th><th>NISN</th><th>Nama</th><th class="num">Nominal</th><th>Status</th></tr></thead><tbody>
@@ -690,8 +688,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="between mb-1">
           <div class="small muted">Centang baris lalu klik <b>Hapus Penetapan Terpilih</b> untuk membatalkan penetapan secara massal.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-group-all="lepas">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-group-none="lepas">${ui.icon('x')}Hapus Ceklis</button>
             <a class="btn btn-sm" href="${c.base}/iuran/grup/${g.id}/export">${ui.icon('download')}Export Excel</a>
             ${editable ? `<button class="btn btn-sm btn-danger" form="fLepas">${ui.icon('trash')}Hapus Penetapan Terpilih</button>` : ''}
           </div>
@@ -872,7 +868,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <details class="multipick">
         <summary>${sel.size ? `${sel.size} dipilih` : 'Semua'}</summary>
         <div class="multipick-list">
-          <label class="check"><input type="checkbox" data-check-all-box="${name}" ${sel.size === items.length && items.length ? 'checked' : ''}> <b>Pilih Semua</b></label>
+          <label class="check"><input type="checkbox" data-check-all-box="${name}" ${sel.size === items.length && items.length ? 'checked' : ''}></label>
           ${items.map(o => `<label class="check"><input type="checkbox" name="${name}" value="${esc(o.id)}" ${sel.has(String(o.id)) ? 'checked' : ''}> ${esc(o.nama)}</label>`).join('')}
           ${items.length ? '' : '<div class="help">Tidak ada pilihan.</div>'}
         </div>
@@ -1265,7 +1261,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         </div>
       </div>
       <div class="card">
-        <div class="card-head"><div><h3>Riwayat Pembayaran</h3><div class="sub">${bayar.length} transaksi · klik Riwayat untuk rincian</div></div></div>
+        <div class="card-head"><div><h3>Riwayat Pembayaran</h3>${bayar.length ? `<div class="sub">${bayar.length} transaksi</div>` : ''}</div></div>
         ${bayar.length ? `<div class="table-scroll short"><table><thead><tr><th>Tanggal</th><th>Grup</th><th class="num">Jumlah</th><th class="num">Dibayar</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
           ${bayar.map(b => `<tr><td class="nowrap">${tglID(b.tanggal)}</td><td>${esc(b.grup_nama || '-')}</td>
             <td class="num">${rupiah(b.jumlah)}</td><td class="num t-strong">${rupiah(b.dibayar)}</td>
@@ -1278,7 +1274,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </div>
     </div>
     <div class="card mt-3">
-      <div class="card-head"><div><h3>Grup Iuran Ditetapkan</h3></div></div>
       ${tags.length ? `<form method="post" action="${c.base}/iuran/bayar-item" id="fItems">
         <input type="hidden" name="back" value="/iuran/data/${s.id}?ta=${taSel ? taSel.id : ''}">
         <div class="table-scroll"><table><thead><tr>
@@ -2153,8 +2148,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${rows.length ? `<div class="between mb-1">
         <div class="small muted">Terpilih: <b data-check-count="ids" data-check-scope="#tblTrxIuran">0</b> transaksi.</div>
         <div class="toolbar">
-          <button type="button" class="btn btn-sm" data-check-all="ids" data-check-scope="#tblTrxIuran">${ui.icon('check')}Pilih Semua</button>
-          <button type="button" class="btn btn-sm" data-check-none="ids" data-check-scope="#tblTrxIuran">${ui.icon('x')}Hapus Ceklis</button>
           <button class="btn btn-sm btn-primary" form="fKwit" type="submit">${ui.icon('printer')}Print Kwitansi Terpilih</button>
           ${c.can('iuran', 'delete') ? `<button class="btn btn-sm btn-danger" form="fKwit" type="submit"
             formaction="${c.base}/iuran/bayar/hapus-masal" formmethod="post" formtarget="_self"
@@ -2302,8 +2295,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     if (!c.can('iuran', 'delete') || !n) return '';
     const sc = scope ? ` data-check-scope="${scope}"` : '';
     return `<div class="toolbar">
-      <button type="button" class="btn btn-sm" data-check-all="ids"${sc}>${ui.icon('check')}Pilih Semua</button>
-      <button type="button" class="btn btn-sm" data-check-none="ids"${sc}>${ui.icon('x')}Hapus Ceklis</button>
       ${extra}
       <button class="btn btn-sm btn-danger" type="submit" form="fHapusAntrean" data-confirm-click="Hapus semua data pembayaran yang dicentang? Data akan hilang dari riwayat transaksi siswa dan (bila sudah terposting) transaksi BKU-nya juga dihapus.">${ui.icon('trash')}Hapus Terpilih (<b data-check-count="ids"${sc}>0</b>)</button>
     </div>`;
@@ -2560,8 +2551,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <input type="hidden" name="back" value="/iuran/antrean">
         <div class="between mb-1"><div class="small muted">Pilih penerimaan untuk menyelesaikan antrean Non-BKU.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="nbids" data-check-scope="#tblAntreanNonBkuQueue">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="nbids" data-check-scope="#tblAntreanNonBkuQueue">${ui.icon('x')}Hapus Ceklis</button>
             ${editable ? `<button class="btn btn-sm btn-primary" type="submit"
               data-confirm-click="Simpan penerimaan yang dipilih sebagai Non-BKU? Tidak ada transaksi BKU yang dibuat.">
               ${ui.icon('save')}Proses Non-BKU (<b data-check-count="nbids" data-check-scope="#tblAntreanNonBkuQueue">0</b>)</button>` : ''}
@@ -2600,8 +2589,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="small muted">Centang kelompok penerimaan untuk aksi masal.
             Terpilih: <b data-check-count="qids" data-check-scope="#tblAntreanQueue">0</b> kelompok.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="qids" data-check-scope="#tblAntreanQueue">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="qids" data-check-scope="#tblAntreanQueue">${ui.icon('x')}Hapus Ceklis</button>
             ${editable ? `<button class="btn btn-sm" type="button" data-open="mMassTinjau" data-mass-review="fQueueMass"
                 data-mass-target="mMassTinjau">${ui.icon('edit')}Tinjau / Edit Masal (<b data-check-count="qids" data-check-scope="#tblAntreanQueue">0</b>)</button>
             <button class="btn btn-sm btn-green" type="submit"
@@ -2680,8 +2667,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="small muted">Centang penerimaan untuk aksi masal.
             Terpilih: <b data-check-count="ids" data-check-scope="#tblAntreanPending">0</b> penerimaan.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="ids" data-check-scope="#tblAntreanPending">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="ids" data-check-scope="#tblAntreanPending">${ui.icon('x')}Hapus Ceklis</button>
             ${editable ? `<button class="btn btn-sm" type="button" data-open="mMassTinjau" data-mass-review="fPilih"
                 data-mass-target="mMassTinjau">${ui.icon('edit')}Tinjau / Edit Masal (<b data-check-count="ids" data-check-scope="#tblAntreanPending">0</b>)</button>
             <button class="btn btn-sm btn-green" type="submit"

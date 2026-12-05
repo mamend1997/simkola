@@ -84,7 +84,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="card-head"><div><h3>Pencocokan Mutasi Bank — Semua BKU</h3><div class="sub">Centang transaksi yang sudah sesuai dengan rekening koran (tanpa memfilter BKU satu per satu)</div></div>
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-check-group-all="rekon">${ui.icon('check')}Ceklis Semua</button>
-            <button type="button" class="btn btn-sm" data-check-group-none="rekon">${ui.icon('x')}Hapus Ceklis</button>
             ${ui.badge(matchedCount + ' cocok', 'green')}
           </div></div>
         ${list.length ? `<form method="post" action="${c.base}/rekon/match">

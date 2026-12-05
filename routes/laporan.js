@@ -435,7 +435,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       <details class="multipick">
         <summary>${sel.size ? `${sel.size} BKU dipilih` : 'Semua BKU'}</summary>
         <div class="multipick-list">
-          <label class="check"><input type="checkbox" data-check-all-box="bku"> <b>Pilih Semua</b></label>
           ${bkuss.map(b => `<label class="check"><input type="checkbox" name="bku" value="${b.id}" ${sel.has(String(b.id)) ? 'checked' : ''}> ${esc(b.nama)}</label>`).join('')}
         </div>
       </details></div>`;
