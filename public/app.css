@@ -1010,6 +1010,24 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
   .piutang-actions{flex-wrap:wrap}
 }
 
+/* ===== Piutang Lainnya: filter & aksi satu baris ===== */
+.pln-toolbar{width:100%;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+.pln-filter{display:flex;align-items:center;gap:8px;flex:1 1 560px;min-width:0}
+.pln-filter input[name=q]{flex:1 1 300px;min-width:220px;width:auto;height:38px;margin:0}
+.pln-filter select[name=kategori]{flex:0 1 180px;min-width:180px;width:180px;height:38px;margin:0}
+.pln-filter .btn{flex:0 0 auto;height:38px}
+.pln-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.pln-actions .btn{height:38px}
+@media(max-width:1180px){
+  .pln-toolbar{flex-wrap:wrap}
+  .pln-filter{flex:1 1 100%;width:100%}
+  .pln-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}
+}
+@media(max-width:620px){
+  .pln-filter{flex-wrap:wrap}
+  .pln-filter input[name=q],.pln-filter select[name=kategori]{flex:1 1 140px;min-width:0;width:100%}
+}
+
 /* ===== ronde 12: perubahan massal siswa & ceklis generik ===== */
 .pick-cell{width:38px;text-align:center;padding:6px 4px}
 .pick-cell input[type=checkbox]{width:16px;height:16px;min-width:0;cursor:pointer;accent-color:#EA580C}

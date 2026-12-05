@@ -232,17 +232,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card mb-3">
       <div class="card-head"><div><h3>Daftar Piutang Lainnya</h3><div class="sub">Pencatatan, pelunasan/cicilan &amp; rekapitulasi tagihan non-SPP/non-sertifikasi</div></div>
-        <div class="toolbar">
-          <form method="get" action="${c.base}/piutang-lainnya" class="flex flex-wrap" style="gap:6px">
-            <select name="kategori" data-autosubmit><option value="">Semua Kategori</option>${kategoriList.map(k => `<option value="${k.id}" ${String(katFilter) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
-            <input name="q" value="${esc(q)}" placeholder="Cari nama / keterangan" style="width:170px">
-            <button class="btn btn-sm">${ui.icon('search')}Filter</button>
+        <div class="toolbar pln-toolbar">
+          <form method="get" action="${c.base}/piutang-lainnya" class="pln-filter">
+            <input name="q" value="${esc(q)}" placeholder="Cari nama / keterangan" aria-label="Cari nama atau keterangan">
+            <select name="kategori"><option value="">Semua Kategori</option>${kategoriList.map(k => `<option value="${k.id}" ${String(katFilter) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
+            <button class="btn btn-sm" type="submit">${ui.icon('search')}Filter</button>
           </form>
-          <a class="btn btn-sm" href="${c.base}/piutang-lainnya/export?kategori=${esc(katFilter)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
-          <a class="btn btn-sm" target="_blank" href="${c.base}/piutang-lainnya/cetak?kategori=${esc(katFilter)}">${ui.icon('printer')}Cetak</a>
-          <a class="btn btn-sm" href="${c.base}/piutang-lainnya/template">${ui.icon('download')}Template</a>
-          ${c.can(MODUL, 'create') ? `<button class="btn btn-sm" data-open="mImportPln">${ui.icon('upload')}Import Excel</button>` : ''}
-          ${c.can(MODUL, 'create') ? ui.openModalBtn('mAddPln', 'Tambah Tagihan', 'btn btn-sm btn-primary') : ''}
+          <div class="pln-actions">
+            <a class="btn btn-sm" href="${c.base}/piutang-lainnya/export?kategori=${esc(katFilter)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
+            <a class="btn btn-sm" target="_blank" href="${c.base}/piutang-lainnya/cetak?kategori=${esc(katFilter)}">${ui.icon('printer')}Cetak</a>
+            <a class="btn btn-sm" href="${c.base}/piutang-lainnya/template">${ui.icon('download')}Template</a>
+            ${c.can(MODUL, 'create') ? `<button class="btn btn-sm" data-open="mImportPln">${ui.icon('upload')}Import Excel</button>` : ''}
+            ${c.can(MODUL, 'create') ? ui.openModalBtn('mAddPln', 'Tambah Tagihan', 'btn btn-sm btn-primary') : ''}
+          </div>
         </div></div>
       ${rows.length ? `<div class="table-scroll tall"><table id="tblPiutangLainnya"><thead><tr>
         <th>Kategori</th><th>Nama</th><th>Tanggal</th><th class="num">Nominal</th><th class="num">Sudah Dicicil</th><th class="num">Sisa</th><th>Status</th><th>Keterangan</th><th class="right">Aksi</th>
