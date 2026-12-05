@@ -484,7 +484,7 @@
       }
     } catch (e) { }
   }
-  function open(id) { const m = document.getElementById(id); if (m) { portalModalToBody(m); m.classList.remove('modal-closing'); m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } }
+  function open(id) { const m = document.getElementById(id); if (m) { portalModalToBody(m); m.classList.remove('modal-closing'); m.classList.add('show'); document.body.style.overflow = 'hidden'; hydrateFrames(m); if (id === 'mBeasiswa') { setTimeout(() => { const body = m.querySelector('.modal-body'); if (body) body.scrollTop = 0; const steps = Array.from(m.querySelectorAll('[data-bea-step]')); steps.forEach((el, i) => el.classList.toggle('bea-step-active', i === 0)); const prev = m.querySelector('[data-bea-wizard-prev]'); const next = m.querySelector('[data-bea-wizard-next]'); const save = m.querySelector('[data-bea-wizard-save]'); if (prev) prev.style.display = 'none'; if (next) next.style.display = ''; if (save) save.style.display = 'none'; }, 0); } else { const f = m.querySelector('input:not([type=hidden]),select,textarea'); if (f) setTimeout(() => f.focus(), 80); } } }
   function close(m) {
     if (!m || m.classList.contains('modal-closing')) return;
     m.classList.remove('show');
