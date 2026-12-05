@@ -227,8 +227,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     ${!canCreate && !ed ? `<div class="alert info mb-3">${ui.icon('info')}<div>Anda hanya dapat melihat data beasiswa (tanpa hak menambah/mengubah).</div></div>` : ''}
 
     <div class="card" data-bea-list>
-      <div class="card-head"><div><h3>Data Beasiswa</h3></div>
-        ${canCreate ? `<div class="toolbar"><button type="button" class="btn btn-primary" data-open="mBeasiswa">${ui.icon('plus')}Tambah Beasiswa</button></div>` : ''}</div>
+      ${canCreate ? `<div class="card-head bea-list-actions"><div class="toolbar"><button type="button" class="btn btn-primary" data-open="mBeasiswa">${ui.icon('plus')}Tambah Beasiswa</button></div></div>` : ''}
       ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Nama Beasiswa</th><th>Grup Iuran</th><th>Bulan</th><th class="num">Potongan / Siswa</th><th class="num">Persen</th><th class="num">Penerima</th><th class="num">Total</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(b => {
           const n = Number(b.n_siswa || 0);
