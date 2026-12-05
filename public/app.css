@@ -1100,6 +1100,21 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
   .iuran-grup-filter input[name=q],.iuran-grup-filter select[name=ta]{flex:1 1 140px;min-width:0;width:100%}
 }
 
+/* ===== Data Iuran: filter satu baris ===== */
+.iuran-data-filter{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:10px;margin-bottom:14px}
+.iuran-data-filter>.field{flex:0 1 150px;min-width:150px;margin:0}
+.iuran-data-filter>.field:nth-of-type(1){flex:1 1 220px;min-width:180px;max-width:260px}
+.iuran-data-filter>.multipick{flex:0 1 170px;min-width:150px;margin:0}
+.iuran-data-filter>.btn{height:38px;flex:0 0 auto;margin-bottom:0}
+.iuran-data-filter>a.btn{height:38px;flex:0 0 auto;margin-bottom:0}
+@media(max-width:1180px){
+  .iuran-data-filter{flex-wrap:wrap}
+  .iuran-data-filter>.field,.iuran-data-filter>.multipick{flex:1 1 150px}
+}
+@media(max-width:620px){
+  .iuran-data-filter>.field,.iuran-data-filter>.multipick{flex:1 1 140px;min-width:0;width:100%}
+}
+
 /* ===== Data Iuran: toolbar aksi sejajar ===== */
 .iuran-data-card-head{width:100%;margin-bottom:14px}
 .iuran-data-toolbar{width:100%;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px}
