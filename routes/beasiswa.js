@@ -4,7 +4,7 @@
  * ------------------------------------------------------------------
  * Satu beasiswa dapat mencakup BEBERAPA grup iuran sekaligus dan
  * diberikan kepada BANYAK siswa dalam satu kali simpan.
- * Urutan form: (1) Detail Beasiswa → (2) Penetapan Siswa → (3) Rekap Data.
+ * Urutan form: (1) Detail Beasiswa → (2) Penetapan Siswa Penerima.
  * Filter kelas & pencarian siswa bekerja di sisi klien (tanpa reload),
  * sehingga isian nama/grup di atas tidak pernah ter-reset.
  */
@@ -168,27 +168,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </tbody></table></div>
     </div>`;
 
-    /* ---------- STEP 3: rekap data ---------- */
-    const rekapCard = `<div class="card mb-3" data-bea-step="3">
-      <div class="card-head"><div><h3><span class="step-no">3</span> Rekap Data</h3></div></div>
-      <div class="bea-rekap" data-bea-rekap>
-        <div class="kv">
-          <dt>Nama Beasiswa</dt><dd data-bea-r-nama>${esc(ed ? ed.nama : '(belum diisi)')}</dd>
-          <dt>Grup Iuran</dt><dd data-bea-r-grup>${esc(ed ? (edGrup.map(g => (groups.find(x => x.id === g.grup_id) || {}).nama).filter(Boolean).join(', ') || '-') : '-')}</dd>
-          <dt>Bulan</dt><dd data-bea-r-bulan>${esc(edBulan.length ? edBulan.map(bulanLabel).join(', ') : 'Semua bulan yang ditagihkan')}</dd>
-          <dt>Jumlah Siswa</dt><dd data-bea-r-siswa>0</dd>
-        </div>
-      </div>
-      ${ed && edRecips.length ? `<div class="t-strong mt-2 mb-1">Penerima tersimpan saat ini</div>
-        <div class="table-scroll short"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th></tr></thead><tbody>
-        ${edRecips.map(x => `<tr><td>${esc(x.siswa_nama)}</td><td>${esc(x.kelas_nama || '-')}</td></tr>`).join('')}
-        </tbody></table></div>` : ''}
-    </div>`;
-
     const beasiswaModal = canCreate || ed
       ? ui.modal('mBeasiswa', {
         title: ed ? 'Edit Beasiswa' : 'Tambah Beasiswa',
-        body: `${detailCard}${siswaCard}${rekapCard}`,
+        body: `${detailCard}${siswaCard}`,
         footer: `<button type="button" class="btn" data-bea-wizard-cancel> Batal</button>
           <button type="button" class="btn" data-bea-wizard-prev style="display:none">Kembali</button>
           <button type="button" class="btn btn-primary" data-bea-wizard-next>Berikutnya</button>
