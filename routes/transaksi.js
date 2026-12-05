@@ -189,10 +189,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       qs.set('hal', String(p));
       return `${c.base}/transaksi?${qs.toString()}`;
     };
-    const transaksiPager = `<div class="pager">
-      <span class="small muted">${totalRows ? `${offset + 1}–${Math.min(offset + rows.length, totalRows)}` : '0'} dari ${totalRows} transaksi · halaman ${hal}/${totalPages} · 100 per halaman</span>
-      ${hal > 1 ? `<a class="btn btn-sm" href="${transaksiPageHref(hal - 1)}">‹ Sebelumnya</a>` : ''}
-      ${hal < totalPages ? `<a class="btn btn-sm" href="${transaksiPageHref(hal + 1)}">Berikutnya ›</a>` : ''}
+    const transaksiPager = `<div class="pager" aria-label="Navigasi halaman transaksi">
+      <div class="pager-summary small muted">${totalRows ? `${offset + 1}–${Math.min(offset + rows.length, totalRows)}` : '0'} dari ${totalRows} transaksi · 100 per halaman</div>
+      <div class="pager-controls">
+        ${hal > 1 ? `<a class="btn btn-sm" href="${transaksiPageHref(hal - 1)}" aria-label="Halaman sebelumnya">←</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">←</span>'}
+        <span class="btn btn-sm btn-primary pager-current" aria-current="page">${hal}</span>
+        ${hal < totalPages ? `<a class="btn btn-sm" href="${transaksiPageHref(hal + 1)}" aria-label="Halaman berikutnya">→</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">→</span>'}
+      </div>
+      <form method="get" action="${c.base}/transaksi" class="pager-jump" data-trx-jump-form>
+        <input type="hidden" name="q" value="${esc(kw)}"><input type="hidden" name="bku" value="${esc(fBku)}">
+        <input type="hidden" name="status" value="${esc(fStatus)}"><input type="hidden" name="sort" value="${esc(sort)}">
+        <input type="hidden" name="from" value="${esc(from)}"><input type="hidden" name="to" value="${esc(to)}">
+        <label>Page</label><input type="number" name="hal" value="${hal}" min="1" max="${totalPages}" step="1" inputmode="numeric" aria-label="Nomor halaman" data-trx-jump>
+        <span>of ${totalPages}</span>
+      </form>
     </div>`;
     const coaInline = db.prepare('SELECT * FROM coa ORDER BY kategori, kode').all();
     // cache kunci periode per (BKU, bulan) — hindari query berulang saat tabel panjang
@@ -343,30 +353,32 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     </div>
 
     <div class="card">
-      <div class="card-head"><div><h3>Rekap Transaksi Real-time</h3><div class="sub">Maksimal 100 transaksi per halaman. Filter pencarian mencakup seluruh data, bukan hanya halaman yang sedang dibuka.</div></div>
-        <div class="toolbar"><span class="small muted">${rows.length} transaksi pada halaman ini</span></div></div>
-      <form method="get" action="${c.base}/transaksi" class="flex flex-wrap filter-eq mb-2" style="gap:8px">
-        <input name="q" value="${esc(kw)}" placeholder="Cari uraian / no. bukti / nama">
-        <select name="bku"><option value="">Semua BKU</option>${bkuAll.map(b => `<option value="${b.id}" ${String(fBku) === String(b.id) ? 'selected' : ''}>${esc(b.nama)}</option>`).join('')}</select>
-        <select name="status"><option value="">Semua Status</option>
-          <option value="posted" ${fStatus === 'posted' ? 'selected' : ''}>Terposting</option>
-          <option value="pending" ${fStatus === 'pending' ? 'selected' : ''}>Menunggu Approval</option>
-          <option value="rejected" ${fStatus === 'rejected' ? 'selected' : ''}>Ditolak</option></select>
-        <select name="sort" title="Urutan transaksi">
-          <option value="desc" ${sort === 'desc' ? 'selected' : ''}>Terbaru ke Terlama</option>
-          <option value="asc" ${sort === 'asc' ? 'selected' : ''}>Terlama ke Terbaru</option>
-        </select>
-        <input type="date" name="from" value="${esc(from)}" title="Dari tanggal">
-        <input type="date" name="to" value="${esc(to)}" title="Sampai tanggal">
-        <button class="btn">${ui.icon('search')}Filter</button>
+      <div class="card-head"><div><h3>Rekap Transaksi Real-time</h3></div></div>
+      <form method="get" action="${c.base}/transaksi" class="trx-filter mb-2" id="fTrxFilter">
+        <div class="trx-filter-main">
+          <input name="q" value="${esc(kw)}" placeholder="Cari uraian / no. bukti / nama" aria-label="Cari transaksi">
+          <button type="button" class="btn btn-sm" data-trx-filter-toggle aria-controls="trxAdvancedFilter" aria-expanded="${fBku || fStatus || from || to || sort === 'asc' ? 'true' : 'false'}">${ui.icon('filter')}Filter</button>
+        </div>
+        <div class="trx-advanced" id="trxAdvancedFilter" ${fBku || fStatus || from || to || sort === 'asc' ? '' : 'hidden'}>
+          <select name="bku"><option value="">Semua BKU</option>${bkuAll.map(b => `<option value="${b.id}" ${String(fBku) === String(b.id) ? 'selected' : ''}>${esc(b.nama)}</option>`).join('')}</select>
+          <select name="status"><option value="">Semua Status</option>
+            <option value="posted" ${fStatus === 'posted' ? 'selected' : ''}>Terposting</option>
+            <option value="pending" ${fStatus === 'pending' ? 'selected' : ''}>Menunggu Approval</option>
+            <option value="rejected" ${fStatus === 'rejected' ? 'selected' : ''}>Ditolak</option></select>
+          <select name="sort" title="Urutan transaksi">
+            <option value="desc" ${sort === 'desc' ? 'selected' : ''}>Terbaru ke Terlama</option>
+            <option value="asc" ${sort === 'asc' ? 'selected' : ''}>Terlama ke Terbaru</option>
+          </select>
+          <input type="date" name="from" value="${esc(from)}" title="Dari tanggal">
+          <input type="date" name="to" value="${esc(to)}" title="Sampai tanggal">
+          <button type="submit" class="btn btn-sm btn-primary">${ui.icon('search')}Terapkan Filter</button>
+        </div>
       </form>
-      ${transaksiPager}
       ${inlineTrx ? inlineFormHtml(inlineTrx) : ''}
       ${rows.length ? `<form id="fTrxMass" method="post" action="${c.base}/transaksi/hapus-masal">
         <input type="hidden" name="back" value="${esc(backPath)}">
         <div class="between mb-1">
-          <div class="small muted">Centang transaksi untuk hapus masal (dipindahkan ke Kotak Sampah).
-            Terpilih: <b data-check-count="trxIds">0</b> transaksi.</div>
+          <div class="small muted">Terpilih: <b data-check-count="trxIds">0</b> transaksi.</div>
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-check-all="trxIds">${ui.icon('check')}Pilih Semua</button>
             <button type="button" class="btn btn-sm" data-check-none="trxIds">${ui.icon('x')}Hapus Ceklis</button>
@@ -411,7 +423,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           ${t.bku_status === 'aktif' && !lockEdit && c.can('transaksi', 'delete') ? `<form method="post" action="${c.base}/transaksi/delete" style="display:inline" data-confirm="Hapus transaksi ${esc(t.no_bukti || '')}? Data dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari)."><input type="hidden" name="id" value="${t.id}"><input type="hidden" name="back" value="${esc(backPath)}"><button class="btn btn-sm btn-danger" title="Hapus transaksi">${ui.icon('trash')}</button></form>` : ''}
         </td></tr>`; }).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada transaksi', 'Gunakan tombol Pemasukan atau Pengeluaran untuk mulai mencatat.')}
-      ${totalRows > perPage ? transaksiPager : ''}
+      ${transaksiPager}
 
       ${ralatTrx ? ui.modal('mRalatJenis', {
         title: 'Ralat Jenis Transaksi',

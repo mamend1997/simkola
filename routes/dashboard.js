@@ -163,12 +163,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const pesanList = dbm.portalPesanList({ limit: 6 });
     const pesanCard = `<div class="card mb-3" id="pesanOrangTua" style="${pesanBaru ? 'border-color:#F7DFB5;background:#FFFDF7' : ''}">
       <div class="card-head"><div><h3>Catatan Orang Tua ${pesanBaru ? `<span class="badge amber plain">${pesanBaru} baru</span>` : ''}</h3>
-        <div class="sub">Catatan dari portal publik: tagihan siswa, piutang pegawai &amp; slip gaji pegawai</div></div>
+        <div class="sub">Catatan orang tua/wali dari portal tagihan siswa. Catatan pegawai ditangani di Catatan Pegawai.</div></div>
         <div class="toolbar"><a class="btn btn-sm" href="${c.base}/catatan-orangtua">${ui.icon('inbox')}Rekap Catatan Orang Tua</a></div></div>
       ${pesanList.length ? `<div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Siswa</th><th>Catatan</th><th>Kontak</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${pesanList.map(x => `<tr>
           <td class="nowrap t-sub">${esc(lib.stampShort(x.created_at))}</td>
-          <td class="t-strong">${esc(x.nama || '-')}<div class="t-sub">${x.sumber === 'slip-pegawai' ? 'Slip Pegawai' : x.sumber === 'piutang-pegawai' ? 'Piutang Pegawai' : 'Tagihan Siswa'}</div></td>
+          <td class="t-strong">${esc(x.nama || '-')}<div class="t-sub">Tagihan Siswa</div></td>
           <td style="max-width:420px">${esc(x.pesan)}</td>
           <td class="t-sub">${esc(x.kontak || '-')}</td>
           <td>${x.status === 'selesai' ? ui.badge('Selesai Ditindaklanjuti', 'green') : ui.badge('Baru', 'amber')}</td>
@@ -645,9 +645,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     guard(req, res, 'dashboard', 'view');
     const c = ctx(req);
     const st = ['baru', 'selesai'].includes(req.query.get('status') || '') ? req.query.get('status') : '';
-    const sumber = ['siswa', 'piutang-pegawai', 'slip-pegawai', 'semua'].includes(req.query.get('sumber') || '')
+    const sumber = ['siswa', 'semua'].includes(req.query.get('sumber') || '')
       ? req.query.get('sumber') : 'semua';
-    const rows = dbm.portalPesanList({ status: st || undefined, sumber: sumber === 'semua' ? undefined : sumber, limit: 400 });
+    const rows = dbm.portalPesanList({ status: st || undefined, sumber: sumber === 'semua' ? 'siswa' : sumber, limit: 400 });
     const baru = rows.filter(x => x.status === 'baru').length;
     const qs = (extra = '') => {
       const p = new URLSearchParams();
@@ -663,9 +663,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <form method="get" action="${c.base}/catatan-orangtua" class="toolbar">
           <select name="sumber" data-autosubmit aria-label="Sumber catatan">
             <option value="siswa" ${sumber === 'siswa' ? 'selected' : ''}>Tagihan Siswa (orang tua)</option>
-            <option value="piutang-pegawai" ${sumber === 'piutang-pegawai' ? 'selected' : ''}>Piutang Pegawai</option>
-            <option value="slip-pegawai" ${sumber === 'slip-pegawai' ? 'selected' : ''}>Slip Pegawai</option>
-            <option value="semua" ${sumber === 'semua' ? 'selected' : ''}>Semua sumber</option>
+            <option value="semua" ${sumber === 'semua' ? 'selected' : ''}>Semua catatan orang tua</option>
           </select>
           <select name="status" data-autosubmit aria-label="Status catatan">
             <option value="">Semua Status</option>
@@ -675,9 +673,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         </form></div>
       ${rows.length ? `<div class="table-wrap sticky-head"><table><thead><tr><th>Waktu</th><th>Sumber</th><th>Nama Pengirim</th><th>Catatan</th><th>Balasan Sekolah</th><th>Kontak</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(x => {
-      const sm = String(x.sumber || 'siswa');
-      const sumberBadge = sm === 'slip-pegawai' ? ui.badge('Slip Pegawai', 'blue')
-        : sm === 'piutang-pegawai' ? ui.badge('Piutang Pegawai', 'orange') : ui.badge('Tagihan Siswa', 'gray');
+      const sm = 'siswa';
+      const sumberBadge = ui.badge('Tagihan Siswa', 'gray');
       const tautan = sm === 'siswa'
         ? `<a href="${c.base}/iuran/data/${Number(x.siswa_id) || 0}">buka data iuran</a>`
         : `<a href="${c.base}/pegawai">data pegawai</a>`;
@@ -717,11 +714,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         </tr>`;
     }).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada catatan orang tua', 'Catatan orang tua/wali dari portal publik akan tampil di sini.')}
-      <p class="help mt-2">Portal publik (alamat dapat diubah di menu <a href="${c.base}/portal-publik">Portal Publik</a>):
-        <a href="${c.publicAbsUrl('/' + dbm.portalSlugs().siswa)}" target="_blank">tagihan siswa</a> ·
-        <a href="${c.publicAbsUrl('/' + dbm.portalSlugs().pegawai)}" target="_blank">piutang pegawai</a> ·
-        <a href="${c.publicAbsUrl('/' + dbm.portalSlugs().slip)}" target="_blank">slip gaji pegawai</a>
-        — catatan orang tua otomatis terkumpul di sini.</p>
+      <p class="help mt-2">Portal publik <a href="${c.publicAbsUrl('/' + dbm.portalSlugs().siswa)}" target="_blank">tagihan siswa</a> — catatan orang tua/wali otomatis terkumpul di sini. Catatan piutang/slip pegawai ditangani di <a href="${c.base}/catatan-pegawai">Catatan Pegawai</a>.</p>
     </div>`;
     page(req, res, { title: 'Catatan Orang Tua', sub: 'Rekap umpan balik orang tua/wali dari portal publik', active: 'pesan_orangtua', content });
   }
@@ -736,7 +729,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const id = Number(req.body.id || 0);
     const backRaw = String(req.body.back || '/catatan-orangtua');
     const back = /^\/[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$/.test(backRaw) && !backRaw.startsWith('//') ? backRaw : '/catatan-orangtua';
-    const row = id ? dbm.db.prepare('SELECT * FROM portal_pesan WHERE id=?').get(id) : null;
+    const row = id ? dbm.db.prepare("SELECT * FROM portal_pesan WHERE id=? AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'").get(id) : null;
     if (!row) return res.redirect(req.BASE + back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('Catatan tidak ditemukan.'));
     dbm.db.prepare('DELETE FROM portal_pesan WHERE id=?').run(id);
     dbm.logAudit(req.user, 'HAPUS', 'portal', `Menghapus catatan orang tua dari ${row.nama || '-'}: ${String(row.pesan || '').slice(0, 100)}`);
@@ -749,7 +742,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const backRaw = String(req.body.back || '/catatan-orangtua');
     const back = /^\/[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$/.test(backRaw) && !backRaw.startsWith('//') ? backRaw : '/catatan-orangtua';
     const balasan = String(req.body.balasan || '').trim();
-    const row = id ? dbm.db.prepare('SELECT * FROM portal_pesan WHERE id=?').get(id) : null;
+    const row = id ? dbm.db.prepare("SELECT * FROM portal_pesan WHERE id=? AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'").get(id) : null;
     if (!row) return res.redirect(req.BASE + back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('Catatan tidak ditemukan.'));
     if (balasan.length < 3) return res.redirect(req.BASE + back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('Balasan terlalu pendek (minimal 3 karakter).'));
     dbm.portalPesanReply(id, balasan, req.user.nama, String(req.body.status_after || 'selesai'));
@@ -763,7 +756,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const id = Number(req.body.id || 0);
     const backRaw = String(req.body.back || '/catatan-orangtua');
     const back = /^\/[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$/.test(backRaw) && !backRaw.startsWith('//') ? backRaw : '/catatan-orangtua';
-    const row = id ? dbm.db.prepare('SELECT * FROM portal_pesan WHERE id=?').get(id) : null;
+    const row = id ? dbm.db.prepare("SELECT * FROM portal_pesan WHERE id=? AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'").get(id) : null;
     if (!row) return res.redirect(req.BASE + back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('Catatan tidak ditemukan.'));
     dbm.db.prepare("UPDATE portal_pesan SET status='selesai', selesai_at=?, selesai_by=? WHERE id=?").run(lib.nowStamp(), req.user.nama, id);
     dbm.logAudit(req.user, 'TINDAKLANJUT', 'portal', `Catatan orang tua ${row.nama || ''} ditandai selesai`);

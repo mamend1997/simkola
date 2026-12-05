@@ -1470,6 +1470,38 @@ function bootstrap() {
     for (const [col, ddl] of [['balasan', 'TEXT'], ['balas_oleh', 'TEXT'], ['balas_at', 'TEXT']])
       if (!ppCols.includes(col)) db.exec(`ALTER TABLE portal_pesan ADD COLUMN ${col} ${ddl}`);
 
+    /* ---------- migrasi catatan pegawai lama keluar dari Catatan Orang Tua ---------- */
+    if (getSetting('mig_portal_catatan_pegawai_v1', '') !== '1') {
+      db.transaction(() => {
+        const lama = db.prepare("SELECT * FROM portal_pesan WHERE COALESCE(sumber,'') IN ('piutang-pegawai','slip-pegawai') ORDER BY id").all();
+        for (const r of lama) {
+          const nama = String(r.nama || '').slice(0, 120);
+          const pesan = String(r.pesan || '');
+          const created = String(r.created_at || nowStamp());
+          const ada = db.prepare('SELECT id FROM catatan_pegawai WHERE nama=? AND pesan=? AND created_at=? LIMIT 1').get(nama, pesan, created);
+          let catatanId = ada ? Number(ada.id) : 0;
+          if (!catatanId) {
+            const sumber = String(r.sumber || '');
+            const status = String(r.status || 'baru') === 'selesai' ? 'selesai' : 'baru';
+            const ins = db.prepare(`INSERT INTO catatan_pegawai
+              (user_id,nama,jabatan,pesan,terkait,periode,status,balasan,balas_oleh,balas_at,tahun_ajaran_id,created_at,updated_at)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+                null, nama, '', pesan,
+                sumber === 'slip-pegawai' ? 'payroll' : 'piutang', '', status,
+                String(r.balasan || ''), String(r.balas_oleh || ''), String(r.balas_at || ''),
+                r.tahun_ajaran_id || null, created, String(r.updated_at || r.selesai_at || r.balas_at || created));
+            catatanId = Number(ins.lastInsertRowid);
+          }
+          if (r.status === 'selesai' && catatanId) {
+            db.prepare("UPDATE catatan_pegawai SET status='selesai', updated_at=? WHERE id=?")
+              .run(String(r.selesai_at || r.balas_at || created), catatanId);
+          }
+        }
+        db.prepare("DELETE FROM portal_pesan WHERE COALESCE(sumber,'') IN ('piutang-pegawai','slip-pegawai')").run();
+        setSetting('mig_portal_catatan_pegawai_v1', '1');
+      })();
+    }
+
     /* ---------- domain publik: tautan acak BKU & Grup Iuran (tanpa login) ---------- */
     {
       const bc = db.prepare('PRAGMA table_info(bku)').all().map(c => c.name);
@@ -4727,13 +4759,18 @@ function portalPesanList(opts = {}) {
   let sql = 'SELECT * FROM portal_pesan WHERE 1=1';
   const args = [];
   if (opts.status) { sql += ' AND status=?'; args.push(opts.status); }
-  if (opts.sumber === 'siswa') sql += " AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'";
-  else if (opts.sumber) { sql += ' AND sumber=?'; args.push(opts.sumber); }
+  // portal_pesan hanya boleh dipakai sebagai koleksi catatan orang tua/wali.
+  // Catatan slip/piutang pegawai disimpan ke catatan_pegawai.
+  if (opts.sumber === 'piutang-pegawai' || opts.sumber === 'slip-pegawai') {
+    sql += ' AND 0';
+  } else {
+    sql += " AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'";
+  }
   sql += ' ORDER BY (status=\'selesai\'), id DESC LIMIT ' + (Number(opts.limit) || 100);
   return db.prepare(sql).all(...args);
 }
 function portalPesanCount() {
-  return db.prepare("SELECT COUNT(*) c FROM portal_pesan WHERE status='baru'").get().c;
+  return db.prepare("SELECT COUNT(*) c FROM portal_pesan WHERE status='baru' AND COALESCE(NULLIF(sumber,''),'siswa')='siswa'").get().c;
 }
 /** balasan pihak sekolah atas catatan orang tua (tidak mengubah isi catatan asli) */
 function portalPesanReply(id, balasan, oleh, statusAfter) {

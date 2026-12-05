@@ -783,8 +783,32 @@ tr.month-row:hover > td{background:#FFF4E9}
 .grid-tbl .hint{font-size:11px;margin-top:3px;color:var(--muted)}
 
 /* ===== ronde 9: pager tabel & portal publik ===== */
-.pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:14px 6px 4px;border-top:1px solid var(--line);margin-top:10px}
-.pager .btn{min-width:38px;justify-content:center;padding:6px 10px}
+.pager{display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:10px;padding:14px 6px 4px;border-top:1px solid var(--line);margin-top:10px}
+.pager-summary{justify-self:start}
+.pager-controls{display:flex;align-items:center;justify-content:center;gap:6px}
+.pager-controls .btn{min-width:38px;justify-content:center;padding:6px 10px}
+.pager-current{pointer-events:none}
+.pager-disabled{opacity:.45;cursor:not-allowed!important}
+.pager-jump{display:flex;align-items:center;justify-self:end;gap:6px;font-size:12px;color:var(--muted)}
+.pager-jump label{font-weight:700;color:var(--ink-2)}
+.pager-jump input{width:58px;height:34px;margin:0;padding:5px 7px;text-align:center;border-radius:8px}
+@media(max-width:760px){
+  .pager{grid-template-columns:1fr;justify-items:center}
+  .pager-summary,.pager-jump{justify-self:center}
+}
+
+/* ===== filter ringkas Transaksi Keuangan ===== */
+.trx-filter{display:flex;flex-direction:column;gap:10px}
+.trx-filter-main{display:flex;align-items:center;gap:8px;width:min(720px,100%)}
+.trx-filter-main input{width:min(520px,100%);margin:0}
+.trx-filter-main .btn{flex:0 0 auto;height:38px}
+.trx-advanced{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(150px,1fr) minmax(150px,.8fr) minmax(150px,.8fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--o-50);transform-origin:top center}
+.trx-advanced[hidden]{display:none}
+.trx-advanced:not([hidden]){animation:modalZoomBounceSmooth 220ms cubic-bezier(.22,.98,.36,1) both}
+.trx-advanced input,.trx-advanced select{height:38px;margin:0}
+.trx-advanced .btn{height:38px}
+@media(max-width:980px){.trx-advanced{grid-template-columns:repeat(2,minmax(0,1fr))}.trx-advanced .btn{grid-column:1/-1}}
+@media(max-width:620px){.trx-filter-main{width:100%}.trx-filter-main input{flex:1}.trx-advanced{grid-template-columns:1fr}}
 
 /* ===== ronde 9: autocomplete nama ===== */
 .field{position:relative}
@@ -1648,7 +1672,7 @@ html[data-mode="dark"] .export-menu-list a:hover{background:#241E3E;color:var(--
 .piutang-wa-breakdown span{display:block;color:var(--muted);overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion: reduce){
-  .sidebar,.sidebar *,.main,.content,.content>*,.modal,.modal-box,.bulk-panel,.nav-sec,.nav-toggle,.nav-toggle .chev,.chev{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
+  .sidebar,.sidebar *,.main,.content,.content>*,.modal,.modal-box,.bulk-panel,.trx-advanced,.nav-sec,.nav-toggle,.nav-toggle .chev,.chev{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
   .modal{visibility:hidden}.modal.show{visibility:visible}
   .modal.show .modal-box{opacity:1;transform:none}
   .modal.modal-closing .modal-box{opacity:0;transform:none}
