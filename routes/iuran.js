@@ -971,11 +971,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${d.tingkatIds.map(id => `<input type="hidden" name="tingkat" value="${esc(id)}">`).join('')}`;
 
     const content = `<div class="card mb-3">
-      <div class="card-head">
-        <div class="toolbar">
-          <a class="btn btn-sm" href="${c.base}/iuran/bulanan?ta=${d.taId || ''}">${ui.icon('calendar')}Rincian Bulanan</a>
+      <div class="card-head iuran-data-card-head">
+        <div class="toolbar iuran-data-toolbar">
           <a class="btn btn-sm" target="_blank" href="${esc(tagihanPdfHref)}">${ui.icon('printer')}Cetak Tagihan PDF</a>
-          <a class="btn btn-sm wa-icon-btn" href="${c.base}/iuran/pengingat">${ui.icon('whatsapp')}Jadwal Pengingat</a>
           ${canExport ? `<form method="get" action="${c.base}/iuran/export" id="fExpIuran" style="display:inline-flex;gap:6px">${keepHidden}
             <input type="hidden" name="mode" id="iuranExportMode" value="year">
             ${groups.some(g => g.jenis === 'bulanan') ? `
@@ -998,8 +996,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <button class="btn btn-sm" formaction="${c.base}/iuran/tagihan/pdf" formmethod="get" formtarget="_blank">${ui.icon('printer')}Cetak Tagihan Terpilih</button>
           </form>` : ''}
           ${editable ? `<button type="button" class="btn btn-sm wa-icon-btn" data-open="mWaMassal">${ui.icon('whatsapp')}Kirim WA Massal</button>` : ''}
-          ${editable ? `<button class="btn btn-sm" data-open="mImportIuran">${ui.icon('upload')}Import Data Iuran</button>
-          <a class="btn btn-sm" href="${c.base}/iuran/import/template?ta=${d.taId}">${ui.icon('download')}Download Template Excel</a>` : ''}
+          ${editable ? `<button class="btn btn-sm" data-open="mImportIuran">${ui.icon('upload')}Import Data Iuran</button>` : ''}
         </div></div>
       <form method="get" action="${c.base}/iuran/data" class="filterbar">
         <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${d.taList.map(t => `<option value="${t.id}" ${String(d.taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
