@@ -302,10 +302,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>`;
 
     const content = `<div class="card">
-      <div class="card-head">
-        <div class="toolbar toolbar-split">
-          <div class="toolbar-left"></div>
-          <div class="toolbar-right">
+      <div class="card-head siswa-card-head">
+        <div class="toolbar siswa-toolbar">
+          <form method="get" action="${c.base}/siswa" class="siswa-filter">
+            <select name="ta" data-autosubmit title="Tahun Pelajaran" aria-label="Tahun Pelajaran">${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select>
+            <select name="kelas" data-autosubmit title="Kelas" aria-label="Kelas"><option value="">Semua Kelas</option>${kelasAll.map(k => `<option value="${k.id}" ${String(kelasId) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
+            <input name="q" value="${esc(q)}" placeholder="Cari nama atau NISN" title="Nama atau NISN" aria-label="Cari nama atau NISN">
+            <button class="btn btn-sm" type="submit">${ui.icon('search')}Cari</button>
+          </form>
+          <div class="siswa-actions">
             ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal Siswa</button>` : ''}
             <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
             ${editable ? `<button class="btn btn-sm" data-open="mImportSiswa">${ui.icon('upload')}Import Excel</button>` : ''}
@@ -336,12 +341,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <button class="btn btn-primary">${ui.icon('save')}Terapkan ke Siswa Terpilih</button>
         </div>
       </form>` : ''}
-      <form method="get" action="${c.base}/siswa" class="filterbar">
-        <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
-        <div class="field"><label>Kelas</label><select name="kelas" data-autosubmit><option value="">Semua Kelas</option>${kelasAll.map(k => `<option value="${k.id}" ${String(kelasId) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></div>
-        <div class="field"><label>Nama / NISN</label><input name="q" value="${esc(q)}" placeholder="Cari nama atau NISN"></div>
-        <button class="btn">${ui.icon('search')}Cari</button>
-      </form>
       ${rows.length ? `<div class="table-wrap sticky-head"><table id="tblSiswa"><thead><tr>
         ${editable ? `<th class="pick-cell"><input type="checkbox" data-check-all-box="siswa" title="Pilih semua siswa" aria-label="Pilih semua siswa"></th>` : ''}
         <th>NISN</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Tanggal Lahir</th><th>No. HP Orang Tua</th><th>Status</th><th class="right">Aksi</th>
