@@ -1150,7 +1150,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
 
     const content = `<div class="card">
       <div class="card-head">
-        <div><h3>Master Buku Kas (BKU)</h3><div class="sub">Umum, buku pembantu & kegiatan khusus per tahun ajaran</div></div>
+        <div></div>
         <div class="toolbar">
           <form method="get" action="${c.base}/bku" class="flex" style="gap:8px">
             <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
@@ -1251,11 +1251,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     }).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada BKU', 'Tambahkan BKU atau pilih tahun ajaran lain.')}
       ${late.html()}
-      <div class="alert info mt-2">${ui.icon('info')}<div><b>Buku Pembantu Bank, Buku Pembantu Pajak, Buku Pembantu Tunai, Rekap BHP, dan Rekap Barang Modal</b>
-        tidak lagi diinput manual dan tidak memiliki saldo awal — isinya terbentuk otomatis dari transaksi.
-        Lihat rekapitulasinya di <a href="${c.base}/laporan?r=pembantu"><b>Laporan → Buku Pembantu &amp; Rekap</b></a>.</div></div>
-      <p class="help mt-2">BKU berstatus <b>ditutup</b> terkunci dari input, edit, dan hapus transaksi. Gunakan tombol Berita Acara untuk mencetak dokumen penutupan kas ber-kop sekolah.
-        Tombol <b>Publik</b> membuat tautan acak (tanpa login) yang menampilkan transaksi BKU secara transparan — dapat dinonaktifkan kapan saja.</p>
     </div>
     ${ui.modal('mAdd', {
       title: 'Tambah BKU', body: bkuForm(ed, 'mAdd'),
@@ -1685,7 +1680,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <tfoot><tr><td colspan="2">TOTAL</td><td class="num">${rupiah(totalPagu)}</td><td class="num">${rupiah(totalReal)}</td><td class="num">${rupiah(totalPagu - totalReal)}</td><td colspan="2"></td></tr></tfoot>
       </table></div>` : ui.emptyState('Belum ada pagu anggaran', 'Tambahkan pagu per kode rekening belanja untuk tahun ajaran ini.')}
       ${late.html()}
-      <div class="alert warn mt-2">${ui.icon('alert')}<div><b>Sistem peringatan otomatis:</b> saat input transaksi pengeluaran, aplikasi menampilkan peringatan jika nominal melebihi sisa plafon anggaran kode rekening yang dipilih.</div></div>
     </div>
     ${ui.modal('mAdd', {
       title: 'Tambah / Perbarui Pagu Anggaran',
