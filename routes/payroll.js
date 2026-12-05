@@ -196,35 +196,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       </tr>`;
     };
 
-    // pilihan periode: seluruh bulan TA terpilih + periode draf yang sudah tersimpan (boleh beda TA)
-    const taPeriode = taPeriodeList(c.ta);
-    const savedPeriode = dbm.payrollPeriods();
-    const pilihan = Array.from(new Set([...taPeriode, ...savedPeriode, periode])).filter(Boolean).sort();
-    const opsiPeriode = pilihan.map(p => {
-      const post = dbm.payrollPost(p);   // stale row (transaksi BKU dihapus) dianggap draf
-      const nBaris = p === periode ? rows.length : db.prepare('SELECT COUNT(*) c FROM payroll WHERE periode=?').get(p).c;
-      const tag = post ? 'terkunci' : nBaris ? 'draf' : 'kosong';
-      return `<option value="${esc(p)}" ${p === periode ? 'selected' : ''}>${esc(dbm.periodeLabel(p))} — ${tag}${nBaris ? ' (' + nBaris + ' baris)' : ''}</option>`;
-    }).join('');
-
     const kasbonTotal = rows.reduce((s, r) => s + (Number(r.pot_kasbon) || 0), 0);
 
     const statusBadge = posted
-      ? ui.badge('TERKUNCI · sudah posting BKU', 'green')
-      : ui.badge('DRAF · bebas diedit', 'amber');
+      ? ui.badge('TERKUNCI', 'green')
+      : ui.badge('DRAF', 'amber');
 
     const content = `<div class="between mb-2 flex-wrap">
       <div class="flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
         <form method="get" action="${c.base}/payroll" class="flex" style="gap:8px;align-items:flex-end">
-          <div class="field" style="margin:0"><label>Periode Leger (bebas bulan)</label>
-            <input type="month" name="periode" value="${esc(periode)}" onchange="this.form.submit()">
-            <div class="hint">Draf boleh dibuat/diedit untuk bulan mana pun.</div></div>
-          <button class="btn" style="margin-bottom:22px">${ui.icon('search')}Tampilkan</button>
-        </form>
-        <form method="get" action="${c.base}/payroll" class="flex" style="gap:8px;align-items:flex-end">
-          <div class="field" style="margin:0"><label>Draf / Periode Tersimpan</label>
-            <select name="periode" data-autosubmit style="width:250px">${opsiPeriode}</select>
-            <div class="hint">Draf dari bulan/tahun pelajaran lain tetap dapat dibuka.</div></div>
+          <div class="field" style="margin:0"><label>Periode Leger</label>
+            <input type="month" name="periode" value="${esc(periode)}"></div>
+          <button class="btn">${ui.icon('search')}Tampilkan</button>
         </form>
       </div>
       <div class="toolbar">
@@ -246,8 +229,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     <div class="card mb-3">
       <div class="card-head">
-        <div><h3>${esc(titleOf(periode))}</h3>
-          <div class="sub">${posted ? 'Sudah diposting ke BKU — terkunci. Hapus transaksi honor di BKU Umum untuk membuka kunci.' : 'DRAF — dapat diedit kapan saja (lintas bulan/tahun pelajaran) sampai diposting ke BKU.'}</div></div>
+        <div><h3>${esc(titleOf(periode))}</h3></div>
         <div class="toolbar">${statusBadge}</div>
       </div>
 
@@ -255,7 +237,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="kpi ic-orange"><div class="ico">${ui.icon('users')}</div><div class="lbl">Honor Guru</div><div class="val" style="font-size:18px">${rupiah(tot.guru.honor)}</div><div class="meta">${tot.guru.n} guru</div></div>
         <div class="kpi ic-blue"><div class="ico">${ui.icon('users')}</div><div class="lbl">Honor TU</div><div class="val" style="font-size:18px">${rupiah(tot.tu.honor)}</div><div class="meta">${tot.tu.n} tenaga TU</div></div>
         <div class="kpi ic-red"><div class="ico">${ui.icon('down')}</div><div class="lbl">Total Potongan</div><div class="val" style="font-size:18px">${rupiah(tot.potongan)}</div><div class="meta">Kasbon ${rupiah(tot.kasbon)} (catatan slip)</div></div>
-        <div class="kpi ic-green"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Diterima</div><div class="val" style="font-size:18px">${rupiah(tot.diterima)}</div><div class="meta">${posted ? 'Sudah diposting ke BKU' : 'Draf — belum diposting'}</div></div>
+        <div class="kpi ic-green"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Diterima</div><div class="val" style="font-size:18px">${rupiah(tot.diterima)}</div></div>
       </div>
 
       <div class="toolbar mb-2">
@@ -264,7 +246,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <button class="btn btn-sm" data-open="mBaris">${ui.icon('plus')}Tambah Baris</button>
           ${rows.length ? `<button type="button" class="btn btn-sm" data-check-none="pilih">Kosongkan Pilihan</button>
           <button class="btn btn-sm btn-danger" form="fHapusTerpilih">${ui.icon('trash')}Hapus Terpilih</button>` : ''}` : ''}
-        ${!posted ? `<span class="badge amber plain">Draf tidak mengubah BKU</span>` : `<span class="badge green plain">Terkunci</span>`}
+        ${posted ? `<span class="badge green plain">Terkunci</span>` : ''}
       </div>
 
       ${rows.length ? `<form method="post" action="${c.base}/payroll/simpan" id="fPayroll">
@@ -288,11 +270,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <span class="muted small">Data langsung tersimpan &amp; tampil di portal publik slip gaji.</span></div>`
         : `<div class="alert info mt-2">${ui.icon('lock')}<div>${posted ? 'Leger periode ini sudah diposting ke BKU — terkunci. Hapus transaksi honor terkait di BKU Umum agar draf bisa diedit kembali.' : 'Role Anda hanya dapat melihat leger.'}</div></div>`}
       </form>` : ui.emptyState('Belum ada baris leger', 'Klik "Tarik Semua Pegawai" untuk mengisi otomatis dari master pegawai, atau tambah baris manual.')}
-      <div class="between flex-wrap mt-2" style="gap:10px">
-        <p class="help" style="margin:0">Total <b>Diterima (THP) = Σ Penerimaan − Σ Potongan</b>, dihitung ulang otomatis setiap angka diubah.
-          Nama &amp; urutan kolom mengikuti <a href="${c.base}/payroll/kolom">Pengaturan Kolom Leger</a>; baris rekapitulasi di bawah tabel ikut urutan kolom.</p>
-        ${canEdit ? `<a class="btn btn-sm" href="${c.base}/payroll/kolom">${ui.icon('settings')}Pengaturan Kolom Leger</a>` : ''}
-      </div>
+
       <script>
         window.__PAY_COLS = ${JSON.stringify(cols.map(c => ({ kode: c.kode, tipe: c.tipe, rumus: c.rumus || '', satuan: c.nilai })))};
         window.__PAY_VARS = { honor_pembantu: ${dbm.honorPembantuJam()}, honor_wali: ${dbm.honorWaliJam()}, sertifikasi_rate: ${dbm.sertifikasiJam()} };
@@ -309,8 +287,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     <div class="mb-3">
       <div class="card">
-        <div class="card-head"><div><h3>Posting ke BKU</h3>
-          <div class="sub">Pengeluaran honor dibukukan 1 baris ke BKU Umum (metode Transfer Bank)</div></div>
+        <div class="card-head"><div><h3>Posting ke BKU</h3></div>
           ${posted ? ui.badge('Terkunci', 'green') : ui.badge('Draf', 'amber')}</div>
         ${posted ? `<div class="alert ok">${ui.icon('check')}<div>Periode ini sudah diposting pada <b>${esc(posted.posted_at)}</b> oleh ${esc(posted.posted_by || '-')}.</div></div>
           <div class="kv mb-2">
@@ -324,8 +301,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             ${editable ? `<form method="post" action="${c.base}/payroll/batal-posting" style="display:inline"
                 data-confirm="Hapus transaksi payroll di BKU dan buka kunci draf periode ini?">
               <input type="hidden" name="periode" value="${esc(periode)}"><button class="btn btn-sm btn-danger">${ui.icon('trash')}Hapus Transaksi &amp; Buka Kunci</button></form>` : ''}
-          </div>` : `<div class="alert info">${ui.icon('info')}<div>Posting akan membuat <b>1 baris pengeluaran</b> "Belanja Pegawai / Honorarium" (metode <b>Transfer Bank</b>) di <b>BKU Umum</b> sebesar total penerimaan bruto,
-            dan <b>1 baris pemasukan</b> potongan Dana Sosial di <b>BKU Dana Sosial</b>. Setelah diposting, leger periode ini otomatis <b>terkunci</b>.</div></div>
+          </div>` : `
           <div class="kv mb-2">
             <dt>Pengeluaran BKU Umum</dt><dd>${rupiah(tot.penerimaan)}</dd>
             <dt>Pemasukan BKU Dana Sosial</dt><dd>${rupiah(tot.danaSosial)}</dd>
@@ -336,13 +312,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             <input type="hidden" name="periode" value="${esc(periode)}">
             <button class="btn btn-primary btn-block" ${rows.length ? '' : 'disabled'}>${ui.icon('save')}Posting Honor ke BKU</button></form>`
         : `<div class="alert info mt-2">${ui.icon('lock')}<div>Role Anda tidak dapat melakukan posting.</div></div>`}`}
-        <p class="help mt-2">Potongan BPJS, sertifikasi, dan kasbon tidak dibukukan sebagai pengeluaran BKU karena bukan kas keluar ke pegawai.
-          Kasbon hanya tercatat pada slip; pelunasan piutang tetap dilakukan manual pada menu <a href="${c.base}/piutang">Piutang Pegawai</a>.</p>
       </div>
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Rekap Periode</h3><div class="sub">Ringkasan honor guru vs TU &amp; rincian potongan</div></div></div>
+      <div class="card-head"><div><h3>Rekap Periode</h3></div></div>
       <div class="split-2">
         <div class="kv">
           <dt>Honor Guru (${tot.guru.n} orang)</dt><dd>${rupiah(tot.guru.honor)}</dd>
@@ -954,7 +928,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         ? String(Math.round((Number(dynTot.perKode[c.kode]) || 0) * 100) / 100).replace('.', ',')
         : num(dynTot.perKode[c.kode])}</td>`).join('')}
           <td class="num">${num(dynTot.penerimaan)}</td><td class="num">${num(dynTot.potongan)}</td><td class="num">${num(dynTot.diterima)}</td><td></td></tr></tfoot></table>
-        <p style="font-size:6.8pt;margin-top:1.5mm">Kolom dan urutannya mengikuti <b>Pengaturan Kolom Leger</b> sekolah.
+        <p style="font-size:6.8pt;margin-top:1.5mm">
         Total <b>Diterima (THP) = jumlah seluruh kolom Penerimaan − jumlah seluruh kolom Potongan</b>.
         Kolom paling kanan digunakan sebagai bukti tanda terima honor oleh pegawai.</p>
         ${ui.signBlock(c.settings, { tempat: '', tanggal: tglID(dbm.periodeEnd(periode)) })}`;
