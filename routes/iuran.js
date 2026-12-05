@@ -998,14 +998,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           ${editable ? `<button type="button" class="btn btn-sm wa-icon-btn" data-open="mWaMassal">${ui.icon('whatsapp')}Kirim WA Massal</button>` : ''}
           ${editable ? `<button class="btn btn-sm" data-open="mImportIuran">${ui.icon('upload')}Import Data Iuran</button>` : ''}
         </div></div>
-      <form method="get" action="${c.base}/iuran/data" class="filterbar iuran-data-filter">
-        <div class="field"><label>Nama / NISN</label>
-          <input name="q" value="${esc(d.q)}" placeholder="Cari siswa" data-table-search="#tblDataIuran" autocomplete="off"></div>
+      <div class="iuran-data-filterbar">
+        <form method="get" action="${c.base}/iuran/data" class="iuran-data-main-filter">
+          <input name="q" value="${esc(d.q)}" placeholder="Cari nama / NISN" data-table-search="#tblDataIuran" autocomplete="off" aria-label="Cari nama atau NISN">
+          <button type="button" class="btn btn-sm" data-iuran-data-filter-toggle aria-controls="iuranDataAdvancedFilter" aria-expanded="${d.kelasIds.length || d.grupIds.length || d.tingkatIds.length ? 'true' : 'false'}">${ui.icon('filter')}Filter</button>
+        </form>
+      </div>
+      <form method="get" action="${c.base}/iuran/data" id="iuranDataAdvancedFilter" class="iuran-data-advanced" ${d.kelasIds.length || d.grupIds.length || d.tingkatIds.length ? '' : 'hidden'}>
+        <input type="hidden" name="q" value="${esc(d.q)}">
         ${multiPick('tingkat', 'Tingkat Kelas (multi-pilih)', dbm.tingkatAktif().map(t => ({ id: t, nama: dbm.tingkatLabel(t) + ' (' + t + ')' })), d.tingkatIds)}
         ${multiPick('kelas', 'Kelas spesifik (multi-pilih)', kelasAll.map(k => ({ id: k.id, nama: (k.nama_kelas || k.nama) })), d.kelasIds)}
         ${multiPick('grup', 'Grup Iuran (multi-pilih)', groups, d.grupIds)}
-        <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${d.taList.map(t => `<option value="${t.id}" ${String(d.taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
-        <button class="btn">${ui.icon('search')}Terapkan</button>
+        <div class="field"><label>Tahun Pelajaran</label><select name="ta">${d.taList.map(t => `<option value="${t.id}" ${String(d.taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
+        <button class="btn btn-sm btn-primary">${ui.icon('search')}Terapkan</button>
         ${d.kelasIds.length || d.grupIds.length || d.tingkatIds.length || d.q ? `<a class="btn" href="${c.base}/iuran/data?ta=${d.taId || ''}">Reset</a>` : ''}
       </form>
       ${d.rekap.length ? `<div class="table-scroll tall" id="tblDataIuran"><table><thead><tr>
@@ -1379,12 +1384,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     page(req, res, { title: 'Detail Iuran Siswa', sub: 'Tagihan, riwayat & pembayaran', active: 'iuran_data', content });
   });
 
-  /* =========================================================
-     RINCIAN IURAN BULANAN — deret bulan eksplisit Juli … Juni
-     Satu baris per siswa, satu kolom per bulan tahun pelajaran.
-     ========================================================= */
-  get('/iuran/bulanan', (req, res) => {
+  /* Rincian Iuran Bulanan dihapus dari navigasi dan rute aplikasi.
+     Komponen lama dinonaktifkan agar tidak dapat dibuka lewat URL lama. */
+  /*
     guard(req, res, 'iuran', 'view');
+    return res.redirect(req.BASE + '/iuran/data' + (req.query.get('ta') ? '?ta=' + encodeURIComponent(req.query.get('ta')) : ''));
     const c = ctx(req);
     const taList = dbm.allTahun();
     const taId = Number(req.query.get('ta') || c.taId || 0) || (taList[0] ? taList[0].id : null);
@@ -1447,7 +1451,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const sumTagihan = rows.reduce((a, r) => a + r.tagihan, 0);
     const sumBayar = rows.reduce((a, r) => a + r.dibayar, 0);
-    /* SATU HALAMAN BERURUTAN DI DALAM SCROLLABLE BOX (tanpa pagination) */
+    // Satu halaman berurutan di dalam scrollable box (tanpa pagination)
     const hal = 1;
     const pageRows = rows;
     const keepHidden = `<input type="hidden" name="ta" value="${taId || ''}"><input type="hidden" name="q" value="${esc(q)}">
@@ -1504,6 +1508,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>`;
     page(req, res, { title: 'Rincian Iuran Bulanan', sub: 'Deret tagihan bulanan Juli s.d. Juni per siswa', active: 'iuran_bulanan', content });
   });
+  */
 
   function riwayatHtml(t, c, grupObj) {
     const rows = dbm.iuranBayarRows({ tagihanId: t.id });
@@ -2080,7 +2085,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   });
 
   /* =========================================================
-     TRANSAKSI IURAN
+     RIWAYAT TRANSAKSI IURAN
      ========================================================= */
   function trxFilters(req) {
     return {
@@ -2119,15 +2124,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const late = (() => { const l = []; const p = (id, o) => { l.push(ui.modal(id, o)); return ''; }; p.html = () => l.join(''); return p; })();
     const canVoid = c.can('transaksi', 'edit');
     const content = `<div class="card mb-3">
-      <div class="card-head"><div><h3>Transaksi Iuran</h3><div class="sub">${rows.length} transaksi · terbaru di paling atas</div></div>
-        <div class="toolbar">
+      <div class="card-head riwayat-iuran-head">
+        <div class="toolbar riwayat-iuran-toolbar">
+          <form method="get" action="${c.base}/iuran/transaksi" class="riwayat-iuran-search">
+            <input type="hidden" name="ta" value="${taId || ''}">
+            <input name="q" value="${esc(f.q)}" placeholder="Cari nama / NISN" data-table-search="#tblTrxIuran" autocomplete="off" aria-label="Cari nama atau NISN">
+          </form>
+          <button type="button" class="btn btn-sm" data-iuran-filter-toggle aria-controls="iuranAdvancedFilter" aria-expanded="${f.tingkat || f.kelas || f.grup || f.metode || f.dari || f.sampai ? 'true' : 'false'}">${ui.icon('filter')}Filter</button>
           ${canExport ? `<a class="btn btn-sm" href="${c.base}/iuran/transaksi/export?format=xlsx&${qs}">${ui.icon('download')}Export Excel</a>
           <a class="btn btn-sm" target="_blank" href="${c.base}/iuran/transaksi/export?format=pdf&${qs}">${ui.icon('printer')}Export PDF</a>` : ''}
           <a class="btn btn-sm" href="${c.base}/iuran/kertas">${ui.icon('settings')}Ukuran Kertas</a>
         </div></div>
-      <form method="get" action="${c.base}/iuran/transaksi" class="filterbar">
-        <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
-        <div class="field"><label>Nama Siswa <span class="t-sub">(filter langsung)</span></label><input name="q" value="${esc(f.q)}" placeholder="Cari nama / NISN" data-table-search="#tblTrxIuran" autocomplete="off"></div>
+      <form method="get" action="${c.base}/iuran/transaksi" class="riwayat-iuran-advanced" id="iuranAdvancedFilter" ${f.tingkat || f.kelas || f.grup || f.metode || f.dari || f.sampai ? '' : 'hidden'}>
+        <input type="hidden" name="q" value="${esc(f.q)}">
+        <input type="hidden" name="ta" value="${taId || ''}">
         <div class="field"><label>Tingkat Kelas</label><select name="tingkat"><option value="">Semua tingkat</option>
           ${dbm.tingkatAktif().map(t => `<option value="${esc(t)}" ${f.tingkat === String(t) ? 'selected' : ''}>${esc(dbm.tingkatLabel(t))} (${esc(t)})</option>`).join('')}</select></div>
         <div class="field"><label>Kelas Spesifik</label><select name="kelas"><option value="">Semua</option>${kelasAll.map(k => `<option value="${esc(k.nama_kelas || k.nama)}" ${f.kelas === (k.nama_kelas || k.nama) ? 'selected' : ''}>${esc(k.nama_kelas || k.nama)}</option>`).join('')}</select></div>
@@ -2135,14 +2145,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="field"><label>Metode</label><select name="metode"><option value="">Semua</option><option value="tunai" ${f.metode === 'tunai' ? 'selected' : ''}>Tunai</option><option value="transfer" ${f.metode === 'transfer' ? 'selected' : ''}>Transfer</option></select></div>
         <div class="field"><label>Dari</label><input type="date" name="dari" value="${esc(f.dari)}"></div>
         <div class="field"><label>Sampai</label><input type="date" name="sampai" value="${esc(f.sampai)}"></div>
-        <button class="btn">${ui.icon('filter')}Terapkan</button>
+        <button class="btn btn-sm btn-primary">${ui.icon('filter')}Terapkan</button>
       </form>
       <form id="fKwit" method="get" action="${c.base}/iuran/kwitansi" target="_blank">
         <input type="hidden" name="back" value="/iuran/transaksi?${qs}">
       </form>
       ${rows.length ? `<div class="between mb-1">
-        <div class="small muted">Centang beberapa transaksi lalu cetak kwitansinya sekaligus.
-          Terpilih: <b data-check-count="ids" data-check-scope="#tblTrxIuran">0</b> transaksi.</div>
+        <div class="small muted">Terpilih: <b data-check-count="ids" data-check-scope="#tblTrxIuran">0</b> transaksi.</div>
         <div class="toolbar">
           <button type="button" class="btn btn-sm" data-check-all="ids" data-check-scope="#tblTrxIuran">${ui.icon('check')}Pilih Semua</button>
           <button type="button" class="btn btn-sm" data-check-none="ids" data-check-scope="#tblTrxIuran">${ui.icon('x')}Hapus Ceklis</button>
@@ -2190,7 +2199,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         : ui.emptyState('Belum ada transaksi iuran', 'Transaksi muncul setelah pembayaran iuran dicatat.')}
       ${late.html()}
     </div>`;
-    page(req, res, { title: 'Transaksi Iuran', sub: 'Riwayat penerimaan iuran siswa', active: 'iuran_trx', content });
+    page(req, res, { title: 'Riwayat Transaksi Iuran', sub: 'Riwayat penerimaan iuran siswa', active: 'iuran_trx', content });
   });
 
   get('/iuran/transaksi/export', (req, res) => {
@@ -2200,18 +2209,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const f = trxFilters(req);
     const rows = filterRows(dbm.iuranBayarRows({ taId }), f);
     if (req.query.get('format') === 'pdf') {
-      const body = `<div class="doc-title"><h3>Laporan Transaksi Iuran Siswa</h3><div class="no">${rows.length} transaksi</div></div>
+      const body = `<div class="doc-title"><h3>Riwayat Transaksi Iuran</h3><div class="no">${rows.length} transaksi</div></div>
       <table class="tbl"><thead><tr><th>No</th><th>Tanggal</th><th>No. Kwitansi</th><th>Nama</th><th>Kelas</th><th>Grup</th><th>Metode</th><th class="num">Jumlah</th><th class="num">Potongan</th><th class="num">Dibayar</th></tr></thead><tbody>
       ${rows.map((b, i) => `<tr><td class="num">${i + 1}</td><td>${tglID(b.tanggal)}</td><td class="mono">${esc(b.kwitansi_no)}</td>
         <td>${esc(b.siswa_nama)}</td><td>${esc(b.kelas_nama || '')}</td><td>${esc(b.grup_nama || '')}</td>
         <td>${b.metode}</td><td class="num">${num(b.jumlah)}</td><td class="num">${num(b.potongan)}</td><td class="num">${num(b.dibayar)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="7">TOTAL</td><td class="num">${num(rows.reduce((s, b) => s + Number(b.jumlah || 0), 0))}</td>
         <td class="num">${num(rows.reduce((s, b) => s + Number(b.potongan || 0), 0))}</td><td class="num">${num(rows.reduce((s, b) => s + Number(b.dibayar || 0), 0))}</td></tr></tfoot></table>`;
-      return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Transaksi Iuran', no: '', body, backHref: '/iuran/transaksi', orient: printcfg.orient(req, dbm, 'laporan_piutang'), selfPath: req.url }));
+      return res.html(ui.docPage({ settings: c.settings, base: c.base, title: 'Riwayat Transaksi Iuran', no: '', body, backHref: '/iuran/transaksi', orient: printcfg.orient(req, dbm, 'laporan_piutang'), selfPath: req.url }));
     }
     const head = ['NO', 'TANGGAL', 'NO. KWITANSI', 'NAMA SISWA', 'NISN', 'KELAS', 'GRUP IURAN', 'METODE', 'JUMLAH', 'POTONGAN', 'DIBAYAR', 'STATUS']
       .map(v => ({ v, bold: true }));
-    xlsxSend(res, 'transaksi-iuran.xlsx', 'Transaksi Iuran',
+    xlsxSend(res, 'riwayat-transaksi-iuran.xlsx', 'Riwayat Transaksi Iuran',
       [head, ...rows.map((b, i) => [i + 1, b.tanggal, b.kwitansi_no || '', b.siswa_nama || '', b.nisn || '', b.kelas_nama || '',
         b.grup_nama || '', b.metode, Number(b.jumlah || 0), Number(b.potongan || 0), Number(b.dibayar || 0),
         bayarStatusText(b.status, b.sumber)])],
@@ -2293,7 +2302,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     if (!c.can('iuran', 'delete') || !n) return '';
     const sc = scope ? ` data-check-scope="${scope}"` : '';
     return `<div class="toolbar">
-      <span class="small muted">Centang baris untuk aksi masal.</span>
       <button type="button" class="btn btn-sm" data-check-all="ids"${sc}>${ui.icon('check')}Pilih Semua</button>
       <button type="button" class="btn btn-sm" data-check-none="ids"${sc}>${ui.icon('x')}Hapus Ceklis</button>
       ${extra}
@@ -2445,8 +2453,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <button class="btn btn-sm btn-primary">${ui.icon('filter')}Terapkan Filter</button>
         ${filterAktif ? `<a class="btn btn-sm" href="${c.base}/iuran/antrean">${ui.icon('x')}Reset</a>` : ''}
       </div>
-      <div class="pb-info">${filterAktif ? `Filter aktif: <b>${esc(periodeInfo)}</b>` : 'Riwayat ditampilkan bertahap agar halaman tetap responsif'}
-      · ${pendingRows.length} antrean BKU · ${pendingNonBkuRows.length} antrean Non-BKU · ${postedTotal} terposting BKU · ${nonBkuTotal} Non-BKU</div>
+      ${filterAktif ? `<div class="pb-info">Filter aktif: <b>${esc(periodeInfo)}</b></div>` : ''}
     </form>`;
     const riwayatFilter = () => {
       const keep = [];
@@ -2470,7 +2477,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <div class="pb-field"><label>Tanggal Akhir</label><input type="date" name="riwayat_sampai" value="${esc(riwayatSampai)}"></div>
         <div class="pb-actions"><button class="btn btn-sm btn-primary">${ui.icon('filter')}Cari Riwayat</button>
           ${active ? `<a class="btn btn-sm" href="${resetHref}">${ui.icon('x')}Reset</a>` : ''}</div>
-        <div class="pb-info">${active ? 'Filter riwayat aktif' : 'Cari berdasarkan nama siswa dan rentang tanggal'}</div>
+        ${active ? '<div class="pb-info">Filter riwayat aktif</div>' : ''}
       </form>`;
     };
     const historyBase = new URLSearchParams();
@@ -2586,7 +2593,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ${queue.some(q => q.period_closed) ? `<div class="mt-1"><b>Perhatian:</b> ${queue.filter(q => q.period_closed).length} kelompok berada pada periode yang sudah ditutup. Saat diposting, periode akan dibuka otomatis dan harus ditutup ulang setelah koreksi.${!canReopenClosed ? ' Anda tidak memiliki hak Buka Kembali; minta administrator membuka periode terlebih dahulu.' : ''}</div>` : ''}</div></div>` : ''}
     <div class="card mb-3">
       <div class="card-head"><div><h3>Antrean Posting BKU</h3>
-        <div class="sub">Akumulasi pembayaran siswa per grup, tanggal, BKU, dan metode · ${filterAktif ? esc(periodeInfo) : 'seluruh periode'}</div></div></div>
+        </div></div>
       ${queue.length ? `<form id="fQueueMass" method="post" action="${c.base}/iuran/antrean/posting-masal">
         <input type="hidden" name="back" value="/iuran/antrean">
         <div class="between mb-1">
@@ -2666,7 +2673,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>
     <div class="card">
       <div class="card-head"><div><h3>Rincian Penerimaan Belum Terposting</h3>
-        <div class="sub">${pendingRows.length} pembayaran · ${filterAktif ? esc(periodeInfo) : 'seluruh periode'} · semua data ditampilkan dalam kotak bergulir</div></div></div>
+        </div></div>
       ${pendingRows.length ? `<form id="fPilih" method="post" action="${c.base}/iuran/antrean/posting-masal">
         <input type="hidden" name="back" value="/iuran/antrean">
         <div class="between mb-1">
@@ -2709,7 +2716,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
     <div class="card mt-3">
       <div class="card-head"><div><h3>Riwayat Penerimaan BKU</h3>
-        <div class="sub">${postedTotal} penerimaan terposting · ${postedRows.length} ditampilkan · ${filterAktif ? esc(periodeInfo) : 'seluruh periode'} · tercatat sebagai transaksi BKU</div></div>
+        </div>
         ${deleteToolbar(postedTotal, c, '#tblAntreanPosted', editable ? `<button class="btn btn-sm" type="submit" form="fHapusAntrean" formaction="${c.base}/iuran/antrean/kembali"
           data-confirm-click="Kembalikan penerimaan BKU yang dicentang ke antrean? Transaksi BKU terkait akan dihapus dan seluruh penerimaan dalam transaksi itu dikembalikan.">
           ${ui.icon('refresh')}Kembalikan ke Antrean (<b data-check-count="ids" data-check-scope="#tblAntreanPosted">0</b>)</button>` : '')}</div>
@@ -2738,7 +2745,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
     <div class="card mt-3">
       <div class="card-head"><div><h3>Riwayat Penerimaan Non-BKU (Data Saja)</h3>
-        <div class="sub">${nonBkuTotal} penerimaan · ${nonBkuRows.length} ditampilkan · ${filterAktif ? esc(periodeInfo) : 'seluruh riwayat'} · tidak masuk BKU, hanya mengurangi tagihan siswa</div></div>
+        </div>
         ${deleteToolbar(nonBkuTotal, c, '#tblAntreanNonBku', editable && bkuDefault ? `<button class="btn btn-sm" type="submit" form="fHapusAntrean" formaction="${c.base}/iuran/antrean/kembali"
           data-confirm-click="Kembalikan semua penerimaan Non-BKU yang dicentang ke antrean posting BKU?">
           ${ui.icon('refresh')}Kembalikan ke Antrean (<b data-check-count="ids" data-check-scope="#tblAntreanNonBku">0</b>)</button>` : '')}</div>
