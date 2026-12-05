@@ -314,13 +314,19 @@ td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:n
 .empty p{font-size:12.5px;margin:0}
 
 /* modal */
-.modal{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:10000;display:flex;visibility:hidden;pointer-events:none;align-items:center;justify-content:center;padding:16px;overflow:hidden;background:rgba(42,26,18,0);backdrop-filter:blur(0);opacity:0;transition:opacity 150ms ease-out,background-color 150ms ease-out,backdrop-filter 150ms ease-out,visibility 0s linear 150ms}
-.modal.show{visibility:visible;pointer-events:auto;background:rgba(42,26,18,.42);backdrop-filter:blur(4px);opacity:1;transition:opacity 150ms ease-out,background-color 150ms ease-out,backdrop-filter 150ms ease-out,visibility 0s}
-.modal-box{background:#fff; border-radius:16px; width:100%; max-width:680px; max-height:90vh; max-height:calc(100vh - 32px); min-height:240px; height:auto; overflow:hidden; box-shadow:0 24px 70px -18px rgba(42,26,18,.42); opacity:0;transform:scale(.96) translateY(4px);transform-origin:center center;margin:auto;transition:opacity 180ms cubic-bezier(.16,1,.3,1),transform 180ms cubic-bezier(.16,1,.3,1);will-change:transform,opacity}
+@keyframes modalZoomBounceSmooth{
+  0%{opacity:0;transform:scale(.94) translateY(6px)}
+  58%{opacity:1;transform:scale(1.018) translateY(-1px)}
+  78%{transform:scale(.994) translateY(0)}
+  100%{opacity:1;transform:scale(1) translateY(0)}
+}
+.modal{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:10000;display:flex;visibility:hidden;pointer-events:none;align-items:center;justify-content:center;padding:16px;overflow:hidden;background:rgba(42,26,18,0);backdrop-filter:blur(0);opacity:0;transition:opacity 180ms ease-out,background-color 180ms ease-out,backdrop-filter 180ms ease-out,visibility 0s linear 180ms}
+.modal.show{visibility:visible;pointer-events:auto;background:rgba(42,26,18,.42);backdrop-filter:blur(4px);opacity:1;transition:opacity 180ms ease-out,background-color 180ms ease-out,backdrop-filter 180ms ease-out,visibility 0s}
+.modal-box{background:#fff; border-radius:16px; width:100%; max-width:680px; max-height:90vh; max-height:calc(100vh - 32px); min-height:240px; height:auto; overflow:hidden; box-shadow:0 24px 70px -18px rgba(42,26,18,.42); opacity:0;transform:scale(.94) translateY(6px);transform-origin:center center;margin:auto;transition:opacity 130ms ease-out,transform 130ms ease-out;will-change:transform,opacity}
 .modal-layout{width:100%;max-height:inherit;display:flex;flex-direction:column;overflow:hidden}
-.modal.show .modal-box{opacity:1;transform:scale(1) translateY(0)}
+.modal.show .modal-box{opacity:1;transform:scale(1) translateY(0);animation:modalZoomBounceSmooth 260ms cubic-bezier(.22,.98,.36,1) both}
 .modal.modal-closing{visibility:visible;pointer-events:none;opacity:0;background:rgba(42,26,18,0);backdrop-filter:blur(0);transition:opacity 130ms ease-out,background-color 130ms ease-out,backdrop-filter 130ms ease-out}
-.modal.modal-closing .modal-box{opacity:0;transform:scale(.97);transition:opacity 130ms cubic-bezier(.4,0,1,1),transform 130ms cubic-bezier(.4,0,1,1)}
+.modal.modal-closing .modal-box{opacity:0;transform:scale(.97);animation:none!important;transition:opacity 130ms cubic-bezier(.4,0,1,1),transform 130ms cubic-bezier(.4,0,1,1)}
 .modal-box.wide{max-width:840px}
 .modal-head{display:flex; align-items:center; justify-content:space-between; flex-shrink:0; min-height:72px; padding:20px 24px; border-bottom:1px solid var(--line)}
 .modal-head h3{font-size:16px;min-width:0;margin:0;overflow-wrap:anywhere}
@@ -1636,4 +1642,6 @@ html[data-mode="dark"] .export-menu-list a:hover{background:#241E3E;color:var(--
 @media (prefers-reduced-motion: reduce){
   .sidebar,.sidebar *,.main,.content,.content>*,.modal,.modal-box,.nav-sec,.nav-toggle,.nav-toggle .chev,.chev{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
   .modal{visibility:hidden}.modal.show{visibility:visible}
+  .modal.show .modal-box{opacity:1;transform:none}
+  .modal.modal-closing .modal-box{opacity:0;transform:none}
 }
