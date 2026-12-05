@@ -84,6 +84,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .nav a.active svg{opacity:1}
 .nav a .pill{margin-left:auto; font-size:10.5px; background:var(--o-100); color:var(--o-700); padding:2px 7px; border-radius:20px; font-weight:700}
 .nav a.active .pill{background:rgba(255,255,255,.25); color:#fff}
+/* sidebar: sembunyikan visual scrollbar, scroll tetap aktif */
+.nav{
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+  -webkit-overflow-scrolling:touch;
+}
+.nav::-webkit-scrollbar,
+.nav *::-webkit-scrollbar{
+  display:none;
+  width:0;
+  height:0;
+}
+
 /* menu akordeon */
 .nav-group{margin:0 0 1px}
 .nav-toggle{
