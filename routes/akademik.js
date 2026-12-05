@@ -79,7 +79,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>`;
 
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Program Keahlian</h3><div class="sub">Daftar jurusan / konsentrasi keahlian sekolah</div></div>
+      <div class="card-head">
         <div class="toolbar toolbar-split">
           <div class="toolbar-left">
             <form method="get" action="${c.base}/program-keahlian" class="toolbar toolbar-filter" style="gap:6px">
@@ -770,17 +770,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       String((kTujuan.find(k => String(k.id) === String(kelasTujuan)) || {}).tahun_ajaran_id) !== String(kAsalRow.tahun_ajaran_id));
 
     const content = `<div class="card mb-3">
-      <div class="card-head"><div><h3>Mutasi Kelas Siswa</h3><div class="sub">Pindahkan siswa antar kelas / tahun pelajaran</div></div></div>
       <form method="get" action="${c.base}/mutasi-kelas" class="filterbar">
         <div class="field"><label>Tahun Ajaran Asal</label><select name="ta_asal" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taAsal) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
         <div class="field"><label>Kelas Asal</label><select name="kelas_asal" data-autosubmit><option value="">— Pilih kelas asal —</option>${kAsal.map(k => `<option value="${k.id}" ${String(kelasAsal) === String(k.id) ? 'selected' : ''}>${esc(k.nama)} (${k.jumlah_siswa} siswa)</option>`).join('')}</select></div>
         <div class="field"><label>Tahun Ajaran Tujuan</label><select name="ta_tujuan" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taTujuan) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
         <div class="field"><label>Kelas Baru</label><select name="kelas_tujuan" data-autosubmit><option value="">— Pilih kelas baru —</option>${kTujuan.map(k => `<option value="${k.id}" ${String(kelasTujuan) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></div>
       </form>
-      <div class="alert info mt-2">${ui.icon('info')}<div>
-        Mutasi <b>antar tahun pelajaran</b> dicatat sebagai <b>penempatan baru</b> di tahun tujuan.
-        Data &amp; rekap siswa pada tahun pelajaran <b>asal tidak dihapus</b> — siswa tetap muncul di kedua tahun pelajaran sesuai penempatannya masing-masing.
-      </div></div>
     </div>
     <form method="post" action="${c.base}/mutasi-kelas/stage">
       <input type="hidden" name="kelas_tujuan" value="${esc(kelasTujuan)}">
@@ -834,7 +829,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td class="nowrap">${esc(lib.stampShort(d.applied_at))}</td><td>${esc(d.applied_by || '-')}</td></tr>`).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada mutasi diterapkan', 'Riwayat akan tampil setelah draf mutasi diterapkan.')}
     </div>`;
-    page(req, res, { title: 'Mutasi Kelas', sub: 'Pindahkan siswa antar kelas & tahun pelajaran', active: 'mutasi_kelas', content });
+    page(req, res, { title: 'Mutasi Kelas', sub: '', active: 'mutasi_kelas', content });
   });
 
   post('/mutasi-kelas/stage', (req, res) => {

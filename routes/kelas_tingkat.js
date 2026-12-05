@@ -76,11 +76,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </div>`;
     }).join('');
 
-    const content = `<div class="alert info">${ui.icon('info')}<div>
-      <b>Jenjang pendidikan</b> menentukan preset tingkat standar. Mengubah jenjang akan menawarkan preset baru;
-      tingkat yang sudah Anda centang manual tidak hilang sampai Anda menyimpannya lagi.</div></div>
-
-    <div class="split">
+    const content = `<div class="split">
       <div class="card">
         <div class="card-head"><div><h3>Jenjang Pendidikan</h3><div class="sub">Dipakai untuk preset tingkat kelas</div></div>
           ${jenjang ? ui.badge(jenjang, 'blue') : ui.badge('Belum diatur', 'gray')}</div>
