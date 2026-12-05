@@ -523,6 +523,54 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     });
   }
 
+  /** 12 bulan SPP yang hanya berasal dari pembayaran terposting pada transaksi BKU Umum. */
+  function sppBkuUmumData(taId) {
+    const acc = new Map(dbm.BULAN_TA.map(b => [b, { diterima: 0 }]));
+    if (!taId) return dbm.BULAN_TA.map((b, i) => ({ bulan: b, nama: dbm.NAMA_BULAN ? dbm.NAMA_BULAN[b - 1] : BULAN[i], diterima: 0 }));
+
+    const bkus = db.prepare(`SELECT id FROM bku
+      WHERE tahun_ajaran_id=? AND jenis='umum' AND TRIM(nama)= 'BKU Umum'`).all(Number(taId));
+    if (!bkus.length) return dbm.BULAN_TA.map((b, i) => ({ bulan: b, nama: dbm.NAMA_BULAN ? dbm.NAMA_BULAN[b - 1] : BULAN[i], diterima: 0 }));
+
+    const groups = dbm.iuranGrupList(taId, {}).filter(g => g.jenis === 'bulanan');
+    const sppOnly = groups.filter(g => /\bspp\b/i.test(String(g.nama || '').trim()));
+    const use = sppOnly.length ? sppOnly : groups;
+    if (!use.length) return dbm.BULAN_TA.map((b, i) => ({ bulan: b, nama: dbm.NAMA_BULAN ? dbm.NAMA_BULAN[b - 1] : BULAN[i], diterima: 0 }));
+
+    const groupIds = use.map(g => g.id);
+    const bkuIds = bkus.map(b => Number(b.id));
+    const rows = db.prepare(`SELECT ib.bulan, ib.dibayar, ib.jumlah, ib.potongan, tr.tanggal
+      FROM iuran_bayar ib
+      JOIN iuran_tagihan it ON it.id=ib.tagihan_id
+      JOIN transaksi tr ON tr.id=ib.transaksi_id
+      WHERE it.tahun_ajaran_id=?
+        AND it.grup_id IN (${groupIds.map(() => '?').join(',')})
+        AND ib.status='posted'
+        AND tr.status='posted'
+        AND tr.jenis='pemasukan'
+        AND tr.bku_id IN (${bkuIds.map(() => '?').join(',')})
+      `).all(Number(taId), ...groupIds, ...bkuIds);
+
+    for (const r of rows) {
+      let b = Number(r.bulan || 0);
+      if (!(b >= 1 && b <= 12)) {
+        const mm = Number(String(r.tanggal || '').slice(5, 7));
+        b = dbm.BULAN_TA.includes(mm) ? mm : 0;
+      }
+      if (!acc.has(b)) continue;
+      const diterima = Number(r.dibayar || 0) > 0
+        ? Number(r.dibayar || 0)
+        : Math.max(0, Number(r.jumlah || 0) - Number(r.potongan || 0));
+      acc.get(b).diterima += diterima;
+    }
+
+    return dbm.BULAN_TA.map((b, i) => ({
+      bulan: b,
+      nama: dbm.NAMA_BULAN ? dbm.NAMA_BULAN[b - 1] : BULAN[i],
+      diterima: Number(acc.get(b).diterima || 0)
+    }));
+  }
+
   /** HTML laporan arus kas (dipakai preview laporan & cetak) */
   function arusKasHtml(ak, opts = {}) {
     const SEC = [
@@ -917,19 +965,31 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <p class="help mt-2">Angka mengikuti tagihan iuran siswa yang masih aktif. Beasiswa yang sudah dipotong otomatis mengurangi tunggakan.</p>`;
     } else if (r === 'spp') {
       const sppList = sppData(taId);
+      const bkuSppList = sppBkuUmumData(taId);
       const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
       const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
       const beasiswaTa = dbm.beasiswaTotal(taId);
       const tunggakanSpp = Math.max(0, totalTagih - totalTerima - beasiswaTa);
       actions = `<a class="btn" target="_blank" href="${c.base}/cetak/spp?ta=${taId}">${ui.icon('printer')}Cetak PDF</a>
         ${canExport ? `<a class="btn btn-primary" href="${c.base}/export/spp?ta=${taId}">${ui.icon('download')}Export Excel</a>` : ''}`;
+      const bkuReceived = bkuSppList.reduce((a, x) => a + Number(x.diterima || 0), 0);
       preview = `<div class="t-strong mb-1">Rekap SPP Bulanan</div>
         <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num">Ditagihkan</th><th class="num">Diterima</th><th class="num">Tunggakan</th></tr></thead><tbody>
         ${sppList.map(x => `<tr><td>${esc(x.nama)}</td><td class="num">${rupiah(x.total_ditagihkan)}</td>
           <td class="num">${rupiah(x.total_diterima)}<div class="t-sub">Data pembayaran Grup Iuran SPP</div></td>
           <td class="num" style="color:${x.tunggakan > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(x.tunggakan)}</td></tr>`).join('')}
         </tbody><tfoot><tr><td>JUMLAH</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td></tr></tfoot></table>
-        <p class="help mt-2">Beasiswa SPP aktif ${rupiah(beasiswaTa)} otomatis mengurangi tunggakan (bruto ${rupiah(Math.max(0, totalTagih - totalTerima))}).</p></div>`;
+        <p class="help mt-2">Beasiswa SPP aktif ${rupiah(beasiswaTa)} otomatis mengurangi tunggakan (bruto ${rupiah(Math.max(0, totalTagih - totalTerima))}).</p></div>
+        <div class="t-strong mt-3 mb-1">Rekap SPP Bulanan (Berdasarkan Transaksi BKU Umum)</div>
+        <p class="help mb-1">Data hanya berasal dari transaksi penerimaan SPP yang tercatat pada <b>BKU Umum</b>. Pembayaran Non-BKU, pending, belum terposting, dan transaksi pada BKU lain tidak dimasukkan.</p>
+        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num">Ditagihkan</th><th class="num">Diterima (BKU Umum)</th><th class="num">Tunggakan</th></tr></thead><tbody>
+        ${bkuSppList.map((x, i) => {
+          const tagihan = Number(sppList[i]?.total_ditagihkan || 0);
+          const diterima = Number(x.diterima || 0);
+          const tunggakan = Math.max(0, tagihan - diterima);
+          return `<tr><td>${esc(x.nama)}</td><td class="num">${rupiah(tagihan)}</td><td class="num">${rupiah(diterima)}</td><td class="num" style="color:${tunggakan > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(tunggakan)}</td></tr>`;
+        }).join('')}
+        </tbody><tfoot><tr><td>JUMLAH</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(bkuReceived)}</td><td class="num">${rupiah(Math.max(0, totalTagih - bkuReceived))}</td></tr></tfoot></table></div>`;
     } else {
       const p = piutangList(taId);
       const rekap = piutangRekap(p, pMode);
@@ -1452,6 +1512,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const taId = req.query.get('ta') || (c.taId || (dbm.activeTahun() || {}).id);
     const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
     const sppList = sppData(taId);
+    const bkuSppList = sppBkuUmumData(taId);
     const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
     const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
     const beasiswaTa = dbm.beasiswaTotal(taId);
@@ -1461,6 +1522,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       <tbody>${sppList.map((x, i) => `<tr><td class="center">${i + 1}</td><td>${esc(x.nama)}</td><td class="num">${num(x.total_ditagihkan)}</td><td class="num">${num(x.total_diterima)}</td><td class="num">${num(Number(x.tunggakan || 0))}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="2" class="center">JUMLAH</td><td class="num">${num(totalTagih)}</td><td class="num">${num(totalTerima)}</td><td class="num">${num(tunggakanSpp)}</td></tr>
       <tr><td colspan="4">Beasiswa SPP aktif (mengurangi tunggakan)</td><td class="num">${num(beasiswaTa)}</td></tr></tfoot></table>
+      <p style="font-size:12.5px;text-align:center;margin-top:18px"><b>Rekap SPP Bulanan (Berdasarkan Transaksi BKU Umum)</b></p>
+      <p style="font-size:10.5px;text-align:center">Data hanya berasal dari transaksi penerimaan SPP yang masuk ke BKU Umum. Pembayaran Non-BKU dan transaksi BKU lain tidak dimasukkan.</p>
+      <table class="doc-tbl"><thead><tr><th style="width:34px">No</th><th>Bulan</th><th style="width:120px">Ditagihkan</th><th style="width:140px">Diterima (BKU Umum)</th><th style="width:120px">Tunggakan</th></tr></thead>
+      <tbody>${bkuSppList.map((x, i) => {
+        const tagihan = Number(sppList[i]?.total_ditagihkan || 0);
+        const diterima = Number(x.diterima || 0);
+        return `<tr><td class="center">${i + 1}</td><td>${esc(x.nama)}</td><td class="num">${num(tagihan)}</td><td class="num">${num(diterima)}</td><td class="num">${num(Math.max(0, tagihan - diterima))}</td></tr>`;
+      }).join('')}</tbody>
+      <tfoot><tr><td colspan="2" class="center">JUMLAH</td><td class="num">${num(totalTagih)}</td><td class="num">${num(bkuSppList.reduce((a,x)=>a+Number(x.diterima||0),0))}</td><td class="num">${num(Math.max(0, totalTagih - bkuSppList.reduce((a,x)=>a+Number(x.diterima||0),0)))}</td></tr></tfoot></table>
       ${ui.signBlock(c.settings, { tempat: '', tanggal: lib.tglID(todayISO()) })}`;
     res.html(ui.docPage({
       settings: c.settings, base: c.base, title: 'Laporan SPP', no: `Tahun Ajaran ${ta.nama || '-'}`,
@@ -1475,6 +1545,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const taId = req.query.get('ta') || (c.taId || (dbm.activeTahun() || {}).id);
     const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
     const sppList = sppData(taId);
+    const bkuSppList = sppBkuUmumData(taId);
     const totalTagih = sppList.reduce((a, x) => a + Number(x.total_ditagihkan || 0), 0);
     const totalTerima = sppList.reduce((a, x) => a + Number(x.total_diterima || 0), 0);
     const beasiswaTa = dbm.beasiswaTotal(taId);
@@ -1486,6 +1557,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       ...sppList.map((x, i) => [i + 1, x.nama, Number(x.total_ditagihkan || 0), Number(x.total_diterima || 0), Number(x.tunggakan || 0)]),
       [{ v: 'JUMLAH', bold: true }, '', { v: totalTagih, bold: true }, { v: totalTerima, bold: true }, { v: tunggakanSpp, bold: true }],
       [{ v: 'Beasiswa SPP aktif', bold: true }, '', '', '', { v: beasiswaTa, bold: true }],
+      [],
+      [{ v: 'REKAP SPP BULANAN (BERDASARKAN TRANSAKSI BKU UMUM)', bold: true }],
+      ['Data hanya berasal dari transaksi penerimaan SPP yang masuk ke BKU Umum. Pembayaran Non-BKU dan transaksi BKU lain tidak dimasukkan.'],
+      [],
+      [{ v: 'No', bold: true }, { v: 'Bulan', bold: true }, { v: 'Ditagihkan', bold: true }, { v: 'Diterima (BKU Umum)', bold: true }, { v: 'Tunggakan', bold: true }],
+      ...bkuSppList.map((x, i) => {
+        const tagihan = Number(sppList[i]?.total_ditagihkan || 0);
+        const diterima = Number(x.diterima || 0);
+        return [i + 1, x.nama, tagihan, diterima, Math.max(0, tagihan - diterima)];
+      }),
+      (() => {
+        const bkuReceived = bkuSppList.reduce((a, x) => a + Number(x.diterima || 0), 0);
+        return [{ v: 'JUMLAH', bold: true }, '', { v: totalTagih, bold: true }, { v: bkuReceived, bold: true }, { v: Math.max(0, totalTagih - bkuReceived), bold: true }];
+      })(),
       ...[[], ['Mengetahui, Kepala Sekolah', '', '', 'Bendahara'], [c.settings.sekolah_kepala || '', '', '', c.settings.sekolah_bendahara || '']]
     ];
     xlsxSend(res, `SPP-TA-${(ta.nama || '').replace('/', '-')}.xlsx`, 'SPP', rows, [8, 20, 18, 18, 18]);
