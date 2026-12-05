@@ -81,7 +81,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const nominalMap = grupNominalMap();
 
     /* ---------- STEP 1: detail beasiswa ---------- */
-    const detailCard = `<div class="card mb-3" data-bea-step="1">
+    const detailCard = `<div class="card mb-3 bea-step-active" data-bea-step="1">
       <div class="card-head"><div><h3><span class="step-no">1</span> Detail Beasiswa</h3>
         <div class="sub">Nama, sumber dana, grup iuran yang mendapat potongan &amp; besaran beasiswa</div></div>
         ${ed ? `<div class="toolbar"><span class="badge orange">Mode Edit</span><a class="btn btn-sm" href="${c.base}/beasiswa?ta=${esc(taId || '')}">${ui.icon('x')}Batal Edit</a></div>` : ''}</div>
