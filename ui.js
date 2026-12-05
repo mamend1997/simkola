@@ -534,13 +534,12 @@ const trxStatusBadge = st => st === 'pending' ? badge('Menunggu Approval', 'ambe
     : st === 'void' ? badge('Void / Dibatalkan', 'red')
       : badge('Terposting', 'green');
 
-function modal(id, { title, body, footer = '', wide = false, autoShow = false, autoKey = '', topBody = '' }) {
+function modal(id, { title, body, footer = '', wide = false, autoShow = false, autoKey = '' }) {
   const autoAttr = autoShow ? ` data-autoshow="1" data-autokey="${esc(autoKey)}"` : '';
   return `<div class="modal" id="${id}"${autoAttr}>
     <div class="modal-box ${wide ? 'wide' : ''}">
       <div class="modal-layout">
         <div class="modal-head"><h3>${esc(title)}</h3><button class="xbtn" type="button" data-close="${id}">&times;</button></div>
-        ${topBody ? `<div class="modal-fixed-top">${topBody}</div>` : ''}
         <div class="modal-body">${body}</div>
         ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
       </div>

@@ -204,8 +204,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const beasiswaModal = canCreate || ed
       ? ui.modal('mBeasiswa', {
         title: ed ? 'Edit Beasiswa' : 'Tambah Beasiswa',
-        topBody: detailCard,
-        body: `${siswaCard}${rekapCard}`,
+        body: `${detailCard}${siswaCard}${rekapCard}`,
         wide: true,
         autoShow: !!ed,
         autoKey: ed ? `edit-${ed.id}-${Date.now()}` : ''
