@@ -1314,6 +1314,18 @@ function terbilang(n) {
   }));
   document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox') syncCount(); });
 
+  /* ===== panel filter Riwayat Transaksi Iuran ===== */
+  const iuranFilterToggle = document.querySelector('[data-iuran-filter-toggle]');
+  const iuranAdvancedFilter = document.getElementById('iuranAdvancedFilter');
+  if (iuranFilterToggle && iuranAdvancedFilter) {
+    iuranFilterToggle.addEventListener('click', () => {
+      const open = iuranAdvancedFilter.hidden;
+      iuranAdvancedFilter.hidden = !open;
+      iuranFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      iuranFilterToggle.classList.toggle('btn-soft', open);
+    });
+  }
+
   /* ===== filter lanjutan & lompat halaman Transaksi Keuangan ===== */
   const trxFilterToggle = document.querySelector('[data-trx-filter-toggle]');
   const trxAdvancedFilter = document.getElementById('trxAdvancedFilter');
@@ -1335,6 +1347,18 @@ function terbilang(n) {
       input.value = String(Math.max(1, Math.min(value, max)));
     });
   });
+
+  /* ===== panel filter Data Iuran ===== */
+  const iuranDataFilterToggle = document.querySelector('[data-iuran-data-filter-toggle]');
+  const iuranDataAdvancedFilter = document.getElementById('iuranDataAdvancedFilter');
+  if (iuranDataFilterToggle && iuranDataAdvancedFilter) {
+    iuranDataFilterToggle.addEventListener('click', () => {
+      const open = iuranDataAdvancedFilter.hidden;
+      iuranDataAdvancedFilter.hidden = !open;
+      iuranDataFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      iuranDataFilterToggle.classList.toggle('btn-soft', open);
+    });
+  }
 
   /* ===== toggle Perubahan Massal Siswa ===== */
   const bulkSiswaForm = document.getElementById('fBulkSiswa');

@@ -183,7 +183,7 @@ const GUIDE_ROUTES = {
   delete: ['/iuran','/iuran/data','/trash','/siswa','/transaksi','/piutang'],
   edit: ['/iuran','/iuran/data','/siswa','/transaksi','/piutang','/pegawai'],
   search: ['/iuran/data','/iuran/transaksi','/siswa','/transaksi','/piutang'],
-  filter: ['/laporan','/iuran/data','/iuran/transaksi','/iuran/bulanan','/transaksi'],
+  filter: ['/laporan','/iuran/data','/iuran/transaksi','/transaksi'],
   print: ['/laporan','/iuran','/iuran/data','/transaksi'],
   export: ['/laporan','/iuran','/iuran/data','/transaksi'],
   table: ['/iuran','/iuran/data','/transaksi','/laporan'],

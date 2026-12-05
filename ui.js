@@ -202,8 +202,7 @@ const NAV = [
     id: 'iuran', group: 'Grup Iuran', icon: 'coins', items: [
       { href: '/iuran', key: 'iuran', label: 'Grup Iuran', icon: 'coins' },
       { href: '/iuran/data', key: 'iuran', activeKey: 'iuran_data', label: 'Data Iuran', icon: 'card' },
-      { href: '/iuran/bulanan', key: 'iuran', activeKey: 'iuran_bulanan', label: 'Rincian Iuran Bulanan', icon: 'calendar' },
-      { href: '/iuran/transaksi', key: 'iuran', activeKey: 'iuran_trx', label: 'Transaksi Iuran', icon: 'receipt' },
+      { href: '/iuran/transaksi', key: 'iuran', activeKey: 'iuran_trx', label: 'Riwayat Transaksi Iuran', icon: 'receipt' },
       { href: '/iuran/antrean', key: 'iuran', activeKey: 'iuran_queue', label: 'Antrean Posting Iuran', icon: 'clock' },
       { href: '/pembayaran-online', key: 'iuran', activeKey: 'iuran_bayar_online', label: 'Pembayaran Online', icon: 'card' },
       { href: '/iuran/pengingat', key: 'iuran', activeKey: 'iuran_pengingat', label: 'Jadwal Pengingat Tagihan', icon: 'whatsapp' },

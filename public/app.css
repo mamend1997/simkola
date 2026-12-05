@@ -1100,8 +1100,21 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
   .iuran-grup-filter input[name=q],.iuran-grup-filter select[name=ta]{flex:1 1 140px;min-width:0;width:100%}
 }
 
-/* ===== Data Iuran: filter satu baris ===== */
-.iuran-data-filter{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:10px;margin-bottom:14px}
+/* ===== Data Iuran: pencarian langsung + filter expandable ===== */
+.iuran-data-filterbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.iuran-data-main-filter{display:flex;align-items:center;gap:12px;width:min(520px,100%)}
+.iuran-data-main-filter input{flex:1 1 240px;min-width:200px;height:38px;margin:0}
+.iuran-data-main-filter .btn{flex:0 0 auto;height:38px;white-space:nowrap}
+.iuran-data-advanced{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr)) auto;gap:12px;align-items:flex-end;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--o-50);transform-origin:top center}
+.iuran-data-advanced[hidden]{display:none}
+.iuran-data-advanced:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both}
+.iuran-data-advanced>.field,.iuran-data-advanced>.multipick{min-width:0;margin:0}
+.iuran-data-advanced input,.iuran-data-advanced select,.iuran-data-advanced .btn{height:38px;margin:0}
+@media(max-width:1180px){.iuran-data-advanced{grid-template-columns:repeat(2,minmax(150px,1fr));row-gap:12px}}
+@media(max-width:620px){.iuran-data-main-filter{width:100%;flex-wrap:wrap}.iuran-data-main-filter input{flex:1 1 200px}.iuran-data-advanced{grid-template-columns:1fr}}
+
+/* ===== Data Iuran: filter lama kompatibel ===== */
+.iuran-data-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:14px}
 .iuran-data-filter>.field{flex:0 1 150px;min-width:150px;margin:0}
 .iuran-data-filter>.field:nth-of-type(1){flex:1 1 220px;min-width:180px;max-width:260px}
 .iuran-data-filter>.multipick{flex:0 1 170px;min-width:150px;margin:0}
@@ -1114,6 +1127,20 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 @media(max-width:620px){
   .iuran-data-filter>.field,.iuran-data-filter>.multipick{flex:1 1 140px;min-width:0;width:100%}
 }
+
+/* ===== Riwayat Transaksi Iuran: pencarian & filter expandable ===== */
+.riwayat-iuran-head{width:100%;margin-bottom:14px}
+.riwayat-iuran-toolbar{width:100%;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px}
+.riwayat-iuran-search{flex:1 1 260px;max-width:360px;min-width:220px}
+.riwayat-iuran-search input{width:100%;height:38px;margin:0}
+.riwayat-iuran-toolbar>.btn,.riwayat-iuran-toolbar>a.btn{height:38px;flex:0 0 auto;white-space:nowrap}
+.riwayat-iuran-advanced{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr)) auto;gap:10px;align-items:flex-end;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--o-50);transform-origin:top center}
+.riwayat-iuran-advanced[hidden]{display:none}
+.riwayat-iuran-advanced:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both}
+.riwayat-iuran-advanced .field{margin:0}
+.riwayat-iuran-advanced input,.riwayat-iuran-advanced select,.riwayat-iuran-advanced .btn{height:38px;margin:0}
+@media(max-width:1180px){.riwayat-iuran-advanced{grid-template-columns:repeat(3,minmax(150px,1fr));}.riwayat-iuran-toolbar{flex-wrap:wrap}}
+@media(max-width:620px){.riwayat-iuran-search{flex:1 1 100%;max-width:none}.riwayat-iuran-advanced{grid-template-columns:1fr}.riwayat-iuran-toolbar>.btn,.riwayat-iuran-toolbar>a.btn{flex:1 1 auto}}
 
 /* ===== Data Iuran: toolbar aksi sejajar ===== */
 .iuran-data-card-head{width:100%;margin-bottom:14px}
