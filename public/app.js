@@ -1313,6 +1313,26 @@ function terbilang(n) {
     syncCount();
   }));
   document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox') syncCount(); });
+
+  /* ===== toggle Perubahan Massal Siswa ===== */
+  const bulkSiswaForm = document.getElementById('fBulkSiswa');
+  const bulkSiswaToggle = document.querySelector('[data-bulk-siswa-toggle]');
+  const setBulkSiswaOpen = open => {
+    if (!bulkSiswaForm || !bulkSiswaToggle) return;
+    bulkSiswaForm.hidden = !open;
+    bulkSiswaToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    bulkSiswaToggle.classList.toggle('btn-soft', open);
+    if (open) bulkSiswaForm.classList.remove('bulk-panel-hide');
+  };
+  if (bulkSiswaToggle) bulkSiswaToggle.addEventListener('click', () => {
+    setBulkSiswaOpen(bulkSiswaForm ? bulkSiswaForm.hidden : false);
+  });
+  const bulkSiswaClose = document.querySelector('[data-bulk-siswa-close]');
+  if (bulkSiswaClose) bulkSiswaClose.addEventListener('click', () => {
+    setBulkSiswaOpen(false);
+    if (bulkSiswaToggle) bulkSiswaToggle.focus();
+  });
+
   syncCount();
 
   /* ===== kop surat: tampilkan/sembunyikan teks manual sesuai sumber data ===== */

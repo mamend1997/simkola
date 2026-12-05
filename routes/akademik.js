@@ -308,19 +308,21 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <span class="small muted">Tindakan data siswa</span>
           </div>
           <div class="toolbar-right">
+            ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal Siswa</button>` : ''}
             <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
             ${editable ? `<button class="btn btn-sm" data-open="mImportSiswa">${ui.icon('upload')}Import Excel</button>` : ''}
             ${c.can('siswa', 'create') ? ui.openModalBtn('mAddSiswa', 'Tambah Siswa') : ''}
           </div>
         </div></div>
       ${editable && rows.length ? `<form method="post" action="${c.base}/siswa/bulk" id="fBulkSiswa" class="bulk-panel mb-2"
-          data-confirm="Terapkan perubahan massal ke siswa yang dicentang?">
+          data-confirm="Terapkan perubahan massal ke siswa yang dicentang?" hidden>
         <div class="bulk-head">
           <div><div class="t-strong">Perubahan Massal Siswa</div>
             <div class="t-sub">Centang siswa pada tabel, lalu pilih aksi di bawah. Terpilih: <b data-check-count="siswa">0</b> siswa.</div></div>
           <div class="toolbar">
             <button type="button" class="btn btn-sm" data-check-all="siswa">${ui.icon('check')}Pilih Semua</button>
             <button type="button" class="btn btn-sm" data-check-none="siswa">Kosongkan</button>
+            <button type="button" class="btn btn-sm bulk-panel-close" data-bulk-siswa-close>${ui.icon('x')}Tutup</button>
           </div>
         </div>
         <div class="row2">
