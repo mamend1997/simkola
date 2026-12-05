@@ -987,6 +987,29 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 .payroll-table td.js-sert-cell .t-sub{margin-top:2px;line-height:1.25}
 .payroll-table td.js-sert-cell input[type=text]{text-align:right}
 
+/* ===== Piutang Pegawai: KPI & toolbar satu baris ===== */
+.piutang-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.piutang-card-head{align-items:flex-end}
+.piutang-toolbar{width:100%;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+.piutang-filter{display:flex;align-items:center;gap:8px;flex:1 1 520px;min-width:0}
+.piutang-filter input[name=q]{flex:1 1 320px;min-width:220px;width:auto;height:38px;margin:0}
+.piutang-filter select[name=f]{flex:0 1 155px;min-width:155px;width:155px;height:38px;margin:0}
+.piutang-filter .btn{flex:0 0 auto;height:38px}
+.piutang-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.piutang-actions .btn{height:38px}
+@media(max-width:1180px){
+  .piutang-card-head{align-items:flex-start}
+  .piutang-toolbar{flex-wrap:wrap}
+  .piutang-filter{flex:1 1 100%;width:100%}
+  .piutang-actions{width:100%;justify-content:flex-start}
+}
+@media(max-width:620px){
+  .piutang-kpi-grid{grid-template-columns:1fr}
+  .piutang-filter{flex-wrap:wrap}
+  .piutang-filter input[name=q],.piutang-filter select[name=f]{flex:1 1 140px;min-width:0;width:100%}
+  .piutang-actions{flex-wrap:wrap}
+}
+
 /* ===== ronde 12: perubahan massal siswa & ceklis generik ===== */
 .pick-cell{width:38px;text-align:center;padding:6px 4px}
 .pick-cell input[type=checkbox]{width:16px;height:16px;min-width:0;cursor:pointer;accent-color:#EA580C}

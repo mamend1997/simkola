@@ -164,27 +164,24 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     const content = `
     <datalist id="pegawaiList">${dbm.pegawaiList(true).map(p => `<option value="${esc(p.nama)}">${esc(p.jabatan || '')}</option>`).join('')}</datalist>
-    <div class="kpi-grid mb-3">
+    <div class="kpi-grid piutang-kpi-grid mb-3">
       <div class="kpi ic-blue"><div class="ico">${ui.icon('card')}</div><div class="lbl">Sisa Piutang Pegawai</div><div class="val" style="font-size:19px">${rupiah(totalBelum)}</div><div class="meta">${piutang.filter(p => p.status === 'belum').length} pegawai belum lunas</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Total Sudah Dicicil</div><div class="val" style="font-size:19px">${rupiah(totalDibayar)}</div><div class="meta">Akumulasi seluruh cicilan</div></div>
-      <div class="kpi ic-orange"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Piutang Sekolah</div><div class="val" style="font-size:19px">${rupiah(totalBelum)}</div><div class="meta">Sisa piutang pegawai · TA ${esc(ta ? ta.nama : '-')}</div></div>
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Manajemen Piutang Pegawai</h3></div>
-        <div class="toolbar toolbar-split piutang-toolbar">
-          <div class="toolbar-left">
-            <form method="get" action="${c.base}/piutang" class="toolbar toolbar-filter piutang-filter" style="gap:6px">
-              <input name="q" value="${esc(fq)}" placeholder="Cari nama pegawai…" data-table-search="#tblPiutangPegawai,#tblRekapPegawai" style="width:190px" title="Ketik untuk menyaring tabel, Enter/Cari untuk mencari ke seluruh data">
-              <select name="f" data-autosubmit>
-                <option value="">Semua Status</option>
-                <option value="belum" ${fStatus === 'belum' ? 'selected' : ''}>Belum Lunas</option>
-                <option value="lunas" ${fStatus === 'lunas' ? 'selected' : ''}>Lunas</option>
-              </select>
-              <button class="btn btn-sm">${ui.icon('search')}Cari</button>
-            </form>
-          </div>
-          <div class="toolbar-right">
+      <div class="card-head piutang-card-head"><div><h3>Manajemen Piutang Pegawai</h3></div>
+        <div class="toolbar piutang-toolbar">
+          <form method="get" action="${c.base}/piutang" class="piutang-filter">
+            <input name="q" value="${esc(fq)}" placeholder="Cari nama pegawai…" data-table-search="#tblPiutangPegawai,#tblRekapPegawai" title="Ketik untuk menyaring tabel, Enter/Cari untuk mencari ke seluruh data">
+            <select name="f">
+              <option value="">Semua Status</option>
+              <option value="belum" ${fStatus === 'belum' ? 'selected' : ''}>Belum Lunas</option>
+              <option value="lunas" ${fStatus === 'lunas' ? 'selected' : ''}>Lunas</option>
+            </select>
+            <button class="btn btn-sm">${ui.icon('search')}Cari</button>
+          </form>
+          <div class="piutang-actions">
             <a class="btn btn-sm" href="${c.base}/laporan?r=piutang" target="_blank">${ui.icon('printer')}Cetak Rekap</a>
             ${c.can('piutang', 'create') ? `<button class="btn btn-sm" data-open="mImport">${ui.icon('upload')}Import Excel/CSV</button>` : ''}
             ${c.can('piutang', 'create') ? ui.openModalBtn('mAdd', 'Tambah Piutang') : ''}
