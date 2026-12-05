@@ -1314,6 +1314,28 @@ function terbilang(n) {
   }));
   document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox') syncCount(); });
 
+  /* ===== filter lanjutan & lompat halaman Transaksi Keuangan ===== */
+  const trxFilterToggle = document.querySelector('[data-trx-filter-toggle]');
+  const trxAdvancedFilter = document.getElementById('trxAdvancedFilter');
+  if (trxFilterToggle && trxAdvancedFilter) {
+    trxFilterToggle.addEventListener('click', () => {
+      const open = trxAdvancedFilter.hidden;
+      trxAdvancedFilter.hidden = !open;
+      trxFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      trxFilterToggle.classList.toggle('btn-soft', open);
+    });
+  }
+  $$('[data-trx-jump-form]').forEach(form => {
+    const input = form.querySelector('[data-trx-jump]');
+    if (!input) return;
+    const max = Number(input.max) || 1;
+    form.addEventListener('submit', event => {
+      let value = Number.parseInt(input.value, 10);
+      if (!Number.isFinite(value)) value = 1;
+      input.value = String(Math.max(1, Math.min(value, max)));
+    });
+  });
+
   /* ===== toggle Perubahan Massal Siswa ===== */
   const bulkSiswaForm = document.getElementById('fBulkSiswa');
   const bulkSiswaToggle = document.querySelector('[data-bulk-siswa-toggle]');

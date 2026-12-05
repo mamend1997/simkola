@@ -646,11 +646,15 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     if (pesan.length < 5) return gagal('Catatan terlalu pendek — tuliskan minimal 5 karakter.');
     const terkait = ['payroll', 'piutang', 'umum'].includes(String(req.body.terkait)) ? String(req.body.terkait) : (isSlip ? 'payroll' : 'piutang');
     const sumber = isSlip ? 'slip-pegawai' : 'piutang-pegawai';
-    dbm.portalPesanAdd({
-      nama: pg.nama, kontak: pg.whatsapp || '', pesan: pesan.slice(0, 2000),
-      sumber, ref: String(pg.id), taId: dbm.taAutoId() || null
+    const catatanId = dbm.catatanAdd({
+      nama: pg.nama,
+      jabatan: pg.jabatan || '',
+      pesan: pesan.slice(0, 2000),
+      terkait: isSlip ? 'payroll' : 'piutang',
+      periode: periodeQ,
+      taId: dbm.taAutoId() || null
     });
-    dbm.logAudit(null, 'CATATAN PEGAWAI', 'portal', `${catatanLabel(sumber)} — ${pg.nama}: ${pesan.slice(0, 140)}${periodeQ ? ' (' + periodeQ + ')' : ''}`);
+    dbm.logAudit(null, 'CATATAN PEGAWAI', 'catatan', `Catatan pegawai #${catatanId} — ${catatanLabel(sumber)} — ${pg.nama}: ${pesan.slice(0, 140)}${periodeQ ? ' (' + periodeQ + ')' : ''}`);
     const okMsg = 'Terima kasih, catatan Anda sudah dikirim ke bendahara sekolah.';
     if (isSlip) {
       return res.redirect(slipUrl(base, '/hasil') + `?token=${encodeURIComponent(token)}&periode=${encodeURIComponent(periodeQ)}&ok=${encodeURIComponent(okMsg)}`);

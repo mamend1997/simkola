@@ -106,19 +106,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const late = modalCollector();
     const late2 = modalCollector();
 
-    // urutkan bulan mengikuti tahun pelajaran: Juli → Juni (bukan Januari)
-    const sppList = (() => {
-      const all = sppRows(taId);
-      const byMonth = new Map(all.map(r => [Number(r.bulan), r]));
-      return dbm.BULAN_TA.map(b => byMonth.get(b)).filter(Boolean);
-    })();
-    const totalTagih = sppList.reduce((s, r) => s + r.total_ditagihkan, 0);
-    const totalTerima = sppList.reduce((s, r) => s + r.total_diterima, 0);
-    const totalPotongan = sppList.reduce((s, r) => s + Number(r.potongan || 0), 0);
-    const beasiswaTa = totalPotongan;
-    const tunggakanBruto = Math.max(0, totalTagih - totalTerima);
-    const tunggakanSpp = Math.max(0, totalTagih - totalTerima - totalPotongan);
-
     const editP = req.query.get('edit') ? db.prepare('SELECT * FROM piutang WHERE id=?').get(req.query.get('edit')) : null;
 
     /* ---------- riwayat rekap input piutang (umum + sertifikasi) ---------- */
@@ -180,15 +167,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     <div class="kpi-grid mb-3">
       <div class="kpi ic-blue"><div class="ico">${ui.icon('card')}</div><div class="lbl">Sisa Piutang Pegawai</div><div class="val" style="font-size:19px">${rupiah(totalBelum)}</div><div class="meta">${piutang.filter(p => p.status === 'belum').length} pegawai belum lunas</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Total Sudah Dicicil</div><div class="val" style="font-size:19px">${rupiah(totalDibayar)}</div><div class="meta">Akumulasi seluruh cicilan</div></div>
-      <div class="kpi ic-amber"><div class="ico">${ui.icon('down')}</div><div class="lbl">Tunggakan SPP</div><div class="val" style="font-size:19px">${rupiah(tunggakanSpp)}</div><div class="meta">TA ${esc(ta ? ta.nama : '-')} · setelah beasiswa ${rupiah(beasiswaTa)}</div></div>
-      <div class="kpi ic-orange"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Piutang Sekolah</div><div class="val" style="font-size:19px">${rupiah(totalBelum + tunggakanSpp)}</div><div class="meta">Pegawai + SPP</div></div>
+      <div class="kpi ic-orange"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Piutang Sekolah</div><div class="val" style="font-size:19px">${rupiah(totalBelum)}</div><div class="meta">Sisa piutang pegawai · TA ${esc(ta ? ta.nama : '-')}</div></div>
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Manajemen Piutang Pegawai</h3><div class="sub">Pembayaran boleh dicicil bertahap — setiap cicilan otomatis menambah kas &amp; mengurangi sisa piutang</div></div>
-        <div class="toolbar toolbar-split">
+      <div class="card-head"><div><h3>Manajemen Piutang Pegawai</h3></div>
+        <div class="toolbar toolbar-split piutang-toolbar">
           <div class="toolbar-left">
-            <form method="get" action="${c.base}/piutang" class="toolbar toolbar-filter" style="gap:6px">
+            <form method="get" action="${c.base}/piutang" class="toolbar toolbar-filter piutang-filter" style="gap:6px">
               <input name="q" value="${esc(fq)}" placeholder="Cari nama pegawai…" data-table-search="#tblPiutangPegawai,#tblRekapPegawai" style="width:190px" title="Ketik untuk menyaring tabel, Enter/Cari untuk mencari ke seluruh data">
               <select name="f" data-autosubmit>
                 <option value="">Semua Status</option>
@@ -348,49 +334,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           footer: `<button class="btn" data-close="mGabung${gi}">Batal</button><button class="btn btn-green" form="fg${gi}">${ui.icon('check')}Bayar Gabungan</button>`
         }) : ''}`).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada data piutang pegawai', 'Piutang pegawai yang dicatat akan direkap otomatis per individu di sini.')}
-      <p class="help mt-2">Cari cepat berdasarkan nama pegawai melalui kolom pencarian di atas tabel piutang. Tombol <b>Bayar Gabungan</b> muncul bila pegawai memiliki lebih dari satu piutang yang belum lunas.</p>
       ${late2.html()}
-    </div>
-
-    <div class="card mb-3">
-      <div class="between">
-        <div style="min-width:0">
-          <div class="t-strong" style="display:flex;align-items:center;gap:8px">${ui.icon('card', 'i-sm')} SPP kini punya halaman terpisah</div>
-          <div class="small muted" style="margin-top:3px;max-width:720px">
-            Menu <b>SPP</b> (kelompok <b>Grup Iuran</b>) memuat grafik penerimaan SPP yang dihitung dari pembayaran iuran riil,
-            target bulanan, serta capaian per bulan. Halaman Piutang ini fokus pada piutang pegawai &amp; sertifikasi.
-          </div>
-        </div>
-        <div class="toolbar"><a class="btn btn-primary btn-sm" href="${c.base}/spp">${ui.icon('target')}Buka Halaman SPP</a></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><div><h3>Tagihan SPP Siswa (Rekap Bulanan)</h3><div class="sub">Ditagihkan, diterima, dan potongan dihitung langsung dari Grup Iuran SPP</div></div>
-        <div class="toolbar">
-          <a class="btn btn-sm" href="${c.base}/laporan?r=piutang&ta=${taId}" target="_blank">${ui.icon('printer')}Cetak Rekap SPP</a>
-        </div>
-      </div>
-        <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima</th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
-          ${sppList.map(r => {
-      const tung = Number(r.tunggakan || Math.max(0, r.total_ditagihkan - r.total_diterima - r.potongan));
-      const pct = r.total_ditagihkan > 0 ? ((r.total_diterima + Number(r.potongan || 0)) / r.total_ditagihkan) * 100 : 0;
-      return `<tr><td class="t-strong">${r.nama}</td>
-            <td class="num">${rupiah(r.total_ditagihkan)}</td>
-            <td class="num"><div class="t-strong">${rupiah(r.total_diterima)}</div>
-              <div class="t-sub">Pembayaran Grup Iuran SPP${r.potongan ? ` · Potongan ${rupiah(r.potongan)}` : ''}</div></td>
-            <td class="num" style="color:${tung > 0 ? 'var(--red)' : 'var(--green)'}">${rupiah(tung)}</td>
-            <td>${ui.prog(pct, pct >= 95 ? 'g' : pct >= 70 ? '' : 'r')}<div class="t-sub">${pct.toFixed(0)}%</div></td></tr>`;
-    }).join('')}
-        </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rupiah(totalTagih)}</td><td class="num">${rupiah(totalTerima)}</td><td class="num">${rupiah(tunggakanSpp)}</td><td></td></tr></tfoot></table></div>
-      <div class="alert info mt-2">${ui.icon('info')}<div><b>Beasiswa SPP:</b> ${rupiah(beasiswaTa)} dari <a href="${c.base}/beasiswa?ta=${taId}"><b>Master Data Beasiswa</b></a> otomatis mengurangi tunggakan SPP. Tunggakan bruto ${rupiah(tunggakanBruto)} → setelah beasiswa ${rupiah(tunggakanSpp)}.</div></div>
-      <p class="help mt-2">Angka ditagihkan, diterima, potongan, dan tunggakan dihitung langsung dari tagihan serta pembayaran pada Grup Iuran SPP tahun pelajaran yang dipilih.</p>
     </div>
 
     <div class="card mt-3" id="rekapInput">
       <div class="card-head">
-        <div><h3>Riwayat Rekap Input Piutang</h3>
-          <div class="sub">Seluruh data piutang yang pernah diinput (umum &amp; sertifikasi) — bisa diubah atau dihapus dari sini</div></div>
+        <div><h3>Riwayat Rekap Input Piutang</h3></div>
         <span class="small muted">${rekapInput.length} baris input</span>
       </div>
       ${rekapInput.length ? `<div class="table-wrap sticky-head" style="max-height:60vh">
@@ -430,7 +379,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td class="num">${rupiah(rekapInput.reduce((a, r) => a + r.dibayar, 0))}</td>
           <td class="num">${rupiah(rekapInput.reduce((a, r) => a + r.sisa, 0))}</td>
           <td colspan="3"></td></tr></tfoot></table></div>
-        <p class="help mt-2">Riwayat diurutkan dari input terbaru. Baris <b>Umum</b> diubah/dihapus pada menu ini, baris <b>Sertifikasi</b> mengarah ke halaman Piutang Sertifikasi. Data yang dihapus masuk Kotak Sampah (dapat dipulihkan 30 hari).</p>`
+        `
         : ui.emptyState('Belum ada riwayat input piutang', 'Tambahkan piutang baru atau import dari Excel — seluruh input akan tampil di sini.')}
     </div>
 
