@@ -302,11 +302,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>`;
 
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Data Siswa</h3><div class="sub">${rows.length} siswa aktif/non-aktif pada filter ini</div></div>
+      <div class="card-head">
         <div class="toolbar toolbar-split">
-          <div class="toolbar-left">
-            <span class="small muted">Tindakan data siswa</span>
-          </div>
+          <div class="toolbar-left"></div>
           <div class="toolbar-right">
             ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal Siswa</button>` : ''}
             <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
@@ -409,9 +407,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       footer: `<a class="btn" href="${c.base}/siswa/template">${ui.icon('download')}Template Excel</a>
         <button class="btn" data-close="mImportSiswa">Batal</button>
         <button class="btn btn-primary" form="fImportSiswa">${ui.icon('upload')}Preview Data</button>`
-    }) : ''}
-    <p class="help mt-2">Siswa berstatus <b>non-aktif</b> tidak muncul pada penetapan iuran baru. Kelola siswa non-aktif (termasuk <b>Lulus / Pindah / DO</b>) pada menu <a href="${c.base}/siswa-nonaktif">Siswa Non-Aktif</a>.
-      <br>Gunakan ceklis + <b>Perubahan Massal</b> untuk menetapkan kelas atau meluluskan siswa kelas XII / tingkat akhir secara manual — kelulusan <b>tidak</b> lagi otomatis saat menambah tahun pelajaran.</p>`;
+    }) : ''}`;
     page(req, res, { title: 'Data Siswa', sub: 'Master siswa per kelas & tahun pelajaran', active: 'siswa', content });
   });
 
