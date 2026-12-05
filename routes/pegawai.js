@@ -66,8 +66,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <div class="small muted">Centang pegawai untuk hapus masal atau kirim slip honor via WhatsApp.
             Terpilih: <b data-check-count="pegawaiIds">0</b> pegawai.</div>
           <div class="toolbar pegawai-mass-toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="pegawaiIds">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="pegawaiIds">${ui.icon('x')}Hapus Ceklis</button>
             <input type="month" name="periode" value="${esc(dbm.currentPeriode())}" title="Periode slip" aria-label="Periode slip" style="min-width:150px">
             <button class="btn btn-sm btn-green" type="submit" formmethod="post" formaction="${c.base}/pegawai/slip-wa"
               data-confirm-click="Kirim slip honor periode terpilih ke pegawai yang dicentang via WhatsApp?">

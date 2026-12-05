@@ -449,7 +449,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
       <div class="card mb-3">
         <div class="card-head"><div><h3>Ringkasan Tampilan Menu</h3><div class="sub">${shown} dari ${totalItems} menu ditampilkan</div></div>
           ${canEdit ? `<div class="toolbar">
-            <label class="check small"><input type="checkbox" data-check-group-box="nav" ${hidden.size === 0 ? 'checked' : ''}> Pilih semua menu</label>
             <a class="btn btn-sm" href="${c.base}/tampilan-menu?reset=1">${ui.icon('refresh')}Reset ke Bawaan</a>
           </div>` : ''}</div>
         <div class="help">Rekomendasi ikon: berkas <b>PNG persegi 64 × 64 px</b> (maksimal 2 MB, latar transparan) agar tajam di layar Retina.

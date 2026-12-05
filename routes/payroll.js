@@ -262,8 +262,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         ${canEdit ? `<form method="post" action="${c.base}/payroll/tarik" style="display:inline" data-confirm="Tarik semua pegawai aktif ke leger periode ini?">
             <input type="hidden" name="periode" value="${esc(periode)}"><button class="btn btn-sm">${ui.icon('users')}Tarik Semua Pegawai</button></form>
           <button class="btn btn-sm" data-open="mBaris">${ui.icon('plus')}Tambah Baris</button>
-          ${rows.length ? `<button type="button" class="btn btn-sm" data-check-all="pilih">${ui.icon('check')}Pilih Semua</button>
-          <button type="button" class="btn btn-sm" data-check-none="pilih">Kosongkan Pilihan</button>
+          ${rows.length ? `<button type="button" class="btn btn-sm" data-check-none="pilih">Kosongkan Pilihan</button>
           <button class="btn btn-sm btn-danger" form="fHapusTerpilih">${ui.icon('trash')}Hapus Terpilih</button>` : ''}` : ''}
         ${!posted ? `<span class="badge amber plain">Draf tidak mengubah BKU</span>` : `<span class="badge green plain">Terkunci</span>`}
       </div>
@@ -1009,8 +1008,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="small muted">Centang pegawai untuk mengirim slip honor via WhatsApp (tautan langsung, tanpa kode OTP).
           Terpilih: <b data-check-count="slipIds">0</b> pegawai.</div>
         <div class="toolbar">
-          <button type="button" class="btn btn-sm" data-check-all="slipIds">${ui.icon('check')}Pilih Semua</button>
-          <button type="button" class="btn btn-sm" data-check-none="slipIds">${ui.icon('x')}Hapus Ceklis</button>
           <button class="btn btn-sm btn-green" type="submit" form="fSlipWa"
             data-confirm-click="Kirim slip honor periode ${esc(dbm.periodeLabel(periode))} ke pegawai yang dicentang via WhatsApp?">
             ${ui.icon('whatsapp')}Kirim Slip Honor Masal (WA) (<b data-check-count="slipIds">0</b>)

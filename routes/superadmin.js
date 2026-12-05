@@ -1829,7 +1829,6 @@ document.addEventListener('click', function(e){ if(e.target.id==='lb'||e.target.
               ${(ed ? featMap[ed.id] || {} : {})[f.key] ? 'checked' : ''}> ${esc(f.label)}</label>`).join('')}
           </div>
           <div class="flex mt-2" style="gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-sm" data-check-name-all="fitur">${ui.icon('check')}Pilih Semua Fitur</button>
             <button type="button" class="btn btn-sm" data-check-name-none="fitur">${ui.icon('x')}Kosongkan</button>
           </div>
           <div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}${ed ? 'Simpan Perubahan' : 'Tambah Paket'}</button></div>

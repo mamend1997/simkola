@@ -446,6 +446,16 @@
     document.addEventListener('click', e => { if (!e.target.closest('details.export-menu')) closeAll(); });
   })();
 
+  /* dropdown <details class="multipick">: tutup saat klik di luar daftar */
+  (() => {
+    const closeMultipickOutside = event => {
+      document.querySelectorAll('details.multipick[open]').forEach(menu => {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+      });
+    };
+    document.addEventListener('click', closeMultipickOutside);
+  })();
+
   /* modal */
   /* iframe di dalam modal (video panduan / dokumen PDF) dimuat saat modal dibuka
      dan dilepas saat ditutup → halaman ringan & pemutaran video berhenti. */

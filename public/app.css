@@ -665,7 +665,7 @@ tr.inline-edit-row .inline-uraian{min-width:220px}
 
 @media print{
   .table-scroll,.table-wrap.sticky-head,.table-wrap{max-height:none !important;overflow:visible !important;border:0}
-  .table-scroll table thead th,.table-wrap table thead th,.payroll-table thead th{position:static !important;box-shadow:none}
+  .table-scroll table thead th,.table-wrap table thead th,.payroll-table thead th{position:static !important;z-index:auto;box-shadow:none}
   .table-scroll table tfoot td{position:static !important}
   /* Pembungkus tabel/section dan table tidak boleh memaksa seluruh tabel loncat halaman. */
   .doc,.content,.print-area,.table-wrap,.table-scroll,.rincian-page,table,tbody{
@@ -762,8 +762,8 @@ tr.dragging{opacity:.55}
 .multipick > summary::-webkit-details-marker{display:none}
 .multipick > summary::after{content:'▾';font-size:11px;color:var(--muted)}
 .multipick[open] > summary::after{content:'▴'}
-.multipick[open]{z-index:20}
-.multipick-list{position:absolute;top:calc(100% + 4px);left:0;z-index:21;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));max-height:230px;overflow:auto;padding:6px 12px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(42,26,18,.16);display:flex;flex-direction:column;gap:6px}
+.multipick[open]{z-index:100}
+.multipick-list{position:absolute;top:calc(100% + 4px);left:0;z-index:110;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));max-height:230px;overflow:auto;padding:6px 12px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(42,26,18,.16);display:flex;flex-direction:column;gap:6px}
 .multipick-list .check{font-size:12.5px;white-space:nowrap}
 html[data-mode="dark"] .multipick-list{background:#1B1730;border-color:var(--line);box-shadow:0 12px 28px rgba(0,0,0,.4)}
 tr.month-row > td{background:#FFFBF6;font-size:12.5px}
@@ -1107,7 +1107,7 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 .iuran-data-main-filter .btn{flex:0 0 auto;height:38px;white-space:nowrap}
 .iuran-data-advanced{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr)) auto;gap:12px;align-items:flex-end;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--o-50);transform-origin:top center}
 .iuran-data-advanced[hidden]{display:none}
-.iuran-data-advanced:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both}
+.iuran-data-advanced:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both;overflow:visible;position:relative;z-index:30}
 .iuran-data-advanced>.field,.iuran-data-advanced>.multipick{min-width:0;margin:0}
 .iuran-data-advanced input,.iuran-data-advanced select,.iuran-data-advanced .btn{height:38px;margin:0}
 @media(max-width:1180px){.iuran-data-advanced{grid-template-columns:repeat(2,minmax(150px,1fr));row-gap:12px}}

@@ -380,8 +380,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <div class="between mb-1">
           <div class="small muted">Terpilih: <b data-check-count="trxIds">0</b> transaksi.</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="trxIds">${ui.icon('check')}Pilih Semua</button>
-            <button type="button" class="btn btn-sm" data-check-none="trxIds">${ui.icon('x')}Hapus Ceklis</button>
             ${c.can('transaksi', 'delete') ? `<button class="btn btn-sm btn-danger" type="submit"
               data-confirm-click="Hapus semua transaksi yang dicentang? Data dipindahkan ke Kotak Sampah dan dapat dipulihkan 30 hari.">
               ${ui.icon('trash')}Hapus Terpilih (<b data-check-count="trxIds">0</b>)</button>` : ''}
