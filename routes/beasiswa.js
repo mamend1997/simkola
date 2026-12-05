@@ -216,10 +216,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <form method="get" action="${c.base}/beasiswa"><select name="ta" data-autosubmit>
           ${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select></form>
       </div>
-      <div class="toolbar">
-        <a class="btn btn-sm" href="${c.base}/iuran">${ui.icon('coins')}Grup Iuran</a>
-        <a class="btn btn-sm" href="${c.base}/spp">${ui.icon('target')}Rekap SPP</a>
-      </div>
     </div>
     <div class="kpi-grid mb-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       <div class="kpi ic-orange"><div class="ico">${ui.icon('target')}</div><div class="lbl">Total Ditagihkan SPP</div><div class="val" style="font-size:18px">${rupiah(st.tagih)}</div><div class="meta">TA ${esc(ta ? ta.nama : '-')}</div></div>
@@ -231,7 +227,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     ${!canCreate && !ed ? `<div class="alert info mb-3">${ui.icon('info')}<div>Anda hanya dapat melihat data beasiswa (tanpa hak menambah/mengubah).</div></div>` : ''}
 
     <div class="card" data-bea-list>
-      <div class="card-head"><div><h3>Data Beasiswa</h3><div class="sub">Potongan beasiswa dicatat sebagai pembayaran otomatis; sisa tagihan tetap dapat dibayar siswa</div></div>
+      <div class="card-head"><div><h3>Data Beasiswa</h3></div>
         ${canCreate ? `<div class="toolbar"><button type="button" class="btn btn-primary" data-open="mBeasiswa">${ui.icon('plus')}Tambah Beasiswa</button></div>` : ''}</div>
       ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Nama Beasiswa</th><th>Grup Iuran</th><th>Bulan</th><th class="num">Potongan / Siswa</th><th class="num">Persen</th><th class="num">Penerima</th><th class="num">Total</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(b => {
@@ -253,8 +249,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         }).join('')}
       </tbody><tfoot><tr><td colspan="6">TOTAL BEASISWA AKTIF</td><td class="num">${rupiah(total)}</td><td colspan="2"></td></tr></tfoot></table></div>`
         : ui.emptyState('Belum ada data beasiswa', canCreate ? 'Pilih Tambah Beasiswa untuk mengisi detail, menetapkan siswa, dan meninjau pratinjau.' : 'Belum ada beasiswa pada tahun pelajaran ini.')}
-      <div class="alert info mt-2">${ui.icon('info')}<div><b>Cara kerja:</b> total potongan beasiswa aktif dikurangkan dari tunggakan iuran/SPP tahun ajaran terkait,
-        sehingga angka Piutang SPP pada dashboard, Aset Riil, Rekonsiliasi Kas, dan Rekap SPP ikut menyesuaikan otomatis.</div></div>
     </div>
 
     ${beasiswaModal}

@@ -780,13 +780,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const sppTampil = dbm.sppTampil();
 
     const content = `<div class="between mb-2">
-      <div class="toolbar"><span class="badge ${sppTampil ? 'green' : 'gray'}">${sppTampil ? 'SPP tampil di dashboard & rekon' : 'SPP disembunyikan dari dashboard'}</span></div>
       <div class="toolbar">
         <form method="get" action="${c.base}/spp"><select name="ta" data-autosubmit>
           ${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}
         </select></form>
-        <a class="btn btn-sm" href="${c.base}/beasiswa?ta=${esc(taId || '')}">${ui.icon('target')}Beasiswa</a>
-        <a class="btn btn-sm" href="${c.base}/iuran/data">${ui.icon('coins')}Data Iuran</a>
       </div>
     </div>
 
@@ -799,14 +796,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card mb-3">
       <div class="card-head"><div><h3>Tren Penerimaan SPP per Bulan</h3>
-        <div class="sub">Dihitung dari pembayaran iuran grup SPP yang benar-benar tercatat (bukan tabel target)</div></div></div>
+        </div></div>
       ${seriesAda ? ui.chartLineSPP(series, { id: 'spppage' + taId })
         : ui.emptyState('Belum ada penerimaan SPP', 'Grafik terbentuk otomatis setelah pembayaran iuran grup SPP dicatat.')}
     </div>
 
     <div class="card">
       <div class="card-head"><div><h3>Target &amp; Realisasi SPP (Rekap Bulanan)</h3>
-        <div class="sub">Ditagihkan, diterima, dan potongan sinkron dengan pembayaran Grup Iuran SPP</div></div>
+        </div>
         <div class="toolbar"><a class="btn btn-sm" href="${c.base}/laporan?r=spp&ta=${esc(taId || '')}" target="_blank">${ui.icon('printer')}Cetak Rekap</a></div></div>
         <div class="table-wrap"><table><thead><tr><th>Bulan</th><th class="num" style="width:200px">Total Ditagihkan</th><th class="num" style="width:210px">Total Diterima</th><th class="num">Tunggakan</th><th style="width:150px">Capaian</th></tr></thead><tbody>
         ${sppList.map(r => {
