@@ -1081,6 +1081,25 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
   .kelas-filter input[name=q],.kelas-filter select[name=program],.kelas-filter select[name=ta]{flex:1 1 140px;min-width:0;width:100%}
 }
 
+/* ===== Grup Iuran: filter & aksi satu baris ===== */
+.iuran-grup-card-head{width:100%;margin-bottom:14px}
+.iuran-grup-toolbar{width:100%;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+.iuran-grup-filter{display:flex;align-items:center;gap:8px;flex:1 1 520px;min-width:0}
+.iuran-grup-filter input[name=q]{flex:1 1 260px;min-width:180px;width:auto;height:38px;margin:0}
+.iuran-grup-filter select[name=ta]{flex:0 1 150px;min-width:150px;width:150px;height:38px;margin:0}
+.iuran-grup-filter .btn{flex:0 0 auto;height:38px}
+.iuran-grup-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.iuran-grup-actions .btn{height:38px}
+@media(max-width:1180px){
+  .iuran-grup-toolbar{flex-wrap:wrap}
+  .iuran-grup-filter{flex:1 1 100%;width:100%}
+  .iuran-grup-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}
+}
+@media(max-width:620px){
+  .iuran-grup-filter{flex-wrap:wrap}
+  .iuran-grup-filter input[name=q],.iuran-grup-filter select[name=ta]{flex:1 1 140px;min-width:0;width:100%}
+}
+
 /* ===== ronde 12: perubahan massal siswa & ceklis generik ===== */
 .pick-cell{width:38px;text-align:center;padding:6px 4px}
 .pick-cell input[type=checkbox]{width:16px;height:16px;min-width:0;cursor:pointer;accent-color:#EA580C}
