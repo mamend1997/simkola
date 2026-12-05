@@ -1052,12 +1052,12 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 .siswa-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
 .siswa-actions .btn{height:38px}
 @media(max-width:1180px){
-  .siswa-toolbar{flex-wrap:wrap}
+  .siswa-toolbar{flex-wrap:wrap;row-gap:10px}
   .siswa-filter{flex:1 1 100%;width:100%}
-  .siswa-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}
+  .siswa-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:8px}
 }
 @media(max-width:620px){
-  .siswa-filter{flex-wrap:wrap}
+  .siswa-filter{flex-wrap:wrap;row-gap:8px}
   .siswa-filter select[name=ta],.siswa-filter select[name=kelas],.siswa-filter input[name=q]{flex:1 1 140px;min-width:0;width:100%}
 }
 
