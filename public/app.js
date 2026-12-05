@@ -498,6 +498,55 @@
     }, 130);
   }
   $$('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+
+  /* ===== fallback tombol wizard Beasiswa ===== */
+  document.addEventListener('click', e => {
+    const cancel = e.target.closest('[data-bea-wizard-cancel]');
+    if (cancel) {
+      const modal = cancel.closest('#mBeasiswa');
+      if (modal) close(modal);
+      return;
+    }
+    const prev = e.target.closest('[data-bea-wizard-prev]');
+    if (prev) {
+      const modal = prev.closest('#mBeasiswa');
+      if (modal) {
+        const steps = Array.from(modal.querySelectorAll('[data-bea-step]'));
+        const cur = steps.findIndex(el => el.classList.contains('bea-step-active'));
+        const nextIndex = Math.max(0, cur - 1);
+        steps.forEach((el, i) => el.classList.toggle('bea-step-active', i === nextIndex));
+        prev.style.display = nextIndex === 0 ? 'none' : '';
+        const nextBtn = modal.querySelector('[data-bea-wizard-next]');
+        const saveBtn = modal.querySelector('[data-bea-wizard-save]');
+        if (nextBtn) nextBtn.style.display = '';
+        if (saveBtn) saveBtn.style.display = 'none';
+        const body = modal.querySelector('.modal-body'); if (body) body.scrollTop = 0;
+      }
+      return;
+    }
+    const next = e.target.closest('[data-bea-wizard-next]');
+    if (next) {
+      const modal = next.closest('#mBeasiswa');
+      if (modal) {
+        const steps = Array.from(modal.querySelectorAll('[data-bea-step]'));
+        let cur = steps.findIndex(el => el.classList.contains('bea-step-active'));
+        if (cur < 0) cur = 0;
+        if (cur === 0) {
+          const form = modal.querySelector('[data-bea-form]');
+          const name = form ? form.querySelector('input[name="nama"]') : null;
+          if (name && !name.value.trim()) { name.focus(); alert('Isi Nama Beasiswa terlebih dahulu.'); return; }
+        }
+        const nextIndex = Math.min(steps.length - 1, cur + 1);
+        steps.forEach((el, i) => el.classList.toggle('bea-step-active', i === nextIndex));
+        const prevBtn = modal.querySelector('[data-bea-wizard-prev]');
+        const saveBtn = modal.querySelector('[data-bea-wizard-save]');
+        if (prevBtn) prevBtn.style.display = nextIndex === 0 ? 'none' : '';
+        next.style.display = nextIndex === 2 ? 'none' : '';
+        if (saveBtn) saveBtn.style.display = nextIndex === 2 ? '' : 'none';
+        const body = modal.querySelector('.modal-body'); if (body) body.scrollTop = 0;
+      }
+    }
+  });
   $$('[data-close]').forEach(b => b.addEventListener('click', () => close(document.getElementById(b.dataset.close))));
   /* pop-up otomatis (mis. peringatan Tutup BKU Bulanan) — sekali per sesi per kunci */
   $$('.modal[data-autoshow]').forEach(m => {
