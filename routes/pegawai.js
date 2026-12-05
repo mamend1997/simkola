@@ -3,7 +3,7 @@ const X = require('../xlsx-read');
 const impcache = require('../impcache');
 const slipwa = require('../slipwa');
 
-/* Master Data Pegawai + import Excel */
+/* Data Pegawai + import Excel */
 module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
   const { db } = dbm;
   const { esc, rupiah, tglID, todayISO, nowStamp, xlsxBuffer } = lib;
@@ -48,7 +48,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     </form>`;
 
     const content = `<div class="card mb-3">
-      <div class="card-head"><div><h3>Master Data Pegawai</h3><div class="sub">Nama, jabatan/tugas, rekening &amp; pemilik rekening — otomatis menjadi pilihan pada modul Piutang Pegawai</div></div>
+      <div class="card-head" style="margin-bottom:14px">
         <div class="toolbar toolbar-split">
           <div class="toolbar-left">
             <input placeholder="Cari nama / jabatan" data-table-search="#tblPegawai" style="width:220px">
@@ -62,19 +62,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         </div></div>
       ${rows.length ? `<form id="fPegawaiMass" method="post" action="${c.base}/pegawai/hapus-masal">
         <input type="hidden" name="back" value="/pegawai">
-        <div class="between mb-1">
-          <div class="small muted">Centang pegawai untuk hapus masal atau kirim slip honor via WhatsApp.
-            Terpilih: <b data-check-count="pegawaiIds">0</b> pegawai.</div>
-          <div class="toolbar pegawai-mass-toolbar">
-            <input type="month" name="periode" value="${esc(dbm.currentPeriode())}" title="Periode slip" aria-label="Periode slip" style="min-width:150px">
-            <button class="btn btn-sm btn-green" type="submit" formmethod="post" formaction="${c.base}/pegawai/slip-wa"
-              data-confirm-click="Kirim slip honor periode terpilih ke pegawai yang dicentang via WhatsApp?">
-              ${ui.icon('whatsapp')}Kirim Slip Honor Masal (WA) (<b data-check-count="pegawaiIds">0</b>)
-            </button>
-            ${editable ? `<button class="btn btn-sm btn-danger" type="submit" formmethod="post" formaction="${c.base}/pegawai/hapus-masal"
-              data-confirm-click="Hapus masal pegawai yang dicentang? Data pegawai dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).">
-              ${ui.icon('trash')}Hapus Masal Terpilih (<b data-check-count="pegawaiIds">0</b>)</button>` : ''}
-          </div></div>
+        ${editable ? `<div class="toolbar pegawai-mass-toolbar mb-2">
+          <button class="btn btn-sm btn-danger" type="submit" formmethod="post" formaction="${c.base}/pegawai/hapus-masal"
+            data-confirm-click="Hapus masal pegawai yang dicentang? Data pegawai dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).">
+            ${ui.icon('trash')}Hapus Masal Terpilih (<b data-check-count="pegawaiIds">0</b>)</button>
+        </div>` : ''}
       </form>
       <div class="table-wrap"><table id="tblPegawai"><thead><tr>
         <th style="width:34px"><input type="checkbox" data-check-all-box="pegawaiIds" title="Pilih semua"></th>
@@ -94,7 +86,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           </td></tr>`).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada data pegawai', 'Tambahkan pegawai satu per satu atau import dari Excel.')}
       ${late.html()}
-      <p class="help mt-2">Nama pegawai pada master ini dipakai sebagai pilihan pada <b>Piutang Pegawai</b>, <b>Leger Honor</b>, dan <b>Slip Gaji</b>.</p>
     </div>
     ${ui.modal('mAdd', {
       title: 'Tambah Pegawai', body: form(null, 'mAdd'),
