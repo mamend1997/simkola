@@ -362,16 +362,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     };
 
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Grup Iuran</h3><div class="sub">${groups.length} grup pada tahun pelajaran terpilih</div></div>
-        <div class="toolbar toolbar-split">
-          <div class="toolbar-left">
-            <form method="get" action="${c.base}/iuran" class="toolbar toolbar-filter" style="gap:6px">
-              <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(taId) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
-              <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari nama grup" style="width:170px">
-              <button class="btn btn-sm">${ui.icon('search')}Filter</button>
-            </form>
-          </div>
-          <div class="toolbar-right">
+      <div class="card-head iuran-grup-card-head">
+        <div class="toolbar iuran-grup-toolbar">
+          <form method="get" action="${c.base}/iuran" class="iuran-grup-filter">
+            <input name="q" value="${esc(req.query.get('q') || '')}" placeholder="Cari nama grup" title="Cari nama grup" aria-label="Cari nama grup">
+            <select name="ta" aria-label="Tahun Ajaran">${taList.map(t => `<option value="${t.id}" ${String(taId) === String(t.id) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
+            <button class="btn btn-sm" type="submit">${ui.icon('search')}Filter</button>
+          </form>
+          <div class="iuran-grup-actions">
             ${c.can('iuran', 'create') ? ui.openModalBtn('mSalinPeriodik', 'Salin Periodik') : ''}
             ${c.can('iuran', 'create') ? ui.openModalBtn('mAddGrup', 'Tambah Grup Iuran') : ''}
           </div>
@@ -427,8 +425,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     }) + ui.modal('mAddGrup', {
       title: 'Tambah Grup Iuran', body: form(null, 'fmAddGrup'), wide: true,
       footer: `<button class="btn" data-close="mAddGrup">Batal</button><button class="btn btn-primary" form="fmAddGrup">Simpan Grup</button>`
-    }) : ''}
-    <p class="help mt-2">Setelah grup dibuat, buka <b>Detail</b> untuk menetapkan grup ke kelas/siswa tertentu dan mengubah nominalnya.</p>`;
+    }) : ''}`;
     page(req, res, { title: 'Grup Iuran', sub: 'Kelompok tagihan iuran siswa & penetapan nominal', active: 'iuran', content });
   });
 
