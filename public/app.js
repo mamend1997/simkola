@@ -536,13 +536,13 @@
           const name = form ? form.querySelector('input[name="nama"]') : null;
           if (name && !name.value.trim()) { name.focus(); alert('Isi Nama Beasiswa terlebih dahulu.'); return; }
         }
-        const nextIndex = Math.min(steps.length - 1, cur + 1);
+        const nextIndex = Math.min(1, cur + 1);
         steps.forEach((el, i) => el.classList.toggle('bea-step-active', i === nextIndex));
         const prevBtn = modal.querySelector('[data-bea-wizard-prev]');
         const saveBtn = modal.querySelector('[data-bea-wizard-save]');
         if (prevBtn) prevBtn.style.display = nextIndex === 0 ? 'none' : '';
-        next.style.display = nextIndex === 2 ? 'none' : '';
-        if (saveBtn) saveBtn.style.display = nextIndex === 2 ? '' : 'none';
+        next.style.display = nextIndex === 1 ? 'none' : '';
+        if (saveBtn) saveBtn.style.display = nextIndex === 1 ? '' : 'none';
         const body = modal.querySelector('.modal-body'); if (body) body.scrollTop = 0;
       }
     }
@@ -1865,14 +1865,14 @@ function terbilang(n) {
     let beaStep = 1;
 
     const showBeaStep = step => {
-      beaStep = Math.max(1, Math.min(3, Number(step) || 1));
+      beaStep = Math.max(1, Math.min(2, Number(step) || 1));
       beaSteps.forEach(el => {
         const active = Number(el.dataset.beaStep) === beaStep;
         el.classList.toggle('bea-step-active', active);
       });
       if (beaPrev) beaPrev.style.display = beaStep === 1 ? 'none' : '';
-      if (beaNext) beaNext.style.display = beaStep === 3 ? 'none' : '';
-      if (beaSave) beaSave.style.display = beaStep === 3 ? '' : 'none';
+      if (beaNext) beaNext.style.display = beaStep === 2 ? 'none' : '';
+      if (beaSave) beaSave.style.display = beaStep === 2 ? '' : 'none';
       if (beaBody) beaBody.scrollTop = 0;
       updateRekap();
     };
@@ -1903,7 +1903,6 @@ function terbilang(n) {
       }
       if (beaStep === 2) {
         if (!jumlahSiswa()) { alert('Centang minimal satu siswa penerima beasiswa.'); return; }
-        showBeaStep(3);
       }
     });
     if (beaCancel) beaCancel.addEventListener('click', () => { resetBeaWizard(); if (beaModal) close(beaModal); });
