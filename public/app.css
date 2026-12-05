@@ -1310,6 +1310,12 @@ html[data-mode="dark"] .print-area input,
 html[data-mode="dark"] .print-area select,
 html[data-mode="dark"] .print-area textarea{background:#fff;color:#2A1A12;border-color:#EAD9CC}
 
+/* ============ pengingat piutang WhatsApp ============ */
+.piutang-reminder-filter{margin-top:14px;margin-bottom:14px;align-items:flex-end}
+.piutang-reminder-filter .field{margin:0}
+.piutang-reminder-filter input[name=q]{min-width:260px}
+@media(max-width:620px){.piutang-reminder-filter input[name=q]{min-width:0;width:100%}}
+
 /* ============ pengingat tagihan WhatsApp ============ */
 .tag-bank{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .tag-chip{
