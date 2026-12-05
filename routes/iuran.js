@@ -998,23 +998,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           ${editable ? `<button type="button" class="btn btn-sm wa-icon-btn" data-open="mWaMassal">${ui.icon('whatsapp')}Kirim WA Massal</button>` : ''}
           ${editable ? `<button class="btn btn-sm" data-open="mImportIuran">${ui.icon('upload')}Import Data Iuran</button>` : ''}
         </div></div>
-      <form method="get" action="${c.base}/iuran/data" class="filterbar">
-        <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${d.taList.map(t => `<option value="${t.id}" ${String(d.taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
-        <div class="field"><label>Nama / NISN <span class="t-sub">(filter langsung saat mengetik)</span></label>
+      <form method="get" action="${c.base}/iuran/data" class="filterbar iuran-data-filter">
+        <div class="field"><label>Nama / NISN</label>
           <input name="q" value="${esc(d.q)}" placeholder="Cari siswa" data-table-search="#tblDataIuran" autocomplete="off"></div>
         ${multiPick('tingkat', 'Tingkat Kelas (multi-pilih)', dbm.tingkatAktif().map(t => ({ id: t, nama: dbm.tingkatLabel(t) + ' (' + t + ')' })), d.tingkatIds)}
         ${multiPick('kelas', 'Kelas spesifik (multi-pilih)', kelasAll.map(k => ({ id: k.id, nama: (k.nama_kelas || k.nama) })), d.kelasIds)}
         ${multiPick('grup', 'Grup Iuran (multi-pilih)', groups, d.grupIds)}
+        <div class="field"><label>Tahun Pelajaran</label><select name="ta" data-autosubmit>${d.taList.map(t => `<option value="${t.id}" ${String(d.taId) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
         <button class="btn">${ui.icon('search')}Terapkan</button>
         ${d.kelasIds.length || d.grupIds.length || d.tingkatIds.length || d.q ? `<a class="btn" href="${c.base}/iuran/data?ta=${d.taId || ''}">Reset</a>` : ''}
       </form>
-      ${d.rekap.length ? `<div class="between mb-1">
-          <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-all="siswa">${ui.icon('check')}Pilih Semua Siswa</button>
-            <button type="button" class="btn btn-sm" data-check-none="siswa">${ui.icon('x')}Hapus Ceklis</button>
-          </div>
-        </div>
-      <div class="table-scroll tall" id="tblDataIuran"><table><thead><tr>
+      ${d.rekap.length ? `<div class="table-scroll tall" id="tblDataIuran"><table><thead><tr>
         <th style="width:36px"><input type="checkbox" data-check-all-box="siswa" title="Pilih semua siswa"></th>
         <th>No</th><th>Nama</th><th>Kelas</th><th class="num">Grand Total Iuran</th><th class="num">Sudah Dibayar</th><th class="num">Potongan</th><th class="num">Terhutang</th><th class="right">Detail</th>
       </tr></thead><tbody>
@@ -1247,7 +1241,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <a class="btn" href="${c.base}/iuran/data">${ui.icon('x')}Kembali ke Data Iuran</a>
       <div class="toolbar">
         <a class="btn" target="_blank" href="${c.base}/iuran/data/${s.id}/tagihan.pdf?ta=${taSel ? taSel.id : ''}">${ui.icon('printer')}Cetak Tagihan PDF</a>
-        <a class="btn" href="${c.base}/iuran/transaksi?q=${encodeURIComponent(s.nama)}">${ui.icon('receipt')}Semua Transaksi</a>
       </div></div>
     <div class="split">
       <div class="card">
@@ -1280,15 +1273,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </div>
     </div>
     <div class="card mt-3">
-      <div class="card-head"><div><h3>Grup Iuran Ditetapkan</h3><div class="sub">${tags.length} grup · centang item grup atau per bulan untuk membayar, mencetak kwitansi, atau export</div></div></div>
+      <div class="card-head"><div><h3>Grup Iuran Ditetapkan</h3></div></div>
       ${tags.length ? `<form method="post" action="${c.base}/iuran/bayar-item" id="fItems">
         <input type="hidden" name="back" value="/iuran/data/${s.id}?ta=${taSel ? taSel.id : ''}">
-        <div class="row2 mb-2">
-          <div class="field"><label>Tanggal Bayar</label><input type="date" name="tanggal" value="${todayISO()}"></div>
-          <div class="field"><label>Metode</label><select name="metode"><option value="tunai">Tunai</option><option value="transfer">Transfer</option></select></div>
-        </div>
-        <div class="alert info mb-2">${ui.icon('info')}<div><b>Cetak Kwitansi Terpilih</b> hanya memuat item yang <b>sudah dibayar</b> (item belum dibayar otomatis diabaikan).
-          <b>Export Excel Terpilih</b> menampilkan rincian vertikal per item, termasuk item yang belum dibayar.</div></div>
         <div class="table-scroll"><table><thead><tr>
           <th style="width:36px"><input type="checkbox" data-check-all-box="item" title="Pilih semua item"></th>
           <th>Grup Iuran / Bulan</th><th>Jenis</th><th>Status</th><th>Tanggal Bayar</th><th class="num">Jumlah</th>
@@ -1360,8 +1347,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     }).join('')}
         </tbody></table></div>
         <div class="form-actions">
-          <button type="button" class="btn" data-check-all="item">${ui.icon('check')}Pilih Semua</button>
-          <button type="button" class="btn" data-check-none="item">${ui.icon('x')}Hapus Ceklis</button>
           ${editable ? `<button type="button" class="btn btn-primary" data-bulk-pay>${ui.icon('coins')}Bayar Item Terpilih</button>` : ''}
           <button class="btn" formmethod="get" formaction="${c.base}/iuran/data/${s.id}/kwitansi-terpilih" formtarget="_blank">${ui.icon('printer')}Cetak Kwitansi Terpilih</button>
           <button class="btn" formmethod="get" formaction="${c.base}/iuran/data/${s.id}/export-item">${ui.icon('download')}Export Excel Terpilih</button>
