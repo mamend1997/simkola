@@ -30,41 +30,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     guard(req, res, 'iuran', 'view');
     const c = ctx(req);
     bayar.ensureTables(dbm);
-    const conf = bayar.cfg(dbm, saas);
-    const pub = bayar.publicCfg(dbm, saas);
     const s = c.settings;
     const pending = bayar.listPending(dbm, { limit: 20 });
-    const totalPending = pending.reduce((a, b) => a + Number(b.total || 0), 0);
-    const portalUrl = c.publicAbsUrl('/' + dbm.portalSlugs().siswa);
     const editable = c.can('iuran', 'edit');
 
-    const content = `<div class="grid split-2 mb-3">
-      <div class="card">
-        <div class="card-head"><div><h3>Status Pembayaran Online</h3>
-          <div class="sub">Dua metode dapat dipakai bersamaan di portal orang tua</div></div></div>
-        <table class="kv">
-          <dt>Gateway (QRIS otomatis)</dt><dd>${pub.online ? ui.badge('Aktif', 'green') : ui.badge('Nonaktif', 'gray')}
-            <div class="t-sub">${esc(pub.provider_label)} · sumber kredensial: ${conf.sumber === 'pusat' ? 'Gateway Pusat (Super Admin)' : conf.sumber === 'sekolah' ? 'Sekolah ini' : 'Belum dikonfigurasi'}</div></dd>
-          <dt>Transfer manual + bukti</dt><dd>${pub.manual ? ui.badge('Aktif', 'green') : ui.badge('Nonaktif', 'gray')}</dd>
-          <dt>Pembayaran menunggu</dt><dd>${pending.length} keranjang · ${rupiah(totalPending)}</dd>
-          <dt>Portal orang tua</dt><dd><a href="${portalUrl}" target="_blank">${esc(portalUrl)}</a></dd>
-        </table>
-        ${!conf.siap ? `<div class="alert warn mt-2">${ui.icon('alert')}<div>Belum ada kredensial gateway. Isi kredensial sekolah di bawah, atau minta Super Admin mengaktifkan <b>gateway pusat</b>.</div></div>` : ''}
-        <div class="toolbar mt-2">
-          <a class="btn btn-primary" href="${c.base}/iuran/antrean#verifikasi">${ui.icon('check')}Verifikasi Pembayaran (${pending.length})</a>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><div><h3>Alur Pembayaran Portal</h3><div class="sub">Ringkas</div></div></div>
-        <ol class="help" style="line-height:1.9;padding-left:18px">
-          <li>Orang tua membuka portal, mencari nama siswa, lalu menekan <b>Bayar Iuran</b>.</li>
-          <li>Memilih item tagihan (SPP per bulan / UKK / kegiatan) — total dihitung otomatis.</li>
-          <li>Memilih <b>QRIS gateway</b> (otomatis lunas setelah callback) atau <b>transfer manual</b> + unggah bukti.</li>
-          <li>Semua pembayaran masuk <b>Antrean Posting Iuran</b> untuk diverifikasi & diposting ke BKU.</li>
-          <li>Bendahara menerima notifikasi (ikon lonceng) setiap ada pembayaran baru.</li>
-        </ol>
-      </div>
-    </div>
+    const content = `
     ${editable ? `<div class="card">
       <div class="card-head"><div><h3>Pengaturan Gateway &amp; QRIS Manual</h3>
         <div class="sub">Kredensial hanya disimpan di server — tidak pernah dikirim kembali ke halaman ini</div></div></div>
@@ -134,7 +104,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Pengaturan</button></div>
       </form>
     </div>` : '<div class="alert info">Anda hanya dapat melihat pengaturan ini.</div>'}
-    <div class="card mt-3">
+    <div class="card mt-2">
       <div class="card-head"><div><h3>Pembayaran Portal Terbaru</h3><div class="sub">20 keranjang terakhir</div></div></div>
       ${pending.length ? `<div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Siswa</th><th>Item</th><th class="num">Total</th><th>Metode</th><th>Status</th></tr></thead><tbody>
         ${pending.map(x => {
