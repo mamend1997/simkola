@@ -303,9 +303,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <div class="card-head siswa-card-head">
         <div class="toolbar siswa-toolbar">
           <form method="get" action="${c.base}/siswa" class="siswa-filter">
-            <select name="ta" data-autosubmit title="Tahun Pelajaran" aria-label="Tahun Pelajaran">${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select>
-            <select name="kelas" data-autosubmit title="Kelas" aria-label="Kelas"><option value="">Semua Kelas</option>${kelasAll.map(k => `<option value="${k.id}" ${String(kelasId) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
             <input name="q" value="${esc(q)}" placeholder="Cari nama atau NISN" title="Nama atau NISN" aria-label="Cari nama atau NISN">
+            <select name="kelas" data-autosubmit title="Kelas" aria-label="Kelas"><option value="">Semua Kelas</option>${kelasAll.map(k => `<option value="${k.id}" ${String(kelasId) === String(k.id) ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
+            <select name="ta" data-autosubmit title="Tahun Pelajaran" aria-label="Tahun Pelajaran">${taList.map(t => `<option value="${t.id}" ${String(taSel) === String(t.id) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select>
             <button class="btn btn-sm" type="submit">${ui.icon('search')}Cari</button>
           </form>
           <div class="siswa-actions">
@@ -905,13 +905,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const editable = c.can('siswa', 'edit');
     const late = modalCollector();
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Siswa Non-Aktif</h3><div class="sub">${rows.length} siswa — lulus, pindah/mutasi keluar, atau drop out</div></div>
-        <div class="toolbar">
+      <div class="toolbar mb-2">
           <form method="get" action="${c.base}/siswa-nonaktif"><select name="status" data-autosubmit>
             <option value="">Semua Status</option>
             ${['nonaktif', 'lulus', 'pindah', 'do'].map(s => `<option value="${s}" ${st === s ? 'selected' : ''}>${esc((dbm.SISWA_STATUS[s] || [s])[0])}</option>`).join('')}
           </select></form>
-        </div></div>
+        </div>
       ${rows.length ? `<form method="post" action="${c.base}/siswa/aktifkan-bulk" id="fAktifBulk"></form>
         <div class="between mb-1">
           <div class="small muted">Centang siswa lalu klik <b>Aktifkan Kembali Siswa Terpilih</b> untuk mengaktifkan banyak siswa sekaligus.</div>
