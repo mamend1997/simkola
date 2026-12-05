@@ -309,7 +309,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <button class="btn btn-sm" type="submit">${ui.icon('search')}Cari</button>
           </form>
           <div class="siswa-actions">
-            ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal Siswa</button>` : ''}
+            ${editable && rows.length ? `<button type="button" class="btn btn-sm bulk-toggle" data-bulk-siswa-toggle aria-controls="fBulkSiswa" aria-expanded="false">${ui.icon('settings')}Perubahan Massal</button>` : ''}
             <a class="btn btn-sm" href="${c.base}/siswa/export?ta=${taSel}&kelas=${esc(kelasId)}&q=${encodeURIComponent(q)}">${ui.icon('download')}Export Excel</a>
             ${editable ? `<button class="btn btn-sm" data-open="mImportSiswa">${ui.icon('upload')}Import Excel</button>` : ''}
             ${c.can('siswa', 'create') ? ui.openModalBtn('mAddSiswa', 'Tambah Siswa') : ''}
