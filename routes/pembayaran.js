@@ -83,9 +83,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
               <div class="hint">Daftarkan URL ini pada dashboard Kasera Pay. Sekolah dikenali otomatis dari nomor pesanan
                 (<span class="mono">IU&lt;id sekolah&gt;-…</span>), sehingga satu URL dipakai semua sekolah.</div></div>
           </div>
-          <div class="alert info">${ui.icon('info')}<div>Bila kredensial sekolah kosong, sistem memakai <b>gateway pusat</b> (Super Admin).
-            Webhook Secret pusat diatur di <span class="mono">Super Admin → QRIS &amp; Harga</span>, atau lewat variabel lingkungan
-            <span class="mono">KASERA_WEBHOOK_SECRET</span>.</div></div>
         </div>
         <div class="field"><label>URL Callback untuk gateway</label>
           <input value="${esc(c.publicAbsUrl('/portal/pay/callback'))}" readonly>
