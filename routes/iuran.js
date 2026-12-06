@@ -2128,7 +2128,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <button type="button" class="btn btn-sm" data-iuran-filter-toggle aria-controls="iuranAdvancedFilter" aria-expanded="${f.tingkat || f.kelas || f.grup || f.metode || f.dari || f.sampai ? 'true' : 'false'}">${ui.icon('filter')}Filter</button>
           ${canExport ? `<a class="btn btn-sm" href="${c.base}/iuran/transaksi/export?format=xlsx&${qs}">${ui.icon('download')}Export Excel</a>
           <a class="btn btn-sm" target="_blank" href="${c.base}/iuran/transaksi/export?format=pdf&${qs}">${ui.icon('printer')}Export PDF</a>` : ''}
-          <a class="btn btn-sm" href="${c.base}/iuran/kertas">${ui.icon('settings')}Ukuran Kertas</a>
+          ${rows.length ? `<button class="btn btn-sm btn-primary" form="fKwit" type="submit">${ui.icon('printer')}Print Kwitansi Terpilih</button>
+            ${c.can('iuran', 'delete') ? `<button class="btn btn-sm btn-danger" form="fKwit" type="submit"
+              formaction="${c.base}/iuran/bayar/hapus-masal" formmethod="post" formtarget="_self"
+              data-confirm-click="Hapus semua transaksi iuran yang dicentang? Riwayat pembayaran siswa dihapus, tagihan kembali terutang, dan transaksi BKU terkait ikut dihapus.">
+              ${ui.icon('trash')}Hapus Terpilih</button>` : ''}` : ''}
         </div></div>
       <form method="get" action="${c.base}/iuran/transaksi" class="riwayat-iuran-advanced" id="iuranAdvancedFilter" ${f.tingkat || f.kelas || f.grup || f.metode || f.dari || f.sampai ? '' : 'hidden'}>
         <input type="hidden" name="q" value="${esc(f.q)}">
@@ -2145,16 +2149,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <form id="fKwit" method="get" action="${c.base}/iuran/kwitansi" target="_blank">
         <input type="hidden" name="back" value="/iuran/transaksi?${qs}">
       </form>
-      ${rows.length ? `<div class="between mb-1">
-        <div class="small muted">Terpilih: <b data-check-count="ids" data-check-scope="#tblTrxIuran">0</b> transaksi.</div>
-        <div class="toolbar">
-          <button class="btn btn-sm btn-primary" form="fKwit" type="submit">${ui.icon('printer')}Print Kwitansi Terpilih</button>
-          ${c.can('iuran', 'delete') ? `<button class="btn btn-sm btn-danger" form="fKwit" type="submit"
-            formaction="${c.base}/iuran/bayar/hapus-masal" formmethod="post" formtarget="_self"
-            data-confirm-click="Hapus semua transaksi iuran yang dicentang? Riwayat pembayaran siswa dihapus, tagihan kembali terutang, dan transaksi BKU terkait ikut dihapus.">
-            ${ui.icon('trash')}Hapus Terpilih (<b data-check-count="ids">0</b>)</button>` : ''}
-        </div></div>
-      <div class="table-scroll tall" id="tblTrxIuran"><table><thead><tr>
+      ${rows.length ? `<div class="table-scroll tall" id="tblTrxIuran"><table><thead><tr>
         <th style="width:34px"><input type="checkbox" data-check-all-box="ids"></th>
         <th>Tanggal</th><th>No. Kwitansi</th><th>Nama Siswa</th><th>Kelas</th><th>Grup Iuran</th><th>Metode</th>
         <th class="num">Jumlah</th><th class="num">Potongan</th><th class="num">Dibayar</th><th>Status BKU</th><th class="right">Aksi</th>
@@ -2480,18 +2475,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     if (riwayatQ) historyBase.set('riwayat_q', riwayatQ);
     if (riwayatDari) historyBase.set('riwayat_dari', riwayatDari);
     if (riwayatSampai) historyBase.set('riwayat_sampai', riwayatSampai);
-    const historyPager = (total, current, key, anchor) => {
-      const pages = pageCount(total);
-      if (pages <= 1) return '';
-      const href = p => {
-        const qs = new URLSearchParams(historyBase);
-        qs.set(key, String(p));
-        return `${c.base}/iuran/antrean?${qs.toString()}#${anchor}`;
-      };
-      return `<div class="pager"><span class="small muted">${(current - 1) * historyPerPage + 1}–${Math.min(current * historyPerPage, total)} dari ${total} penerimaan · halaman ${current}/${pages}</span>
-        ${current > 1 ? `<a class="btn btn-sm" href="${href(current - 1)}">‹ Sebelumnya</a>` : ''}
-        ${current < pages ? `<a class="btn btn-sm" href="${href(current + 1)}">Berikutnya ›</a>` : ''}</div>`;
-    };
+    const historyPager = (total, current, key, anchor) => ui.pagination({
+      action: `${c.base}/iuran/antrean`, params: Object.fromEntries(historyBase.entries()), pageKey: key,
+      current, pages: pageCount(total), total, pageSize: historyPerPage, itemLabel: 'penerimaan', anchor
+    });
 
     const content = `<div class="between mb-2">
       <div class="toolbar">
@@ -2651,7 +2638,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         ? 'Tidak ada pembayaran yang menunggu posting BKU; antrean proses Non-BKU ditampilkan terpisah di atas.'
         : (filterAktif
         ? `Tidak ada penerimaan belum terposting pada ${periodeInfo}. Ubah filter periode untuk melihat periode lain.`
-        : 'Semua penerimaan iuran sudah diposting ke BKU atau disimpan sebagai data non-BKU.'))}
+        : ''))}
     </div>
 
     <form id="fHapusAntrean" method="post" action="${c.base}/iuran/bayar/hapus-masal">

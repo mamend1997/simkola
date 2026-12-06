@@ -203,7 +203,6 @@ ${ui.logoPreconnect ? ui.logoPreconnect([st.sekolah_logo]) : ''}
     const hal = Math.min(totalHal, Math.max(1, Number(qp('hal') || 1) || 1));
     const rows = hasil.slice((hal - 1) * PER_HAL, hal * PER_HAL);
     const showLedger = hasil.length > 0 || saldoAwalPeriode !== 0;
-    const linkKe = (row, n) => bkuHref(row, { bulan, from, to, hal: n > 1 ? n : '' });
 
     /* pilihan bulan = bulan yang benar-benar punya transaksi (terbaru di atas) */
     const bulanOpsi = [...new Set(visible.map(t => String(t.tanggal || '').slice(0, 7)).filter(isYm))].sort().reverse();
@@ -278,7 +277,7 @@ ${ui.logoPreconnect ? ui.logoPreconnect([st.sekolah_logo]) : ''}
       </table></div>
     </div>` : ''}
 
-    <div class="portal-card">
+    <div class="portal-card" id="rincianTransaksi">
       ${filterBar}
       <h3 style="margin-top:16px">Rincian Transaksi
         <span class="t-sub" style="font-weight:600;font-size:12px">(${hasil.length}${filterAktif ? ` dari ${visible.length}` : ''} transaksi)</span></h3>
@@ -311,11 +310,11 @@ ${ui.logoPreconnect ? ui.logoPreconnect([st.sekolah_logo]) : ''}
             : masukPeriode))}</td><td class="num">${rupiah(keluarPeriode)}</td>
           <td class="num">${rupiah(saldoAkhirPeriode)}</td>
         </tr></tfoot></table></div>
-        ${totalHal > 1 ? `<div class="toolbar mt-2" style="justify-content:center;flex-wrap:wrap">
-          ${hal > 1 ? `<a class="btn btn-sm" href="${linkKe(b, hal - 1)}">‹ Sebelumnya</a>` : ''}
-          <span class="badge gray plain">Halaman ${hal} dari ${totalHal}</span>
-          ${hal < totalHal ? `<a class="btn btn-sm" href="${linkKe(b, hal + 1)}">Berikutnya ›</a>` : ''}
-        </div>` : ''}`
+        ${totalHal > 1 ? ui.pagination({
+          action: `${base}/${slugBase}/publik/bku/${encodeURIComponent(b.public_token)}`,
+          params: { bulan, from, to }, current: hal, pages: totalHal, total: hasil.length,
+          pageSize: PER_HAL, itemLabel: 'transaksi', anchor: 'rincianTransaksi'
+        }) : ''}`
         : ui.emptyState(filterAktif ? 'Tidak ada transaksi pada periode ini' : 'Belum ada transaksi',
           filterAktif ? 'Coba ubah bulan atau rentang tanggal filter.' : 'BKU ini belum memiliki transaksi yang dibukukan.')}
       <p class="help mt-2">Transaksi yang masih menunggu persetujuan, void, atau penyesuaian internal tidak ditampilkan pada halaman publik ini.</p>

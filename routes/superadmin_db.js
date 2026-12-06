@@ -243,13 +243,10 @@ document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener
             <div class="table-wrap"><table><thead><tr>${head.join('')}</tr></thead><tbody>
               ${body || `<tr><td colspan="${head.length + 1}" class="muted" style="text-align:center;padding:18px">Tabel kosong.</td></tr>`}
             </tbody></table></div>
-            <div class="between mt-2">
-              <div class="small muted">${total} baris · halaman ${page}/${pages}${rowid ? '' : ' · tabel tanpa rowid (hanya lihat)'}</div>
-              <div class="pager">
-                ${page > 1 ? `<a class="btn btn-sm" href="${qs('&hal=' + (page - 1))}">‹ Sebelumnya</a>` : ''}
-                ${page < pages ? `<a class="btn btn-sm" href="${qs('&hal=' + (page + 1))}">Berikutnya ›</a>` : ''}
-              </div>
-            </div>
+            ${ui.pagination({
+              action: `${req.BASE}/super-admin/database/tabel`, params: { scope: sc.key, tabel: table },
+              current: page, pages, total, pageSize: per, itemLabel: `baris${rowid ? '' : ' (tabel tanpa rowid)'}`
+            })}
             <div class="alert info mt-2">${ui.icon('info')}<div><b>Edit baris:</b> ubah nilai pada kolom yang diinginkan lalu klik ikon simpan di ujung baris.
               Perubahan langsung tersimpan ke database dan dicatat pada Audit Logs. Untuk mengubah <b>struktur</b> tabel
               (tambah/ubah kolom, indeks), gunakan <b>Konsol SQL</b> di halaman Database Manager.</div></div>

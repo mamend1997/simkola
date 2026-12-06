@@ -182,28 +182,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const keepStr = keepQs.toString();
     const backPath = '/transaksi' + (keepStr ? '?' + keepStr : '');
     const withBack = (extra) => backPath + (keepStr ? '&' : '?') + extra;
-    const pagerQs = new URLSearchParams(keepQs);
-    pagerQs.delete('hal');
-    const transaksiPageHref = p => {
-      const qs = new URLSearchParams(pagerQs);
-      qs.set('hal', String(p));
-      return `${c.base}/transaksi?${qs.toString()}`;
-    };
-    const transaksiPager = `<div class="pager" aria-label="Navigasi halaman transaksi">
-      <div class="pager-summary small muted">${totalRows ? `${offset + 1}–${Math.min(offset + rows.length, totalRows)}` : '0'} dari ${totalRows} transaksi · 100 per halaman</div>
-      <div class="pager-controls">
-        ${hal > 1 ? `<a class="btn btn-sm" href="${transaksiPageHref(hal - 1)}" aria-label="Halaman sebelumnya">←</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">←</span>'}
-        <span class="btn btn-sm btn-primary pager-current" aria-current="page">${hal}</span>
-        ${hal < totalPages ? `<a class="btn btn-sm" href="${transaksiPageHref(hal + 1)}" aria-label="Halaman berikutnya">→</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">→</span>'}
-      </div>
-      <form method="get" action="${c.base}/transaksi" class="pager-jump" data-trx-jump-form>
-        <input type="hidden" name="q" value="${esc(kw)}"><input type="hidden" name="bku" value="${esc(fBku)}">
-        <input type="hidden" name="status" value="${esc(fStatus)}"><input type="hidden" name="sort" value="${esc(sort)}">
-        <input type="hidden" name="from" value="${esc(from)}"><input type="hidden" name="to" value="${esc(to)}">
-        <label>Page</label><input type="number" name="hal" value="${hal}" min="1" max="${totalPages}" step="1" inputmode="numeric" aria-label="Nomor halaman" data-trx-jump>
-        <span>of ${totalPages}</span>
-      </form>
-    </div>`;
+    const transaksiPager = ui.pagination({
+      action: `${c.base}/transaksi`, params: { q: kw, bku: fBku, status: fStatus, from, to, sort: sort === 'asc' ? 'asc' : '' },
+      current: hal, pages: totalPages, total: totalRows, pageSize: perPage, itemLabel: 'transaksi'
+    });
     const coaInline = db.prepare('SELECT * FROM coa ORDER BY kategori, kode').all();
     // cache kunci periode per (BKU, bulan) — hindari query berulang saat tabel panjang
     const lockCache = new Map();
@@ -213,24 +195,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       if (!lockCache.has(key)) lockCache.set(key, dbm.periodeLockError(bkuId, tanggal, mode));
       return lockCache.get(key);
     };
-    // total dihitung dari seluruh data sesuai filter (bukan hanya baris halaman aktif)
-    const sumSql = `SELECT
-        COALESCE(SUM(CASE WHEN t.status='posted' AND t.jenis='pemasukan' THEN t.nominal ELSE 0 END),0) masuk,
-        COALESCE(SUM(CASE WHEN t.status='posted' AND t.jenis='pengeluaran' THEN t.nominal ELSE 0 END),0) keluar
-      FROM transaksi t JOIN bku b ON b.id=t.bku_id
-      WHERE b.tahun_ajaran_id=? AND ${dbm.bkuTransactionVisibleSql('t', 'b')}`;
-    const sumArgs = [taId || 0];
-    let sumWhere = '';
-    if (fBku) { sumWhere += ' AND t.bku_id=?'; sumArgs.push(fBku); }
-    if (fStatus) { sumWhere += ' AND t.status=?'; sumArgs.push(fStatus); }
-    if (from) { sumWhere += ' AND t.tanggal>=?'; sumArgs.push(from); }
-    if (to) { sumWhere += ' AND t.tanggal<=?'; sumArgs.push(to); }
-    if (kw) { sumWhere += ' AND (t.uraian LIKE ? OR t.no_bukti LIKE ? OR t.nama_pihak LIKE ?)'; sumArgs.push('%' + kw + '%', '%' + kw + '%', '%' + kw + '%'); }
-    const sums = db.prepare(sumSql + sumWhere).get(...sumArgs);
-    const totalIn = Number(sums.masuk || 0);
-    const totalOut = Number(sums.keluar || 0);
-    const pendingCnt = db.prepare(`SELECT COUNT(*) c FROM transaksi t JOIN bku b ON b.id=t.bku_id
-      WHERE t.status='pending' AND b.tahun_ajaran_id=? AND ${dbm.bkuTransactionVisibleSql('t', 'b')}`).get(taId || 0).c;
     const threshold = Number(dbm.getSetting('approval_threshold', '5000000'));
     const simpan = req.query.get('simpan');
     const saved = simpan ? db.prepare(`SELECT t.* FROM transaksi t JOIN bku b ON b.id=t.bku_id
@@ -344,16 +308,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       </div>
     </div>
 
-    <div class="kpi-grid mb-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-      <div class="kpi ic-green"><div class="ico">${ui.icon('up')}</div><div class="lbl">Pemasukan (filter)</div><div class="val" style="font-size:19px">${rupiah(totalIn)}</div></div>
-      <div class="kpi ic-red"><div class="ico">${ui.icon('down')}</div><div class="lbl">Pengeluaran (filter)</div><div class="val" style="font-size:19px">${rupiah(totalOut)}</div></div>
-      <div class="kpi ic-orange"><div class="ico">${ui.icon('receipt')}</div><div class="lbl">Jumlah Transaksi</div><div class="val" style="font-size:19px">${totalRows}</div>
-        <div class="meta">${totalRows > perPage ? `halaman ${hal}/${totalPages}` : 'seluruh periode'}</div></div>
-      <div class="kpi ic-amber"><div class="ico">${ui.icon('clock')}</div><div class="lbl">Menunggu Approval</div><div class="val" style="font-size:19px">${pendingCnt}</div></div>
-    </div>
-
     <div class="card">
-      <div class="card-head"><div><h3>Rekap Transaksi Real-time</h3></div></div>
       <form method="get" action="${c.base}/transaksi" class="trx-filter mb-2" id="fTrxFilter">
         <div class="trx-filter-main">
           <input name="q" value="${esc(kw)}" placeholder="Cari uraian / no. bukti / nama" aria-label="Cari transaksi">
@@ -378,11 +333,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       ${rows.length ? `<form id="fTrxMass" method="post" action="${c.base}/transaksi/hapus-masal">
         <input type="hidden" name="back" value="${esc(backPath)}">
         <div class="between mb-1">
-          <div class="small muted">Terpilih: <b data-check-count="trxIds">0</b> transaksi.</div>
           <div class="toolbar">
             ${c.can('transaksi', 'delete') ? `<button class="btn btn-sm btn-danger" type="submit"
               data-confirm-click="Hapus semua transaksi yang dicentang? Data dipindahkan ke Kotak Sampah dan dapat dipulihkan 30 hari.">
-              ${ui.icon('trash')}Hapus Terpilih (<b data-check-count="trxIds">0</b>)</button>` : ''}
+              ${ui.icon('trash')}Hapus Terpilih</button>` : ''}
           </div></div>
       </form>
       <div class="table-scroll tall" id="rekapTrx"><table><thead><tr>

@@ -196,7 +196,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <button class="btn btn-sm" type="submit">${ui.icon('search')}Filter</button>
           </form>
           <div class="kelas-actions">
-            <a class="btn btn-sm" href="${c.base}/kelas/export?ta=${taSel}&program=${esc(progId)}">${ui.icon('download')}Export Excel</a>
+            <a class="btn btn-sm" href="${c.base}/kelas/tingkat">${ui.icon('settings')}Atur Kelas</a>
             ${editable ? ui.openModalBtn('mAddKelas', 'Tambah Kelas') : ''}
           </div>
         </div></div>

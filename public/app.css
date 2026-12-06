@@ -369,6 +369,7 @@ td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:n
 .app-confirm.is-danger .app-confirm-icon{color:#B42318;background:#FEF3F2;box-shadow:inset 0 0 0 1px #FEE4E2}
 .app-confirm.is-danger [data-confirm-ok]{background:#D92D20;border-color:#D92D20;color:#fff}
 .app-confirm.is-danger [data-confirm-ok]:hover{background:#B42318;border-color:#B42318}
+.app-notice .app-confirm-actions{justify-content:center}
 body.confirm-open{overflow:hidden}
 html[data-mode="dark"] .app-confirm .app-confirm-box{border-color:var(--line)}
 html[data-mode="dark"] .app-confirm.is-danger .app-confirm-icon{color:#FDA29B;background:#3A1B1B;box-shadow:inset 0 0 0 1px #5C2626}
@@ -841,15 +842,16 @@ tr.month-row:hover > td{background:#FFF4E9}
 .grid-tbl .hint{font-size:11px;margin-top:3px;color:var(--muted)}
 
 /* ===== ronde 9: pager tabel & portal publik ===== */
-.pager{display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:10px;padding:14px 6px 4px;border-top:1px solid var(--line);margin-top:10px}
+.pager{display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(220px,1fr);align-items:center;gap:10px;padding:14px 6px 4px;border-top:1px solid var(--line);margin-top:10px}
 .pager-summary{justify-self:start}
 .pager-controls{display:flex;align-items:center;justify-content:center;gap:6px}
-.pager-controls .btn{min-width:38px;justify-content:center;padding:6px 10px}
+.pager-controls .btn{min-width:38px;justify-content:center;padding:6px 10px;white-space:nowrap}
 .pager-current{pointer-events:none}
 .pager-disabled{opacity:.45;cursor:not-allowed!important}
-.pager-jump{display:flex;align-items:center;justify-self:end;gap:6px;font-size:12px;color:var(--muted)}
+.pager-jump{display:flex;align-items:center;justify-self:end;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
 .pager-jump label{font-weight:700;color:var(--ink-2)}
 .pager-jump input{width:58px;height:34px;margin:0;padding:5px 7px;text-align:center;border-radius:8px}
+.pager-jump .btn{height:34px}
 @media(max-width:760px){
   .pager{grid-template-columns:1fr;justify-items:center}
   .pager-summary,.pager-jump{justify-self:center}
@@ -1175,16 +1177,16 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 
 /* ===== Riwayat Transaksi Iuran: pencarian & filter expandable ===== */
 .riwayat-iuran-head{width:100%;margin-bottom:14px}
-.riwayat-iuran-toolbar{width:100%;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px}
-.riwayat-iuran-search{flex:1 1 260px;max-width:360px;min-width:220px}
+.riwayat-iuran-toolbar{width:100%;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:8px}
+.riwayat-iuran-search{flex:1 1 190px;max-width:270px;min-width:170px}
 .riwayat-iuran-search input{width:100%;height:38px;margin:0}
-.riwayat-iuran-toolbar>.btn,.riwayat-iuran-toolbar>a.btn{height:38px;flex:0 0 auto;white-space:nowrap}
+.riwayat-iuran-toolbar>.btn,.riwayat-iuran-toolbar>a.btn{height:38px;flex:0 0 auto;white-space:nowrap;padding-inline:9px;font-size:12px}
 .riwayat-iuran-advanced{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr)) auto;gap:10px;align-items:flex-end;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--o-50);transform-origin:top center}
 .riwayat-iuran-advanced[hidden]{display:none}
 .riwayat-iuran-advanced:not([hidden]){animation:bulkPanelIn 220ms cubic-bezier(.22,.98,.36,1) both}
 .riwayat-iuran-advanced .field{margin:0}
 .riwayat-iuran-advanced input,.riwayat-iuran-advanced select,.riwayat-iuran-advanced .btn{height:38px;margin:0}
-@media(max-width:1180px){.riwayat-iuran-advanced{grid-template-columns:repeat(3,minmax(150px,1fr));}.riwayat-iuran-toolbar{flex-wrap:wrap}}
+@media(max-width:1100px){.riwayat-iuran-advanced{grid-template-columns:repeat(3,minmax(150px,1fr));}.riwayat-iuran-toolbar{flex-wrap:wrap}.riwayat-iuran-search{max-width:none}}
 @media(max-width:620px){.riwayat-iuran-search{flex:1 1 100%;max-width:none}.riwayat-iuran-advanced{grid-template-columns:1fr}.riwayat-iuran-toolbar>.btn,.riwayat-iuran-toolbar>a.btn{flex:1 1 auto}}
 
 /* ===== Data Iuran: toolbar aksi sejajar ===== */
