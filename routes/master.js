@@ -903,11 +903,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const editId = req.query.get('edit');
     const ed = editId ? db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(editId) : null;
     const late = modalCollector();
-    const content = `<div class="alert info mb-3">${ui.icon('info')}<div>
-        Tahun Pelajaran yang sedang dipakai: <b>${esc(c.ta ? c.ta.nama : '-')}</b> — pilih pada dropdown di header atau tombol <b>Gunakan</b> di tabel.
-        Seluruh tampilan (Dashboard, BKU, Transaksi, Aset, Piutang, Payroll, Laporan) otomatis hanya menampilkan data tahun pelajaran tersebut.</div></div>
-      <div class="card">
-      <div class="card-head"><div><h3>Master Tahun Ajaran</h3><div class="sub">Setiap BKU, anggaran, dan SPP terikat pada tahun ajaran</div></div>
+    const content = `<div class="card">
+      <div class="card-head"><div><h3>Master Tahun Ajaran</h3></div>
         ${c.can('tahun_ajaran', 'create') ? ui.openModalBtn('mAdd', 'Tambah Tahun Ajaran') : ''}</div>
       ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Tahun Ajaran</th><th>Periode</th><th>Jumlah BKU</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(r => {
@@ -954,10 +951,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
             <span><b>Bawa saldo akhir ke tahun baru (disarankan)</b><br><span class="t-sub">Menyiapkan daftar BKU dan menjadikan saldo akhir sebagai saldo awal, termasuk saldo lain yang didukung seperti aset dan piutang. Transaksi lama tetap di tahun asal, tidak disalin.</span></span></label>
           <label class="check" data-ta-copy-bku-wrap><input type="checkbox" name="salin_bku" value="1" data-ta-copy-bku>
             <span><b>Jika tidak membawa saldo, salin daftar BKU saja</b><br><span class="t-sub">Nama, jenis, dan kode disalin; saldo awal menjadi Rp0. Tidak menyalin transaksi.</span></span></label>
-          <div class="hint" data-ta-bku-copy-state>Daftar BKU otomatis dibuat oleh rollover; opsi salin daftar saja tidak diperlukan.</div>
         </div>
-        <div class="alert info" style="margin-top:10px">${ui.icon('info')}<div>Status kelulusan siswa kelas XII diatur manual di menu <a href="${c.base}/siswa"><b>Data Siswa</b></a> (ceklis siswa → Perubahan Massal → Lulus). Master pegawai dan kode rekening tetap dipakai bersama di seluruh tahun ajaran.</div></div>
-        <div class="help">Alur yang disarankan: buat tahun ajaran → salin kelas/penempatan → periksa BKU dan saldo awal → tinjau grup iuran dan BKU sasarannya. Tidak ada transaksi yang dipindahkan otomatis.</div>
       </form>`,
       footer: `<button class="btn" data-close="mAdd">Batal</button><button class="btn btn-primary" form="fAdd">Simpan</button>`
     })}`;
@@ -1025,8 +1019,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         : '') + (kelasInfo
         ? ` Salin kelas: ${kelasInfo.kelas} kelas baru, ${kelasInfo.siswa} siswa ditempatkan (naik kelas).`
         : '');
-    res.redirect(req.BASE + '/tahun-ajaran?ok=' + encodeURIComponent('Tahun ajaran disimpan.' + extra
-      + ' Status kelulusan siswa diatur manual di menu Data Siswa.'));
+    res.redirect(req.BASE + '/tahun-ajaran?ok=' + encodeURIComponent('Tahun ajaran disimpan.' + extra));
   });
 
   post('/tahun-ajaran/aktifkan', (req, res) => {
@@ -1038,7 +1031,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       db.prepare('UPDATE tahun_ajaran SET aktif=1 WHERE id=?').run(req.body.id);
     })();
     dbm.logAudit(req.user, 'EDIT', 'tahun_ajaran', `Mengaktifkan tahun ajaran id ${req.body.id}`);
-    res.redirect(req.BASE + '/tahun-ajaran?ok=' + encodeURIComponent('Tahun ajaran aktif diperbarui. Status kelulusan siswa diatur manual pada menu Data Siswa.'));
+    res.redirect(req.BASE + '/tahun-ajaran?ok=' + encodeURIComponent('Tahun ajaran aktif diperbarui.'));
   });
 
   /* rollover saldo awal dari tahun ajaran sebelumnya */
