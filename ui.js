@@ -236,7 +236,16 @@ const NAV = [
   },
   {
     id: 'laporan', group: 'Laporan Keuangan', icon: 'file', items: [
-      { href: '/laporan', key: 'laporan', label: 'Laporan Keuangan', icon: 'file' }
+      { href: '/laporan?r=bku', key: 'laporan', activeKey: 'laporan_bku', label: 'Buku Kas Umum', icon: 'book' },
+      { href: '/laporan?r=neraca', key: 'laporan', activeKey: 'laporan_neraca', label: 'Rekonsiliasi Kas', icon: 'refresh' },
+      { href: '/laporan?r=lra', key: 'laporan', activeKey: 'laporan_lra', label: 'Realisasi Anggaran', icon: 'target' },
+      { href: '/laporan?r=pembantu', key: 'laporan', activeKey: 'laporan_pembantu', label: 'Buku Pembantu', icon: 'wallet' },
+      { href: '/laporan?r=aruskas', key: 'laporan', activeKey: 'laporan_aruskas', label: 'Laporan Arus Kas', icon: 'swap' },
+      { href: '/laporan?r=spp', key: 'laporan', activeKey: 'laporan_spp', label: 'Laporan SPP', icon: 'coins' },
+      { href: '/laporan?r=tunggakan', key: 'laporan', activeKey: 'laporan_tunggakan', label: 'Laporan Tunggakan Siswa', icon: 'users' },
+      { href: '/laporan?r=piutang', key: 'laporan', activeKey: 'laporan_piutang', label: 'Laporan Piutang', icon: 'card' },
+      { href: '/laporan?r=sertifikasi', key: 'laporan', activeKey: 'laporan_sertifikasi', label: 'Laporan Piutang Sertifikasi', icon: 'shield' },
+      { href: '/laporan?r=lainnya', key: 'laporan', activeKey: 'laporan_lainnya', label: 'Laporan Piutang Lainnya', icon: 'layers' }
     ]
   },
   {

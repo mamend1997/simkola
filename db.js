@@ -1230,6 +1230,27 @@ function bootstrap() {
       setSetting('mig_sidebar_pengaturan_v1', '1');
     }
 
+    // Migrasi submenu Laporan Keuangan berbasis query ?r=. 
+    if (getSetting('mig_sidebar_laporan_sub_v1', '') !== '1') {
+      let oldNav = {};
+      try { oldNav = JSON.parse(getSetting('nav_ui', '{}') || '{}') || {}; } catch (e) { oldNav = {}; }
+      const labels = (oldNav.labels && typeof oldNav.labels === 'object') ? { ...oldNav.labels } : {};
+      const icons = (oldNav.icons && typeof oldNav.icons === 'object') ? { ...oldNav.icons } : {};
+      const order = (oldNav.order && typeof oldNav.order === 'object') ? { ...oldNav.order } : {};
+      delete order['/laporan'];
+      delete labels['/laporan'];
+      delete icons['/laporan'];
+      const reportLinks = [
+        '/laporan?r=bku', '/laporan?r=neraca', '/laporan?r=lra', '/laporan?r=pembantu',
+        '/laporan?r=aruskas', '/laporan?r=spp', '/laporan?r=tunggakan', '/laporan?r=piutang',
+        '/laporan?r=sertifikasi', '/laporan?r=lainnya'
+      ];
+      reportLinks.forEach((href, i) => { order[href] = i + 1; });
+      const groups = (oldNav.groups && typeof oldNav.groups === 'object') ? { ...oldNav.groups } : {};
+      setNavUi({ groups, order, labels, icons });
+      setSetting('mig_sidebar_laporan_sub_v1', '1');
+    }
+
     // secret tautan portal per siswa (dipakai {link_portal} pada pengingat WhatsApp)
     if (!String(getSetting('portal_token_secret', '') || '').trim()) {
       setSetting('portal_token_secret', require('crypto').randomBytes(24).toString('hex'));
