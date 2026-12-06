@@ -248,17 +248,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl, up
       <div class="form-actions">${ro ? '' : `<button class="btn btn-primary">${ui.icon('save')}Simpan Kertas &amp; Tempat</button>`}</div>
     </form>`;
 
-    const content = `<div class="card mb-3">
-        <div class="card-head"><div><h3>Desain Templat Cetak</h3>
-          <div class="sub">Dua template kop terpisah (kwitansi &amp; laporan), redaksional dokumen, orientasi, dan ukuran kertas</div></div>
-          <div class="toolbar">${ro ? ui.badge('Hanya Lihat', 'gray') : ''}
-            <a class="btn btn-sm" href="${c.base}/sekolah">${ui.icon('settings')}Identitas Sekolah</a></div></div>
-        <div class="alert info">${ui.icon('info')}<div><b>Kop terpisah per jenis dokumen.</b>
-          Saat mencetak <b>kwitansi</b> (BKU, iuran, pinjaman kegiatan) sistem otomatis memakai template
-          <b>Kop Kwitansi Transaksi</b>; saat mencetak <b>laporan/BKU/ledger/leger</b> sistem memakai template
-          <b>Kop Laporan Keuangan</b>.</div></div>
-      </div>
-      <div class="tabbar" data-tabgroup="desain">
+    const content = `<div class="tabbar" data-tabgroup="desain">
         <button type="button" data-tab-btn="kwitansi">${ui.icon('printer')}Kop Kwitansi Transaksi</button>
         <button type="button" data-tab-btn="laporan">${ui.icon('file')}Kop Laporan Keuangan</button>
         <button type="button" data-tab-btn="redaksi">${ui.icon('edit')}Redaksional &amp; Orientasi</button>

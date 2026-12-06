@@ -277,13 +277,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           });
         })()}`).join('')}
       </tbody></table></div>
-      ${piutangFilter.length > perPage ? `<div class="bulk-bar">
-        <div class="small muted">Menampilkan <b>${(hal - 1) * perPage + 1}–${Math.min(hal * perPage, piutangFilter.length)}</b> dari <b>${piutangFilter.length}</b> piutang (${perPage}/halaman).</div>
-        <div class="toolbar">
-          ${hal > 1 ? `<a class="btn btn-sm" href="${c.base}/piutang?${keepStr ? keepStr + '&' : ''}hal=${hal - 1}#tblPiutangPegawai">Sebelumnya</a>` : ''}
-          <span class="small muted">Halaman ${hal} / ${totalHal}</span>
-          ${hal < totalHal ? `<a class="btn btn-sm" href="${c.base}/piutang?${keepStr ? keepStr + '&' : ''}hal=${hal + 1}#tblPiutangPegawai">Berikutnya</a>` : ''}
-        </div></div>` : ''}` : ui.emptyState(fq || fStatus ? 'Tidak ada piutang pada filter ini' : 'Belum ada piutang pegawai', fq || fStatus ? 'Ubah kata kunci pencarian atau filter status.' : 'Catat pinjaman pegawai agar tercatat sebagai aset piutang sekolah, atau import dari Excel/CSV.')}
+      ${totalHal > 1 ? ui.pagination({
+        action: `${c.base}/piutang`, params: { q: fq, f: fStatus }, current: hal, pages: totalHal,
+        total: piutangFilter.length, pageSize: perPage, itemLabel: 'piutang', anchor: 'tblPiutangPegawai'
+      }) : ''}` : ui.emptyState(fq || fStatus ? 'Tidak ada piutang pada filter ini' : 'Belum ada piutang pegawai', fq || fStatus ? 'Ubah kata kunci pencarian atau filter status.' : 'Catat pinjaman pegawai agar tercatat sebagai aset piutang sekolah, atau import dari Excel/CSV.')}
       ${late.html()}
     </div>
 

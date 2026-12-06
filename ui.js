@@ -172,7 +172,7 @@ function flashBlock(query) {
 const NAV = [
   { id: 'ringkasan', group: 'Dashboard', icon: 'dashboard', items: [{ href: '/', key: 'dashboard', label: 'Dashboard', icon: 'dashboard' }] },
   {
-    id: 'iuran', group: 'Grup Iuran', icon: 'coins', items: [
+    id: 'iuran', group: 'Iuran Siswa', icon: 'coins', items: [
       { href: '/iuran', key: 'iuran', label: 'Grup Iuran', icon: 'coins' },
       { href: '/iuran/data', key: 'iuran', activeKey: 'iuran_data', label: 'Data Iuran', icon: 'card' },
       { href: '/iuran/transaksi', key: 'iuran', activeKey: 'iuran_trx', label: 'Riwayat Transaksi Iuran', icon: 'receipt' },
@@ -203,7 +203,6 @@ const NAV = [
     id: 'akademik', group: 'Akademik & Siswa', icon: 'graduation', items: [
       { href: '/siswa', key: 'siswa', label: 'Data Siswa', icon: 'graduation' },
       { href: '/kelas', key: 'kelas', label: 'Data Kelas', icon: 'book' },
-      { href: '/kelas/tingkat', key: 'kelas', activeKey: 'kelas_tingkat', label: 'Pengaturan Kelas & Tingkat', icon: 'settings' },
       { href: '/program-keahlian', key: 'program', label: 'Program Keahlian', icon: 'layers' },
       { href: '/mutasi-kelas', key: 'mutasi_kelas', label: 'Mutasi Kelas', icon: 'swap' },
       { href: '/siswa-nonaktif', key: 'siswa', activeKey: 'siswa_nonaktif', label: 'Siswa Non-Aktif', icon: 'users' }
@@ -558,7 +557,38 @@ function openModalBtn(id, label, cls = 'btn btn-sm btn-primary', ico = 'plus') {
   return `<button type="button" class="${cls}" data-open="${id}">${ico ? icon(ico) : ''}${esc(label)}</button>`;
 }
 function emptyState(title, desc = '') {
-  return `<div class="empty"><div class="eico">${icon('file')}</div><h4>${esc(title)}</h4><p>${esc(desc)}</p></div>`;
+  return `<div class="empty"><div class="eico">${icon('file')}</div><h4>${esc(title)}</h4>${desc ? `<p>${esc(desc)}</p>` : ''}</div>`;
+}
+function pagination({ action, params = {}, pageKey = 'hal', current = 1, pages = 1, total = 0, pageSize = 0, itemLabel = 'baris', anchor = '' }) {
+  const pageCount = Math.max(1, Number(pages) || 1);
+  const activePage = Math.max(1, Math.min(Number(current) || 1, pageCount));
+  const count = Math.max(0, Number(total) || 0);
+  const size = Math.max(0, Number(pageSize) || 0);
+  const first = count ? (activePage - 1) * size + 1 : 0;
+  const last = count ? Math.min(activePage * size, count) : 0;
+  const query = new URLSearchParams();
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (key !== pageKey && value !== undefined && value !== null && value !== '') query.set(key, String(value));
+  });
+  const suffix = anchor ? `#${encodeURIComponent(anchor)}` : '';
+  const href = page => {
+    const next = new URLSearchParams(query);
+    next.set(pageKey, String(page));
+    return `${action}?${next.toString()}${suffix}`;
+  };
+  const hidden = [...query.entries()].map(([key, value]) => `<input type="hidden" name="${esc(key)}" value="${esc(value)}">`).join('');
+  return `<nav class="pager" aria-label="Navigasi halaman">
+    <div class="pager-summary small muted">${first}–${last} dari ${count} ${esc(itemLabel)}${size ? ` · ${size} per halaman` : ''}</div>
+    <div class="pager-controls">
+      ${activePage > 1 ? `<a class="btn btn-sm" href="${esc(href(activePage - 1))}" aria-label="Halaman sebelumnya">Sebelumnya</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">Sebelumnya</span>'}
+      ${activePage < pageCount ? `<a class="btn btn-sm" href="${esc(href(activePage + 1))}" aria-label="Halaman berikutnya">Berikutnya</a>` : '<span class="btn btn-sm pager-disabled" aria-disabled="true">Berikutnya</span>'}
+    </div>
+    <form method="get" action="${esc(action + suffix)}" class="pager-jump">
+      ${hidden}<label for="pager-${esc(pageKey)}-${activePage}">Halaman</label>
+      <input id="pager-${esc(pageKey)}-${activePage}" type="number" name="${esc(pageKey)}" value="${activePage}" min="1" max="${pageCount}" step="1" inputmode="numeric" aria-label="Nomor halaman">
+      <span>dari ${pageCount}</span><button class="btn btn-sm" type="submit">Ke</button>
+    </form>
+  </nav>`;
 }
 function prog(pct, tone = '') {
   const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
@@ -1099,4 +1129,4 @@ function importErrorModal(errors, opts = {}) {
   }).replace(`class="modal" id="${id}"`, `class="modal show" id="${id}"`);
 }
 
-module.exports = { ASSET_V, icon, layout, avatar, badge, bkuStatusBadge, trxStatusBadge, modal, openModalBtn, emptyState, prog, selectOptions, kop, kwitansiKop, kopLines, kopCfg, kopFormatOf, kopKeyOf, hasKopCfg, KOP_DEFAULT, KOP_GARIS, KOP_GARIS_LABEL, kopBorder, autoKopLines, kopLogo, signBlock, docPage, printPage, orientToggle, moneyInput, pihakInput, pihakData, chartSPP, chartLineSPP, importErrorModal, NAV, navCatalog, navVisibility, navOrdered, themeCss, hexToHsl, flashBlock, kwitansiSize, kwitansiPage, fillIdentitas, identitasKontak, identitasFooter, modeOf, BENTUK_LABEL, logoSrcset, fontLinks, logoPreconnect, originOf };
+module.exports = { ASSET_V, icon, layout, avatar, badge, bkuStatusBadge, trxStatusBadge, modal, openModalBtn, emptyState, pagination, prog, selectOptions, kop, kwitansiKop, kopLines, kopCfg, kopFormatOf, kopKeyOf, hasKopCfg, KOP_DEFAULT, KOP_GARIS, KOP_GARIS_LABEL, kopBorder, autoKopLines, kopLogo, signBlock, docPage, printPage, orientToggle, moneyInput, pihakInput, pihakData, chartSPP, chartLineSPP, importErrorModal, NAV, navCatalog, navVisibility, navOrdered, themeCss, hexToHsl, flashBlock, kwitansiSize, kwitansiPage, fillIdentitas, identitasKontak, identitasFooter, modeOf, BENTUK_LABEL, logoSrcset, fontLinks, logoPreconnect, originOf };

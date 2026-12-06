@@ -14,11 +14,11 @@
 const crypto = require('crypto');
 
 const PROVIDERS = [
-  { key: 'sandbox', label: 'Simulasi (tanpa gateway)', hint: 'QR dibuat lokal, dapat disimulasikan lunas untuk uji coba.' },
-  { key: 'midtrans', label: 'Midtrans', hint: 'Core API QRIS — butuh Server Key.' },
-  { key: 'duitku', label: 'Duitku', hint: 'Inquiry QRIS — butuh Merchant Code & API Key.' },
-  { key: 'xendit', label: 'Xendit', hint: 'QR Code API — butuh Secret Key & Callback Token.' },
-  { key: 'kasera', label: 'Kasera', hint: 'Kasera Pay — API Key (Bearer) + Webhook Secret (verifikasi kasera-signature-v1).' }
+  { key: 'sandbox', label: 'Simulasi (tanpa gateway)' },
+  { key: 'midtrans', label: 'Midtrans' },
+  { key: 'duitku', label: 'Duitku' },
+  { key: 'xendit', label: 'Xendit' },
+  { key: 'kasera', label: 'Kasera' }
 ];
 const PROVIDER_KEYS = PROVIDERS.map(p => p.key);
 

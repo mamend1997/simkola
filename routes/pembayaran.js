@@ -37,7 +37,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const content = `
     ${editable ? `<div class="card">
       <div class="card-head"><div><h3>Pengaturan Gateway &amp; QRIS Manual</h3>
-        <div class="sub">Kredensial hanya disimpan di server — tidak pernah dikirim kembali ke halaman ini</div></div></div>
+        </div></div>
       <form method="post" action="${c.base}/pembayaran-online/simpan" id="fBayar">
         <div class="row2">
           <label class="check"><input type="checkbox" name="bayar_gateway_aktif" value="1" ${String(s.bayar_gateway_aktif) === '1' ? 'checked' : ''}> Tampilkan tombol <b>Bayar via QRIS / Payment Gateway</b> di portal</label>
@@ -48,7 +48,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
             <select name="bayar_provider">
               ${paygw.PROVIDERS.map(p => `<option value="${p.key}" ${String(s.bayar_provider || 'sandbox') === p.key ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
             </select>
-            <div class="hint">${paygw.PROVIDERS.map(p => `<b>${esc(p.label)}</b>: ${esc(p.hint)}`).join('<br>')}</div></div>
+          </div>
           <div class="field"><label>Mode</label>
             <select name="bayar_mode">
               <option value="sandbox" ${String(s.bayar_mode || 'sandbox') === 'sandbox' ? 'selected' : ''}>Sandbox (uji coba)</option>
@@ -64,7 +64,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </div>
         <div class="row2">
           <div class="field"><label>Callback Secret / Token / Webhook Secret (opsional)</label><input type="password" name="bayar_key2" value="" placeholder="${s.bayar_key2 ? '••••••• (tersimpan)' : 'opsional'}" autocomplete="new-password">
-            <div class="hint">Kasera Pay: dipakai memverifikasi header <span class="mono">kasera-signature-v1</span> (HMAC-SHA256 body mentah).</div></div>
+          </div>
           <div class="field"><label>Base URL API gateway (opsional)</label><input name="bayar_base" value="${esc(s.bayar_base || '')}" placeholder="https://pay.kasera.id"></div>
         </div>
         <div class="card" style="box-shadow:none;border:1px dashed var(--line);padding:14px;margin-bottom:14px">
@@ -86,7 +86,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </div>
         <div class="field"><label>URL Callback untuk gateway</label>
           <input value="${esc(c.publicAbsUrl('/portal/pay/callback'))}" readonly>
-          <div class="hint">Daftarkan URL ini pada dashboard provider (Midtrans / Duitku / Xendit / Kasera). Query <b>?t=</b> diisi otomatis oleh sistem.</div></div>
+          <div class="hint">Daftarkan URL ini pada dashboard gateway. Query <b>?t=</b> diisi otomatis oleh sistem.</div></div>
         <div class="row2">
           <div class="field"><label>Gambar QRIS Sekolah (opsional)</label>
             <input type="file" accept="image/*" data-b64="qris_b64" data-filename="qris_nama" data-max="5">
@@ -112,7 +112,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <td>${x.metode === 'gateway' ? ui.badge('QRIS ' + (x.provider || ''), 'blue') : ui.badge('Transfer Manual', 'orange')}</td>
         <td>${statusBadge(x.status)}</td></tr>`;
     }).join('')}
-      </tbody></table></div>` : ui.emptyState('Belum ada pembayaran portal', 'Pembayaran yang dikirim orang tua lewat portal akan tampil di sini.')}
+      </tbody></table></div>` : ui.emptyState('Belum ada pembayaran portal')}
     </div>`;
     page(req, res, { title: 'Pembayaran Online', sub: 'Gateway QRIS & transfer manual pada portal orang tua', active: 'iuran_bayar_online', content });
   });

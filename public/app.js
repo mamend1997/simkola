@@ -145,6 +145,59 @@
     return result;
   }
 
+  function noticeInApp(message) {
+    const show = () => new Promise(resolve => {
+      let dialog = document.getElementById('appNoticeDialog');
+      if (!dialog) {
+        dialog = document.createElement('div');
+        dialog.id = 'appNoticeDialog';
+        dialog.className = 'modal app-confirm app-notice';
+        dialog.setAttribute('aria-hidden', 'true');
+        dialog.innerHTML = `<div class="modal-box app-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="appNoticeTitle" aria-describedby="appNoticeMessage">
+          <div class="app-confirm-top"><div class="app-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div></div>
+          <div class="app-confirm-copy"><h3 id="appNoticeTitle">Perlu Perhatian</h3><p class="app-confirm-message" id="appNoticeMessage"></p></div>
+          <div class="app-confirm-actions"><button class="btn btn-primary" type="button" data-notice-close>Tutup</button></div>
+        </div>`;
+        document.body.appendChild(dialog);
+      }
+      const close = dialog.querySelector('[data-notice-close]');
+      const box = dialog.querySelector('.modal-box');
+      const previousFocus = document.activeElement;
+      let settled = false;
+      dialog.querySelector('#appNoticeMessage').textContent = String(message || '');
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        dialog.classList.remove('show');
+        dialog.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('confirm-open');
+        dialog.removeEventListener('click', onClick);
+        dialog.removeEventListener('keydown', onKeydown);
+        if (previousFocus && previousFocus.isConnected && previousFocus.focus) previousFocus.focus();
+        resolve();
+      };
+      const onClick = e => {
+        if (e.target.closest('[data-notice-close]') || e.target === dialog) finish();
+      };
+      const onKeydown = e => {
+        if (e.key === 'Escape') { e.preventDefault(); finish(); return; }
+        if (e.key !== 'Tab') return;
+        const focusable = Array.from(box.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+        if (focusable.length) { e.preventDefault(); focusable[0].focus(); }
+      };
+      dialog.addEventListener('click', onClick);
+      dialog.addEventListener('keydown', onKeydown);
+      dialog.classList.add('show');
+      dialog.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('confirm-open');
+      close.focus();
+    });
+    const result = confirmQueue.then(show, show);
+    confirmQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+  window.simkolaAlert = message => noticeInApp(message);
+
   /* ===== Tahun pelajaran mengikuti TANGGAL transaksi =====
      Server menyimpan transaksi pada tahun pelajaran yang memuat tanggal transaksi
      (bukan tahun pelajaran yang sedang dibuka). Di sini pengguna diperingatkan
@@ -534,7 +587,7 @@
         if (cur === 0) {
           const form = modal.querySelector('[data-bea-form]');
           const name = form ? form.querySelector('input[name="nama"]') : null;
-          if (name && !name.value.trim()) { name.focus(); alert('Isi Nama Beasiswa terlebih dahulu.'); return; }
+          if (name && !name.value.trim()) { name.focus(); noticeInApp('Isi Nama Beasiswa terlebih dahulu.'); return; }
         }
         const nextIndex = Math.min(1, cur + 1);
         steps.forEach((el, i) => el.classList.toggle('bea-step-active', i === nextIndex));
@@ -744,7 +797,7 @@
       const f = inp.files[0];
       if (!f) { target.value = ''; if (info) info.textContent = ''; return; }
       const maxMB = Number(inp.dataset.max || 15);
-      if (f.size > maxMB * 1024 * 1024) { alert('Ukuran berkas melebihi ' + maxMB + ' MB.'); inp.value = ''; return; }
+      if (f.size > maxMB * 1024 * 1024) { noticeInApp('Ukuran berkas melebihi ' + maxMB + ' MB.'); inp.value = ''; return; }
       const nameTarget = inp.dataset.filename ? document.getElementById(inp.dataset.filename) : null;
       if (nameTarget) nameTarget.value = f.name;
       const finish = (dataUrl, extra) => {
@@ -852,9 +905,9 @@
     inp.addEventListener('change', () => {
       const f = inp.files && inp.files[0];
       if (!f) { srcImg = null; hidden.value = ''; paintPlaceholder(); if (info) info.textContent = ''; return; }
-      if (!/^image\//.test(f.type)) { alert('Pilih berkas gambar (JPG/PNG).'); inp.value = ''; return; }
+      if (!/^image\//.test(f.type)) { noticeInApp('Pilih berkas gambar (JPG/PNG).'); inp.value = ''; return; }
       const maxMB = Number(inp.dataset.max || 8);
-      if (f.size > maxMB * 1024 * 1024) { alert('Ukuran berkas melebihi ' + maxMB + ' MB.'); inp.value = ''; return; }
+      if (f.size > maxMB * 1024 * 1024) { noticeInApp('Ukuran berkas melebihi ' + maxMB + ' MB.'); inp.value = ''; return; }
       const nameTarget = inp.dataset.filename ? document.getElementById(inp.dataset.filename) : null;
       if (nameTarget) nameTarget.value = f.name;
       if (info) info.innerHTML = '<span class="small muted">Memproses gambar…</span>';
@@ -1284,7 +1337,7 @@
 })();
 
 async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); alert('Nomor bukti disalin.'); } catch (e) { }
+  try { await navigator.clipboard.writeText(t); noticeInApp('Nomor bukti disalin.'); } catch (e) { }
 }
 function terbilang(n) {
   const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
@@ -1849,9 +1902,9 @@ function terbilang(n) {
       const nmIn = beaForm.querySelector('input[name=nama]');
       if (nmIn) nmIn.addEventListener('input', updateRekap);
       beaForm.addEventListener('submit', e => {
-        if (!selectedGroups().length) { e.preventDefault(); alert('Centang minimal satu grup iuran yang mendapat beasiswa.'); return; }
-        if (!jumlahSiswa()) { e.preventDefault(); alert('Centang minimal satu siswa penerima beasiswa.'); return; }
-        if (!perSiswa()) { e.preventDefault(); alert('Isi nominal potongan atau persentase beasiswa.'); return; }
+        if (!selectedGroups().length) { e.preventDefault(); noticeInApp('Centang minimal satu grup iuran yang mendapat beasiswa.'); return; }
+        if (!jumlahSiswa()) { e.preventDefault(); noticeInApp('Centang minimal satu siswa penerima beasiswa.'); return; }
+        if (!perSiswa()) { e.preventDefault(); noticeInApp('Isi nominal potongan atau persentase beasiswa.'); return; }
       });
     }
     // ===== wizard modal Tambah/Edit Beasiswa =====
@@ -1895,14 +1948,14 @@ function terbilang(n) {
     if (beaNext) beaNext.addEventListener('click', () => {
       if (beaStep === 1) {
         const nm = beaForm.querySelector('input[name="nama"]');
-        if (!nm || !nm.value.trim()) { if (nm) nm.focus(); alert('Isi Nama Beasiswa terlebih dahulu.'); return; }
-        if (!selectedGroups().length) { alert('Centang minimal satu grup iuran yang mendapat beasiswa.'); return; }
-        if (!perSiswa()) { alert('Isi nominal potongan atau persentase beasiswa.'); return; }
+        if (!nm || !nm.value.trim()) { if (nm) nm.focus(); noticeInApp('Isi Nama Beasiswa terlebih dahulu.'); return; }
+        if (!selectedGroups().length) { noticeInApp('Centang minimal satu grup iuran yang mendapat beasiswa.'); return; }
+        if (!perSiswa()) { noticeInApp('Isi nominal potongan atau persentase beasiswa.'); return; }
         showBeaStep(2);
         return;
       }
       if (beaStep === 2) {
-        if (!jumlahSiswa()) { alert('Centang minimal satu siswa penerima beasiswa.'); return; }
+        if (!jumlahSiswa()) { noticeInApp('Centang minimal satu siswa penerima beasiswa.'); return; }
       }
     });
     if (beaCancel) beaCancel.addEventListener('click', () => { resetBeaWizard(); if (beaModal) close(beaModal); });
@@ -2036,7 +2089,7 @@ function terbilang(n) {
     const thousands = v => (v ? Number(v).toLocaleString('id-ID') : '');
     bulkBtn.addEventListener('click', () => {
       const checked = Array.from(scope.querySelectorAll('input[name="item"]:checked'));
-      if (!checked.length) { alert('Centang minimal satu item iuran (grup atau bulan) terlebih dahulu.'); return; }
+      if (!checked.length) { noticeInApp('Centang minimal satu item iuran (grup atau bulan) terlebih dahulu.'); return; }
       rowsHost.innerHTML = checked.map((c, i) => {
         const sisa = Number(c.dataset.sisa || 0);
         const label = (c.dataset.label || c.value).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -2143,7 +2196,7 @@ function terbilang(n) {
         if (!f) return;
         const box = document.querySelector('[data-ico-preview="' + inp.dataset.icoInput + '"]');
         if (!box) return;
-        if (!/png$/i.test(f.type) && !/\.png$/i.test(f.name)) { alert('Ikon menu harus berkas PNG.'); inp.value = ''; return; }
+        if (!/png$/i.test(f.type) && !/\.png$/i.test(f.name)) { noticeInApp('Ikon menu harus berkas PNG.'); inp.value = ''; return; }
         const url = URL.createObjectURL(f);
         box.innerHTML = '<img src="' + url + '" alt="">';
       });
@@ -2530,8 +2583,8 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
     if (ta) ta.addEventListener('input', renderPrev);
     const formSatu = document.getElementById('fWaSatu');
     if (formSatu) formSatu.addEventListener('submit', e => {
-      if (!hid || !hid.value) { e.preventDefault(); alert('Siswa belum dipilih.'); return; }
-      if (ta && !ta.value.trim()) { e.preventDefault(); alert('Isi pesan tidak boleh kosong.'); return; }
+      if (!hid || !hid.value) { e.preventDefault(); noticeInApp('Siswa belum dipilih.'); return; }
+      if (ta && !ta.value.trim()) { e.preventDefault(); noticeInApp('Isi pesan tidak boleh kosong.'); return; }
     });
   }
 
@@ -2861,12 +2914,12 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
     /* bukti bayar wajib untuk metode manual */
     if (bukti) bukti.addEventListener('change', () => setTimeout(hitung, 500));
     form.addEventListener('submit', e => {
-      if (hitung() === 0) { e.preventDefault(); alert('Pilih minimal satu tagihan yang akan dibayar.'); return; }
+      if (hitung() === 0) { e.preventDefault(); noticeInApp('Pilih minimal satu tagihan yang akan dibayar.'); return; }
       if (metodeInput && metodeInput.value === 'manual') {
         const hid = document.getElementById(bukti ? bukti.dataset.b64 : '');
         if (!hid || !hid.value) {
           e.preventDefault();
-          alert('Unggah bukti pembayaran (foto / PDF) terlebih dahulu.');
+          noticeInApp('Unggah bukti pembayaran (foto / PDF) terlebih dahulu.');
           if (buktiInfo) buktiInfo.innerHTML = '<span class="badge red plain">Bukti pembayaran wajib diunggah</span>';
         }
       }

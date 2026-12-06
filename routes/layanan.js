@@ -331,8 +331,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, uploadMedia, flas
           fetch(base + '/perpanjang/simulasi', { method:'POST', credentials:'same-origin',
             headers:{'Content-Type':'application/json'}, body: JSON.stringify({ order: order }) })
             .then(function(r){ return r.json(); })
-            .then(function(j){ if(j.ok){ location.reload(); } else { alert(j.error || 'Gagal'); } })
-            .catch(function(){ alert('Gagal menghubungi server'); });
+            .then(function(j){ if(j.ok){ location.reload(); } else if(window.simkolaAlert){ window.simkolaAlert(j.error || 'Gagal'); } })
+            .catch(function(){ if(window.simkolaAlert){ window.simkolaAlert('Gagal menghubungi server'); } });
         });
         setInterval(cek, 6000);
       })();
