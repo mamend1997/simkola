@@ -464,7 +464,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       </label>
       <div class="publ-meta">
         <a class="url-chip" href="${esc(link.full)}" target="_blank" rel="noopener">${ui.icon('link')}${esc(link.full.replace(/^https?:\/\/[^/]+/, ''))}</a>
-        <span class="small muted">${sub}${extra}</span>
       </div>
     </div>`;
     const pst = (saas.portalStatusOf ? saas.portalStatusOf(t) : 'aktif');
@@ -520,11 +519,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </td></tr>`;
     }).join('');
     const kelasPortalCard = `<div class="card mb-3" id="portalWaliKelas">
-      <div class="card-head"><div><h3>Portal Iuran Wali Kelas</h3>
-        <div class="sub">Tautan acak dan QR khusus tiap kelas; menampilkan rekap seluruh siswa serta riwayat iuran semua tahun pelajaran.</div></div>
+      <div class="card-head"><div><h3>Portal Iuran Wali Kelas</h3></div>
         ${ro ? ui.badge('Hanya Lihat', 'gray') : ui.badge('Kelola per Kelas', 'blue')}</div>
-      <div class="alert info">${ui.icon('shield')}<div>Siapa pun yang memiliki tautan dapat melihat data keuangan terperinci siswa di kelas tersebut.
-        Bagikan hanya kepada wali kelas terkait. Tautan dapat dinonaktifkan atau dibuat ulang kapan saja.</div></div>
       <form method="get" action="${c.base}/portal-publik" class="toolbar mb-2">
         <label for="taKelasPublik">Tahun Pelajaran Kelas</label>
         <select id="taKelasPublik" name="ta_kelas" data-autosubmit>
@@ -535,41 +531,29 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <th>Kelas</th><th>Tingkat</th><th>Tahun Pelajaran</th><th class="num">Siswa</th><th>Status Tautan</th><th class="right">Tautan / QR / Aksi</th>
       </tr></thead><tbody>${kelasPortalRows}</tbody></table></div>`
         : ui.emptyState('Belum ada kelas', 'Buat kelas pada tahun pelajaran ini terlebih dahulu.')}
-      <p class="help mt-2">QR dibuat di server sekolah dan tidak mengirim alamat rahasia ke layanan QR pihak ketiga.
-        ${customOrigin ? `Tautan dan QR memakai domain khusus terverifikasi <b>${esc(customDomain)}</b>.`
-          : t.custom_domain ? `Tautan masih memakai domain aplikasi karena <b>${esc(t.custom_domain)}</b> belum terverifikasi.`
-            : 'Tambahkan dan verifikasi custom domain di bagian atas agar tautan memakai domain sekolah Anda.'}</p>
     </div>`;
-    const slugRow = (label, key, def, hint) => `<div class="field"><label>${esc(label)}</label>
-      <input name="${key}" value="${esc(s[key] || def)}" ${ro ? 'readonly' : ''} placeholder="${esc(def)}" maxlength="40" pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]">
-      <div class="hint">${hint}</div></div>`;
-    const content = `${adminBanner}<div class="split">
-      <div>
+    const slugRow = (label, key, def) => `<div class="field"><label>${esc(label)}</label>
+      <input name="${key}" value="${esc(s[key] || def)}" ${ro ? 'readonly' : ''} placeholder="${esc(def)}" maxlength="40" pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]"></div>`;
+    const content = `${adminBanner}<div>
         <div class="card mb-3" id="publikasiPortal">
-          <div class="card-head"><div><h3>Publikasi &amp; Teks Halaman Portal</h3>
-            <div class="sub">Sakelar tayang, judul tab browser &amp; sub-judul banner portal</div></div>
+          <div class="card-head"><div><h3>Publikasi &amp; Teks Halaman Portal</h3></div>
             ${publishedOn ? ui.badge('Dipublikasikan', 'green') : ui.badge('Tidak Dipublikasikan', 'gray')}</div>
           <form method="post" action="${c.base}/sekolah/portal-publik/simpan">
             <input type="hidden" name="simpan_publikasi" value="1">
             <div class="publ-list">
-              ${swRow('portal_aktif', publishedOn, 'Portal Tagihan Siswa', 'Portal cek tagihan iuran siswa (orang tua/wali).', publicUrl('siswa'))}
-              ${swRow('portal_pegawai_aktif', pegawaiOn, 'Portal Piutang Pegawai', 'Cek sisa piutang pegawai (verifikasi OTP WhatsApp).', publicUrl('pegawai'))}
-              ${swRow('portal_slip_aktif', slipOn, 'Portal Slip Gaji Pegawai', 'Unduh slip gaji pegawai (verifikasi OTP WhatsApp).', publicUrl('slip'))}
+              ${swRow('portal_aktif', publishedOn, 'Portal Tagihan Siswa', '', publicUrl('siswa'))}
+              ${swRow('portal_pegawai_aktif', pegawaiOn, 'Portal Piutang Pegawai', '', publicUrl('pegawai'))}
+              ${swRow('portal_slip_aktif', slipOn, 'Portal Slip Gaji Pegawai', '', publicUrl('slip'))}
             </div>
-            <div class="hint" style="margin:10px 0 14px 0">Bila sakelar dimatikan, halaman tersebut otomatis tidak dapat dibuka.
-              Seluruh pengaturan &amp; data tetap tersimpan dan langsung aktif lagi saat sakelar dinyalakan.</div>
             <div class="row2">
               <div class="field"><label>Judul Tab Browser (page_title)</label>
                 <input type="text" name="portal_page_title" value="${esc(s.portal_page_title || '')}" maxlength="40"
                   placeholder="${esc(txt.defaultTitle)}" ${ro ? 'readonly' : ''} data-pv-title>
-                <div class="hint">Tampil pada tab browser &amp; pratinjau WhatsApp:
-                  <code data-pv-tabhint>${esc(txt.title)} · ${esc(namaSekolah)}</code>.
-                  Kosongkan untuk memakai default <b>${esc(txt.defaultTitle)}</b>.</div></div>
+                </div>
               <div class="field"><label>Sub-Judul Banner Portal</label>
                 <input type="text" name="portal_subtitle" value="${esc(s.portal_subtitle || '')}" maxlength="60"
                   placeholder="${esc(txt.defaultSubtitle)}" ${ro ? 'readonly' : ''} data-pv-sub>
-                <div class="hint">Maksimal <b>60 karakter</b> agar tata letak portal di layar HP tetap rapi.
-                  Kosongkan untuk memakai default <b>${esc(txt.defaultSubtitle)}</b>.</div></div>
+                </div>
             </div>
             <div class="field"><label>Judul Tab Saat Tautan Bertoken (opsional)</label>
               <input type="text" name="portal_token_title" value="${esc(s.portal_token_title || '')}" maxlength="60"
@@ -578,8 +562,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
                 Gunakan <code>{judul}</code> untuk menyisipkan judul di atas — contoh <code>Rincian {judul}</code> menjadi
                 <code data-pv-tokenhint>${esc(txt.tokenTitle)} · ${esc(namaSekolah)}</code>.
                 Kosongkan agar judul tetap sama pada kedua kondisi (Opsi A — konsisten).</div></div>
-            <div class="card-head" style="padding:0;margin:4px 0 8px"><div><h3 style="font-size:14px">Pratinjau Langsung</h3>
-              <div class="sub">Tab browser &amp; banner portal — berubah saat Anda mengetik</div></div></div>
+            <div class="card-head" style="padding:0;margin:4px 0 8px"><div><h3 style="font-size:14px">Pratinjau Langsung</h3></div></div>
             <div class="portal-preview" data-portal-preview
               data-def-title="${esc(txt.defaultTitle)}" data-def-sub="${esc(txt.defaultSubtitle)}"
               data-school="${esc(namaSekolah)}">
@@ -590,7 +573,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
                 ${pvLogo}
                 <div><div class="pv-name">${esc(namaSekolah)}</div><div class="pv-sub" data-pv-subtitle>${esc(txt.subtitle)}</div></div>
               </div>
-              <div class="pv-body">Cuplikan isi halaman: formulir cek tagihan iuran siswa, rincian per bulan, dan kolom catatan orang tua.</div>
             </div>
             ${ro ? '' : `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Publikasi &amp; Teks</button></div>`}
           </form>
@@ -599,41 +581,29 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         ${kelasPortalCard}
 
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Alamat (URL) Portal Publik</h3>
-            <div class="sub">Ujung alamat ketiga portal dapat diubah sendiri, mis. <code>portal-slip</code> → <code>portal-slip-pegawai</code></div></div>
+          <div class="card-head"><div><h3>Alamat (URL) Portal Publik</h3></div>
             ${ro ? ui.badge('Hanya Lihat', 'gray') : ui.badge('Berlaku Langsung', 'green')}</div>
           <form method="post" action="${c.base}/sekolah/portal-slug">
-            <div class="alert info">${ui.icon('link')}<div>Alamat portal SELALU berbentuk
-              <code>/${esc(pgSlugs.base)}/&lt;sub-slug&gt;</code> — bagian <b>${esc(pgSlugs.base)}</b> adalah nama sekolah (diatur Super Admin),
-              sedangkan sub-slug tiap portal dapat Anda ubah di bawah.</div></div>
             <div class="row3">
-              ${slugRow('Sub-slug Portal Tagihan Siswa', 'portal_slug', 'portal-tagihan', `Contoh: <code>${esc(localHost)}/${esc(pgSlugs.siswa)}</code>`)}
-              ${slugRow('Sub-slug Portal Piutang Pegawai', 'portal_pegawai_slug', 'portal-pegawai', `Contoh: <code>${esc(localHost)}/${esc(pgSlugs.pegawai)}</code>`)}
-              ${slugRow('Sub-slug Portal Slip Gaji Pegawai', 'portal_slip_slug', 'portal-slip', `Contoh: <code>${esc(localHost)}/${esc(pgSlugs.slip)}</code>`)}
+              ${slugRow('Sub-slug Portal Tagihan Siswa', 'portal_slug', 'portal-tagihan', '')}
+              ${slugRow('Sub-slug Portal Piutang Pegawai', 'portal_pegawai_slug', 'portal-pegawai', '')}
+              ${slugRow('Sub-slug Portal Slip Gaji Pegawai', 'portal_slip_slug', 'portal-slip', '')}
             </div>
-            <div class="field"><label>Nama Sekolah pada Alamat (dari Super Admin)</label>
-              <input value="${esc(pgSlugs.base)}" readonly>
-              <div class="hint">Alamat lengkap: <code>${esc(localHost)}/${esc(pgSlugs.siswa)}</code></div></div>
+            <div class="field"><label>Nama Sekolah pada Alamat</label>
+              <input value="${esc(pgSlugs.base)}" readonly></div>
             <div class="field"><label>Alamat Lama <code>/portal</code></label>
               <select name="portal_default_alias" ${ro ? 'disabled' : ''}>
                 <option value="auto" ${alias.mode === 'auto' ? 'selected' : ''}>Otomatis — alamat lama dialihkan ke alamat lengkap (rekomendasi)</option>
                 <option value="on" ${alias.mode === 'on' ? 'selected' : ''}>Selalu alihkan</option>
                 <option value="off" ${alias.mode === 'off' ? 'selected' : ''}>Matikan — alamat lama ditolak (404)</option>
               </select>
-              <div class="hint">Alamat publik yang sah hanya <code>/${esc(pgSlugs.base)}/&lt;sub-slug&gt;</code>.
-                Saat ini: ${alias.on
-        ? `<b style="color:var(--green)">dialihkan</b> — <code>${esc(localHost)}/portal</code> → <code>${esc(localHost)}/${esc(pgSlugs.siswa)}</code>`
-        : `<b style="color:var(--red)">ditolak (404)</b> — buka <code>${esc(localHost)}/${esc(pgSlugs.siswa)}</code>`}.</div></div>
-            <div class="alert info">${ui.icon('info')}<div>Gunakan huruf kecil, angka, dan tanda hubung (-), panjang 3–40 karakter.
-              Bila slug diganti, alamat bawaan <code>/portal</code> otomatis tidak dipakai lagi agar tidak ada dua alamat dengan isi yang sama.
-              Perubahan langsung berlaku tanpa restart server.</div></div>
+              </div>
             ${ro ? '' : `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Alamat Portal</button></div>`}
           </form>
         </div>
 
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Subdomain / URL Portal Sekolah</h3>
-            <div class="sub">Slug unik antar sekolah untuk alamat portal sekolah ini</div></div></div>
+          <div class="card-head"><div><h3>Subdomain / URL Portal Sekolah</h3></div></div>
           <form method="post" action="${c.base}/sekolah/portal">
             <input type="hidden" name="back" value="/portal-publik">
             <div class="field"><label>Custom URL Slug</label>
@@ -642,8 +612,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
                 <input name="portal_slug" value="${esc(tenantSlug)}" ${ro ? 'readonly' : ''} placeholder="sdn-1-jakarta" style="flex:1" pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]">
                 <span class="small muted nowrap">/portal</span>
               </div>
-              <div class="hint">Pratinjau: <code>${esc(localHost)}/${esc(tenantSlug || 'slug-sekolah')}/portal</code></div></div>
-            <div class="alert info">${ui.icon('info')}<div>Slug wajib <b>unik antar sekolah</b>, hanya huruf kecil, angka, dan tanda hubung (-), tanpa spasi (3–40 karakter).</div></div>
+              </div>
             <div class="kv mb-2">
               <dt>Alamat bawaan platform</dt><dd><code>${esc(baseHost || localHost)}${esc(tenantSlug ? '/' + tenantSlug : '')}</code></dd>
               <dt>Kode sekolah</dt><dd><b>${esc(t.school_code || '-')}</b></dd>
@@ -653,65 +622,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h3>Custom Domain (Domain / Subdomain Sendiri)</h3>
-            <div class="sub">Akses portal lewat domain sekolah sendiri</div></div>${domBadge}</div>
+          <div class="card-head"><div><h3>Custom Domain (Domain / Subdomain Sendiri)</h3></div>${domBadge}</div>
           <form method="post" action="${c.base}/sekolah/domain">
             <input type="hidden" name="back" value="/portal-publik">
             <div class="field"><label>Domain / Subdomain Khusus</label>
               <input name="custom_domain" value="${esc(t.custom_domain || '')}" ${ro ? 'readonly' : ''}
                 placeholder="keuangan.sman1jakarta.sch.id">
-              <div class="hint">Tanpa <code>https://</code> dan tanpa garis miring di akhir.</div></div>
-            <div class="card" style="padding:14px;background:var(--o-50);border:1px solid var(--line)">
-              <div class="t-strong mb-1">Petunjuk Konfigurasi DNS (pilih salah satu)</div>
-              <div class="small" style="line-height:1.7">
-                <b>Opsi 1 — CNAME Record</b><br>
-                Nama/Host: <code>subdomain</code> sekolah Anda → Target/Value: <code>${esc(cnameTarget)}</code><br>
-                <span class="muted">Cocok bila penyedia DNS mendukung CNAME pada subdomain.</span>
-                <hr class="sep" style="margin:10px 0">
-                <b>Opsi 2 — A Record (Direkomendasikan)</b><br>
-                Nama/Host: <code>subdomain</code> sekolah Anda → Target/Value: <code>${esc(serverIp)}</code><br>
-                <span class="muted">Gunakan bila CNAME gagal/tidak cocok. Arahkan langsung ke IP dedicated server.</span>
               </div>
-            </div>
-            <div class="alert info mt-2">${ui.icon('shield')}<div>Verifikasi otomatis mengecek <b>pengarah IP (A Record)</b> dan <b>Host Domain (HTTP_HOST)</b> sekaligus,
-              sehingga domain langsung aktif tanpa error bila salah satu pengarah sudah benar.
-              Sertifikat SSL/HTTPS diterbitkan otomatis oleh proxy server setelah domain terverifikasi.</div></div>
             ${ro ? '' : `<div class="form-actions"><button class="btn btn-primary">${ui.icon('refresh')}Simpan &amp; Verifikasi DNS</button></div>`}
           </form>
-          <p class="help mt-1">Bila status masih <b>Menunggu Verifikasi</b>, propagasi DNS umumnya memerlukan 5 menit–24 jam.
-            Super Admin Pusat juga dapat memverifikasi manual dari panelnya.</p>
         </div>
-      </div>
-      <div>
-        <div class="card mb-3">
-          <div class="card-head"><div><h3>Status Portal</h3><div class="sub">Ringkasan publikasi portal sekolah</div></div></div>
-          <div class="kv">
-            <dt>Portal tagihan siswa</dt><dd>${publishedOn ? ui.badge('Dipublikasikan', 'green') : ui.badge('Tidak Dipublikasikan', 'gray')}</dd>
-            <dt>Portal piutang pegawai</dt><dd>${pegawaiOn ? ui.badge('Dipublikasikan', 'green') : ui.badge('Tidak Dipublikasikan', 'gray')}</dd>
-            <dt>Portal slip gaji</dt><dd>${slipOn ? ui.badge('Dipublikasikan', 'green') : ui.badge('Tidak Dipublikasikan', 'gray')}</dd>
-            <dt>Status dari Super Admin</dt><dd>${ui.badge(pstInfo.label, pstInfo.color)}</dd>
-            <dt>Alamat portal</dt><dd>${tenantSlug ? `<span class="mono">/${esc(pgSlugs.siswa)}</span>` : '<span class="muted">(tidak ada)</span>'}</dd>
-            <dt>Custom domain</dt><dd>${t.custom_domain ? `<span class="mono">${esc(t.custom_domain)}</span>` : '-'}</dd>
-            <dt>Status domain</dt><dd>${domBadge}</dd>
-          </div>
-          <div class="alert ${superAktif ? 'info' : 'warn'} mt-2">${ui.icon(superAktif ? 'info' : 'alert')}<div>
-            ${superAktif
-        ? `Halaman publik hanya dapat dibuka pengunjung bila <b>sakelar sekolah ON</b> <u>dan</u> status dari Super Admin <b>Aktif</b>.`
-        : `Halaman publik sedang <b>diblokir Administrator Pusat</b> (${esc(pstInfo.label)}), sehingga tidak dapat dibuka pengunjung.`}</div></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div><h3>Identitas pada Portal</h3><div class="sub">Nama & kontak sekolah tampil di portal</div></div></div>
-          <div class="kv">
-            <dt>Nama sekolah</dt><dd>${esc(s.sekolah_nama || '-')}</dd>
-            <dt>NPSN</dt><dd>${esc(s.sekolah_npsn || '-')}</dd>
-            <dt>Telepon</dt><dd>${esc(s.sekolah_telp || '-')}</dd>
-            <dt>Email</dt><dd>${esc(s.sekolah_email || '-')}</dd>
-            <dt>Website</dt><dd>${esc(s.sekolah_website || '-')}</dd>
-          </div>
-          <a class="btn btn-sm btn-block mt-2" href="${c.base}/sekolah">${ui.icon('edit')}Ubah Identitas Sekolah</a>
-        </div>
-      </div>
-    </div>`;
+      </div>`;
     page(req, res, { title: 'Portal Publik', sub: 'Alamat portal, subdomain & custom domain sekolah', active: 'portal_publik', content });
   });
 
