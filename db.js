@@ -1196,6 +1196,40 @@ function bootstrap() {
       setSetting('mig_sidebar_laporan_v1', '1');
     }
 
+    // Migrasi urutan & label submenu Pengaturan serta pemindahan menu layanan.
+    if (getSetting('mig_sidebar_pengaturan_v1', '') !== '1') {
+      let oldNav = {};
+      try { oldNav = JSON.parse(getSetting('nav_ui', '{}') || '{}') || {}; } catch (e) { oldNav = {}; }
+      const labels = (oldNav.labels && typeof oldNav.labels === 'object') ? { ...oldNav.labels } : {};
+      const icons = (oldNav.icons && typeof oldNav.icons === 'object') ? { ...oldNav.icons } : {};
+      const order = (oldNav.order && typeof oldNav.order === 'object') ? { ...oldNav.order } : {};
+      const systemLinks = [
+        '/sekolah', '/portal-publik', '/wa-gateway', '/desain-cetak', '/tema',
+        '/tampilan-menu', '/pengguna', '/trash', '/audit', '/backup'
+      ];
+      systemLinks.forEach((href, i) => { order[href] = i + 1; });
+      delete order['/pengaturan-backup'];
+      delete order['/info-layanan'];
+      delete labels['/desain-cetak'];
+      delete labels['/tampilan-menu'];
+      delete labels['/pengguna'];
+      delete labels['/pengaturan-backup'];
+      labels['/desain-cetak'] = 'Desain Cetak';
+      labels['/tampilan-menu'] = 'Tampilan Menu';
+      labels['/pengguna'] = 'Manajemen Pengguna';
+      labels['/info-layanan'] = 'Info Layanan';
+      const groups = {
+        ringkasan: 1, iuran: 2, transaksi: 3, piutang: 4, akademik: 5,
+        kepegawaian: 6, komunikasi: 7, master: 8, laporan: 9, sistem: 10,
+        layanan: 11, bantuan: 12, legal: 13
+      };
+      setNavUi({ groups, order, labels, icons });
+      const hidden = String(getSetting('nav_hidden', '') || '')
+        .split(',').map(s => s.trim()).filter(s => s && s !== '/pengaturan-backup');
+      setSetting('nav_hidden', hidden.join(','));
+      setSetting('mig_sidebar_pengaturan_v1', '1');
+    }
+
     // secret tautan portal per siswa (dipakai {link_portal} pada pengingat WhatsApp)
     if (!String(getSetting('portal_token_secret', '') || '').trim()) {
       setSetting('portal_token_secret', require('crypto').randomBytes(24).toString('hex'));

@@ -241,19 +241,21 @@ const NAV = [
   },
   {
     id: 'sistem', group: 'Pengaturan', icon: 'settings', items: [
-      { href: '/wa-gateway', key: 'pengguna', activeKey: 'wa_gateway', label: 'WA Gateway', icon: 'whatsapp' },
       { href: '/sekolah', key: 'identitas', label: 'Identitas Sekolah', icon: 'school' },
       { href: '/portal-publik', key: 'portal_publik', label: 'Portal Publik', icon: 'link' },
+      { href: '/wa-gateway', key: 'pengguna', activeKey: 'wa_gateway', label: 'WA Gateway', icon: 'whatsapp' },
+      { href: '/desain-cetak', key: 'desain_cetak', label: 'Desain Cetak', icon: 'printer' },
       { href: '/tema', key: 'tema', label: 'Tema & Branding Aplikasi', icon: 'chart' },
-      { href: '/pengguna', key: 'pengguna', label: 'Pengguna & Hak Akses', icon: 'users' },
-      { href: '/tampilan-menu', key: 'pengguna', activeKey: 'tampilan_menu', label: 'Pengaturan Tampilan Menu', icon: 'menu' },
-      { href: '/desain-cetak', key: 'desain_cetak', label: 'Desain Templat Cetak', icon: 'printer' },
+      { href: '/tampilan-menu', key: 'pengguna', activeKey: 'tampilan_menu', label: 'Tampilan Menu', icon: 'menu' },
+      { href: '/pengguna', key: 'pengguna', label: 'Manajemen Pengguna', icon: 'users' },
       { href: '/trash', key: 'trash', label: 'Kotak Sampah', icon: 'inbox' },
       { href: '/audit', key: 'audit', label: 'Audit Log', icon: 'shield' },
-      { href: '/reset-tahun', key: 'identitas', activeKey: 'reset_tahun', label: 'Reset Data Tahun Ajaran', icon: 'refresh' },
-      { href: '/backup', key: 'backup', label: 'Backup & Restore', icon: 'database' },
-      { href: '/pengaturan-backup', key: 'backup', action: 'create', activeKey: 'backup_cloud', label: 'Pengaturan Auto-Backup', icon: 'cloud' },
-      { href: '/info-layanan', key: 'layanan', label: 'Info Layanan & Perpanjangan', icon: 'shield' }
+      { href: '/backup', key: 'backup', label: 'Backup & Restore', icon: 'database' }
+    ]
+  },
+  {
+    id: 'layanan', group: 'Info Layanan', icon: 'shield', items: [
+      { href: '/info-layanan', key: 'layanan', activeKey: 'layanan', label: 'Info Layanan', icon: 'shield' }
     ]
   },
   {

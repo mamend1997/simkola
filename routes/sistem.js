@@ -522,16 +522,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
           Berkas ini dapat dipulihkan lewat menu <b>Restore Data Sekolah</b> di samping.</div></div>
         <a class="btn btn-primary btn-block" href="${c.base}/backup/download" ${c.can('backup', 'create') ? '' : 'disabled'}>${ui.icon('download')}Unduh Backup Data Sekolah (.json)</a>
         <a class="btn btn-block mt-1" href="${c.base}/backup/download-zip" ${c.can('backup', 'create') ? '' : 'disabled'}>${ui.icon('file')}Unduh Arsip .zip (JSON + rekap CSV)</a>
+        <div class="toolbar mt-2">
+          <a class="btn btn-sm btn-primary" href="${c.base}/pengaturan-backup">${ui.icon('cloud')}Pengaturan Auto-Backup</a>
+        </div>
         <details class="mt-2">
           <summary class="small muted" style="cursor:pointer">Lihat rincian ${TABLES.length} tabel yang dicadangkan</summary>
           <div class="table-wrap short mt-2"><table><thead><tr><th>Tabel</th><th class="num">Jumlah baris</th></tr></thead><tbody>
             ${counts.map(x => `<tr><td class="mono">${esc(x.t)}</td><td class="num">${x.n}</td></tr>`).join('')}
           </tbody></table></div>
         </details>
-        <div class="alert info mt-2">${ui.icon('cloud')}<div><b>Cadangan penuh database &amp; source code</b> hanya tersedia untuk
-          <b>Super Admin Pusat</b> melalui menu <b>Backup &amp; Restore Database System</b>.
-          Untuk sekolah, tersedia <b>Auto-Backup Telegram</b> (paket Pro) di
-          <a href="${c.base}/pengaturan-backup"><b>Pengaturan Auto-Backup</b></a>.</div></div>
       </div>
       <div>
         <div class="card mb-3">
