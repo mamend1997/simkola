@@ -1171,6 +1171,31 @@ function bootstrap() {
       setSetting('mig_sidebar_urutan_v1', '1');
     }
 
+    // Migrasi pemisahan Laporan Keuangan dari grup Pengaturan.
+    if (getSetting('mig_sidebar_laporan_v1', '') !== '1') {
+      let oldNav = {};
+      try { oldNav = JSON.parse(getSetting('nav_ui', '{}') || '{}') || {}; } catch (e) { oldNav = {}; }
+      const labels = (oldNav.labels && typeof oldNav.labels === 'object') ? { ...oldNav.labels } : {};
+      const icons = (oldNav.icons && typeof oldNav.icons === 'object') ? { ...oldNav.icons } : {};
+      const order = (oldNav.order && typeof oldNav.order === 'object') ? { ...oldNav.order } : {};
+      const groups = {
+        ringkasan: 1,
+        iuran: 2,
+        transaksi: 3,
+        piutang: 4,
+        akademik: 5,
+        kepegawaian: 6,
+        komunikasi: 7,
+        master: 8,
+        laporan: 9,
+        sistem: 10,
+        bantuan: 11,
+        legal: 12
+      };
+      setNavUi({ groups, order, labels, icons });
+      setSetting('mig_sidebar_laporan_v1', '1');
+    }
+
     // secret tautan portal per siswa (dipakai {link_portal} pada pengingat WhatsApp)
     if (!String(getSetting('portal_token_secret', '') || '').trim()) {
       setSetting('portal_token_secret', require('crypto').randomBytes(24).toString('hex'));
