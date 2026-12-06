@@ -1725,7 +1725,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const rows = dbm.allBku(taId);
     const editable = c.can('saldo_awal', 'edit');
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Input Saldo Awal BKU</h3><div class="sub">Saldo awal setiap buku kas pada tahun ajaran berjalan</div></div>
+      <div class="card-head" style="margin-bottom:14px"><div><h3>Input Saldo Awal BKU</h3></div>
         <form method="get" action="${c.base}/saldo-awal"><select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select></form>
       </div>
       ${rows.length ? `<form method="post" action="${c.base}/saldo-awal/save">
@@ -1745,10 +1745,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     }).join('')}</tbody></table></div>
         ${editable ? `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Saldo Awal</button></div>` : `<div class="alert info mt-2">${ui.icon('lock')}<div>Role Anda hanya dapat melihat saldo awal.</div></div>`}
       </form>` : ui.emptyState('Belum ada BKU pada tahun ajaran ini')}
-      <div class="alert info mt-2">${ui.icon('info')}<div><b>Buku Pembantu Bank, Pajak, Tunai, Rekap BHP, dan Barang Modal tidak memiliki saldo awal.</b>
-        Akun tersebut hanya menerima rekapitulasi otomatis dari transaksi dan dapat dilihat di menu <a href="${c.base}/laporan?r=pembantu"><b>Laporan → Buku Pembantu</b></a>.</div></div>
-      <div class="alert info mt-2">${ui.icon('info')}<div>Khusus BKU Kegiatan, saldo awal keseluruhan adalah saldo awal manual ditambah penerimaan grup iuran. Anda dapat mengatur pada tiap BKU Kegiatan apakah pemasukan transaksi biasa di luar posting Grup Iuran ikut menambah saldo. Pada BKU Umum, setiap transaksi pemasukan tetap menambah saldo.</div></div>
-      <p class="help mt-2">Saldo awal BKU yang sudah ditutup terkunci. Buka kembali BKU di menu Master BKU bila perlu penyesuaian.</p>
     </div>`;
     page(req, res, { title: 'Saldo Awal', sub: 'Saldo pembuka tiap buku kas', active: 'saldo_awal', content });
   });
@@ -1820,7 +1816,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
 
     <div class="split">
       <div class="card">
-        <div class="card-head"><div><h3>Aset Aktual Riil</h3><div class="sub">Kas bank &amp; tunai bisa disesuaikan manual bila ada selisih riil</div></div>${ui.badge('Live', 'green')}</div>
+        <div class="card-head"><div><h3>Aset Aktual Riil</h3></div>${ui.badge('Live', 'green')}</div>
         <div class="table-wrap"><table><thead><tr><th>Jenis Aset</th><th>Sumber</th><th class="num">Otomatis (TA ini)</th><th class="num">Saldo Awal / Penyesuaian</th><th class="num">Saldo Aset</th><th class="right">Aksi</th></tr></thead><tbody>
           ${rowAset('Kas Bank', 'Transaksi transfer terposting', kas.bankAuto, kas.bankAdj, kas.bank)}
           ${rowAset('Kas Tunai', 'Transaksi tunai terposting', kas.tunaiAuto, kas.tunaiAdj, kas.tunai)}
@@ -1848,11 +1844,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           (editable ? `<form method="post" action="${c.base}/aset/lain/delete" style="display:inline" data-confirm="Hapus akun aset ${esc(x.nama)} beserta transaksinya?"><input type="hidden" name="id" value="${x.id}"><button class="btn btn-sm btn-danger">${ui.icon('trash')}</button></form>` : '')
           + `<div style="min-width:130px">${toggleAkun(x.id, Number(x.tampil) !== 0)}</div>`)).join('')}
         </tbody><tfoot><tr><td colspan="4">TOTAL ASET RIIL</td><td class="num">${rupiah(totalAset)}</td><td></td></tr></tfoot></table></div>
-        <p class="help mt-2">Kas Bank &amp; Kas Tunai dihitung otomatis dari transaksi terposting <b>tahun pelajaran yang dipilih</b>, ditambah saldo awal hasil rollover dari tahun pelajaran sebelumnya. Bila hasil opnam/rekening riil berbeda, isi angka riil pada panel <b>Penyesuaian Kas</b> — sistem menyimpan selisihnya sebagai penyesuaian sehingga transaksi baru tetap tersinkron.</p>
       </div>
       <div>
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Posisi Dana vs Aset</h3><div class="sub">Perbandingan posisi kas</div></div></div>
+          <div class="card-head"><div><h3>Posisi Dana vs Aset</h3></div></div>
           <div class="kv">
             <dt>Saldo dana BKU (TA ${esc(ta ? ta.nama : '-')})</dt><dd>${rupiah(saldoDana)}</dd>
             <dt>Total aset riil</dt><dd>${rupiah(totalAset)}</dd>
@@ -1867,7 +1862,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </div>
 
         ${editable ? `<div class="card mb-3">
-          <div class="card-head"><div><h3>Penyesuaian Kas</h3><div class="sub">Isi nilai riil kas bank &amp; kas tunai</div></div></div>
+          <div class="card-head"><div><h3>Penyesuaian Kas</h3></div></div>
           <form method="post" action="${c.base}/aset/saldo">
             <div class="field"><label>Kas Bank Riil (Rp)</label>${ui.moneyInput('bank_riil', kas.bank)}
               <div class="hint">Otomatis dari transaksi: ${rupiah(kas.bankAuto)}</div></div>
@@ -1954,7 +1949,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
               </div>
             </div></div>`).join('')}</div>`
         : `<div class="help">Belum ada akun pinjaman kegiatan. Tambahkan akun seperti "Pinjaman Kegiatan Renovasi Lab".</div>`}
-          <div class="alert info mt-2">${ui.icon('info')}<div>Saldo Pinjaman Kegiatan dimulai dari <b>Rp0 pada setiap tahun ajaran</b>. Catat pencairan sebagai <b>Transaksi Keluar</b> (menambah saldo piutang) dan pengembalian sebagai <b>Transaksi Masuk</b> (mengurangi saldo). Saldo awal tahun sebelumnya tidak dibawa. Rumus Akun Aset Lainnya tetap saldo awal + masuk − keluar.</div></div>
         </div>
       </div>
     </div>
@@ -1982,7 +1976,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         title: 'Edit Nama Akun ' + (a.jenis === 'pinjaman' ? 'Pinjaman Kegiatan' : 'Aset'),
         body: `<form method="post" action="${c.base}/aset/akun/${a.id}/ubah" id="fAkun${a.id}">
           <div class="field"><label>Nama Akun</label><input name="nama" value="${esc(a.nama)}" required></div>
-          ${a.jenis === 'pinjaman' ? `<div class="alert info">${ui.icon('info')}<div>Saldo awal Pinjaman Kegiatan tidak digunakan. Saldo dimulai dari Rp0 untuk tahun ajaran yang dipilih.</div></div>` :
+          ${a.jenis === 'pinjaman' ? '' :
           `<div class="field"><label>Saldo Awal (Rp)</label>${ui.moneyInput('saldo_awal', a.awal)}</div>`}
           <div class="field"><label>Keterangan</label><input name="keterangan" value="${esc(a.keterangan)}"></div>
           ${a.jenis === 'pinjaman' ? '' : '<div class="hint">Mengubah saldo awal akan menggeser saldo akhir akun ini. Riwayat transaksi tidak berubah.</div>'}
@@ -2023,7 +2017,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     if (row) db.prepare('UPDATE aset SET saldo=0,keterangan=? WHERE id=?').run(ket, row.id);
     else db.prepare("INSERT INTO aset (nama,jenis,saldo,keterangan) VALUES ('Pinjaman Kegiatan','pinjaman',0,?)").run(ket);
     dbm.logAudit(req.user, 'EDIT', 'aset', 'Mengabaikan saldo awal lama pinjaman kegiatan; saldo awal tetap Rp0');
-    res.redirect(req.BASE + '/aset?ok=' + encodeURIComponent('Saldo awal Pinjaman Kegiatan tidak digunakan dan tetap Rp0.'));
+    res.redirect(req.BASE + '/aset?ok=' + encodeURIComponent('Pengaturan Pinjaman Kegiatan disimpan.'));
   });
 
   /* akun aset riil lainnya */
