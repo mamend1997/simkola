@@ -232,7 +232,6 @@ const NAV = [
     id: 'master', group: 'Perencanaan & Master', icon: 'layers', items: [
       { href: '/anggaran', key: 'anggaran', label: 'Anggaran RAPBS', icon: 'target' },
       { href: '/bku', key: 'bku', label: 'Master BKU', icon: 'book' },
-      { href: '/import', key: 'import', label: 'Import Excel BKU', icon: 'upload' },
       { href: '/coa', key: 'coa', label: 'Kode Rekening', icon: 'tag' },
       { href: '/saldo-awal', key: 'saldo_awal', label: 'Saldo Awal', icon: 'wallet' },
       { href: '/aset', key: 'aset', label: 'Aset Riil', icon: 'bank' },

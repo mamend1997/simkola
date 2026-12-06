@@ -1155,6 +1155,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <form method="get" action="${c.base}/bku" class="flex" style="gap:8px">
             <select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>TA ${esc(t.nama)}</option>`).join('')}</select>
           </form>
+          ${c.can('import', 'create') ? `<a class="btn btn-sm" href="${c.base}/import">${ui.icon('upload')}Import BKU</a>` : ''}
           ${c.can('bku', 'create') ? ui.openModalBtn('mAdd', 'Tambah BKU') : ''}
         </div>
       </div>

@@ -50,22 +50,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
     const content = `<div class="split">
       <div class="card">
-        <div class="card-head"><div><h3>Import BKU dari Excel</h3><div class="sub">Baca file BKU offline (format kolom TANGGAL · KETERANGAN · MASUK · KELUAR · SALDO)</div></div>
-          <a class="btn btn-sm" href="${c.base}/import/template">${ui.icon('download')}Template XLSX</a></div>
+        <div class="card-head"><div><h3>Import BKU dari Excel</h3></div>
+          <div class="toolbar">
+            <a class="btn btn-sm" href="${c.base}/bku">${ui.icon('back')}Kembali ke Master BKU</a>
+            <a class="btn btn-sm" href="${c.base}/import/template">${ui.icon('download')}Template XLSX</a>
+          </div></div>
 
-        <div class="alert info">${ui.icon('info')}<div>
-          <b>Format yang dikenali otomatis:</b> judul BKU di baris atas sheet (mis. <i>“INFAK JUMAT”</i>, <i>“BKU PKL”</i>),
-          lalu baris header <code>TANGGAL | KETERANGAN | MASUK | KELUAR | SALDO</code>. Tanggal <code>DD/MM/YYYY</code> dan nominal
-          <code>Rp 1.250.000</code> / <code>-250.000</code> dibersihkan menjadi angka. Baris berisi MASUK → pemasukan, KELUAR → pengeluaran,
-          dan saldo dihitung ulang lalu dibandingkan dengan kolom SALDO (rekonsiliasi).
-        </div></div>
 
         ${bolehImport ? `<form method="post" action="${c.base}/import/preview">
           <input type="hidden" name="file_b64" id="file_b64">
           <input type="hidden" name="file_name" id="file_name">
           <div class="field"><label>Berkas Excel (.xlsx / .csv, maks 10 MB)</label>
-            <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" data-b64="file_b64" data-max="10" data-filename="file_name">
-            <div class="hint" id="file_b64-info">Pilih file — data belum disimpan sebelum Anda menekan “Proses &amp; Pratinjau”.</div></div>
+            <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" data-b64="file_b64" data-max="10" data-filename="file_name"></div>
           <div class="row2">
             <div class="field"><label>Tahun Ajaran (target BKU)</label>
               <select name="ta">${dbm.allTahun().map(t => `<option value="${t.id}" ${ta && ta.id === t.id ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></div>
@@ -76,12 +72,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <button class="btn btn-primary btn-block" type="submit">${ui.icon('upload')}Proses &amp; Pratinjau</button>
         </form>` : `<div class="alert warn">${ui.icon('lock')}<div>Role Anda hanya dapat melihat riwayat import.</div></div>`}
 
-        <hr class="sep">
-        <div class="small muted">
-          <b>Tips:</b> kalau nama BKU di Excel tidak sama dengan master, pilih manual di kolom “BKU Tujuan”.
-          Baris <i>Saldo Awal</i>, <i>JUMLAH</i>, dan baris tanda tangan otomatis dilewati. Transaksi yang sama
-          (tanggal + nominal + keterangan) tidak akan diduplikasi.
-        </div>
       </div>
 
       <div class="card">
