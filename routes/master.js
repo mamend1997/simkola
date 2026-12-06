@@ -30,7 +30,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       <div class="card">
         <div class="card-head"><div><h3>Pengaturan Nominal Tunjangan &amp; Honor</h3>
           <div class="sub">Tarif per jam yang dipakai otomatis pada Leger Honor &amp; Slip Gaji</div></div>
-          ${ro ? ui.badge('Hanya Lihat', 'gray') : ui.badge('Berlaku otomatis', 'green')}</div>
+          <div class="toolbar"><a class="btn btn-sm" href="${c.base}/payroll">${ui.icon('back')}Kembali ke Leger Honor</a></div></div>
         <form method="post" action="${c.base}/tarif-honor">
           <div class="row2">
             ${row('Tarif Standar Tugas Tambahan (Rp / Jam)', 'honor_tugas_jam', s.honor_tugas_jam || 50000,

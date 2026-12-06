@@ -246,7 +246,6 @@ const NAV = [
       { href: '/sekolah', key: 'identitas', label: 'Identitas Sekolah', icon: 'school' },
       { href: '/portal-publik', key: 'portal_publik', label: 'Portal Publik', icon: 'link' },
       { href: '/tema', key: 'tema', label: 'Tema & Branding Aplikasi', icon: 'chart' },
-      { href: '/tarif-honor', key: 'tarif_honor', label: 'Nominal Tunjangan & Honor', icon: 'wallet' },
       { href: '/pengguna', key: 'pengguna', label: 'Pengguna & Hak Akses', icon: 'users' },
       { href: '/tampilan-menu', key: 'pengguna', activeKey: 'tampilan_menu', label: 'Pengaturan Tampilan Menu', icon: 'menu' },
       { href: '/desain-cetak', key: 'desain_cetak', label: 'Desain Templat Cetak', icon: 'printer' },
