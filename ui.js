@@ -170,7 +170,18 @@ function flashBlock(query) {
 }
 
 const NAV = [
-  { id: 'ringkasan', group: 'Ringkasan', icon: 'dashboard', items: [{ href: '/', key: 'dashboard', label: 'Dashboard', icon: 'dashboard' }] },
+  { id: 'ringkasan', group: 'Dashboard', icon: 'dashboard', items: [{ href: '/', key: 'dashboard', label: 'Dashboard', icon: 'dashboard' }] },
+  {
+    id: 'iuran', group: 'Grup Iuran', icon: 'coins', items: [
+      { href: '/iuran', key: 'iuran', label: 'Grup Iuran', icon: 'coins' },
+      { href: '/iuran/data', key: 'iuran', activeKey: 'iuran_data', label: 'Data Iuran', icon: 'card' },
+      { href: '/iuran/transaksi', key: 'iuran', activeKey: 'iuran_trx', label: 'Riwayat Transaksi Iuran', icon: 'receipt' },
+      { href: '/iuran/antrean', key: 'iuran', activeKey: 'iuran_queue', label: 'Antrean Posting Iuran', icon: 'clock' },
+      { href: '/pembayaran-online', key: 'iuran', activeKey: 'iuran_bayar_online', label: 'Pembayaran Online', icon: 'card' },
+      { href: '/iuran/pengingat', key: 'iuran', activeKey: 'iuran_pengingat', label: 'Jadwal Pengingat Tagihan', icon: 'whatsapp' },
+      { href: '/beasiswa', key: 'beasiswa', label: 'Beasiswa SPP', icon: 'target' }
+    ]
+  },
   {
     id: 'transaksi', group: 'Transaksi', icon: 'receipt', items: [
       { href: '/transaksi', key: 'transaksi', label: 'Transaksi Keuangan', icon: 'receipt' },
@@ -199,26 +210,6 @@ const NAV = [
     ]
   },
   {
-    id: 'iuran', group: 'Grup Iuran', icon: 'coins', items: [
-      { href: '/iuran', key: 'iuran', label: 'Grup Iuran', icon: 'coins' },
-      { href: '/iuran/data', key: 'iuran', activeKey: 'iuran_data', label: 'Data Iuran', icon: 'card' },
-      { href: '/iuran/transaksi', key: 'iuran', activeKey: 'iuran_trx', label: 'Riwayat Transaksi Iuran', icon: 'receipt' },
-      { href: '/iuran/antrean', key: 'iuran', activeKey: 'iuran_queue', label: 'Antrean Posting Iuran', icon: 'clock' },
-      { href: '/pembayaran-online', key: 'iuran', activeKey: 'iuran_bayar_online', label: 'Pembayaran Online', icon: 'card' },
-      { href: '/iuran/pengingat', key: 'iuran', activeKey: 'iuran_pengingat', label: 'Jadwal Pengingat Tagihan', icon: 'whatsapp' },
-      // Beasiswa SPP dipindahkan dari menu Kepegawaian ke kelompok Grup Iuran
-      { href: '/beasiswa', key: 'beasiswa', label: 'Beasiswa SPP', icon: 'target' },
-      // SPP dipisahkan dari menu Piutang dan diletakkan paling bawah pada kelompok Grup Iuran
-      { href: '/spp', key: 'piutang', activeKey: 'spp', label: 'SPP', icon: 'target' }
-    ]
-  },
-  {
-    id: 'komunikasi', group: 'Komunikasi Internal', icon: 'inbox', items: [
-      { href: '/catatan-pegawai', key: 'catatan', activeKey: 'catatan', label: 'Catatan Pegawai', icon: 'inbox' },
-      { href: '/catatan-orangtua', key: 'dashboard', activeKey: 'pesan_orangtua', label: 'Catatan Orang Tua', icon: 'users' }
-    ]
-  },
-  {
     id: 'kepegawaian', group: 'Kepegawaian & Payroll', icon: 'users', items: [
       { href: '/pegawai', key: 'pegawai', label: 'Data Pegawai', icon: 'users' },
       { href: '/payroll', key: 'payroll', label: 'Payroll & Leger Honor', icon: 'wallet' },
@@ -226,6 +217,12 @@ const NAV = [
       { href: '/payroll/kolom', key: 'payroll', activeKey: 'payroll_kolom', label: 'Pengaturan Kolom Leger', icon: 'settings' },
       { href: '/ekskul', key: 'ekskul', label: 'Honor Pembina Ekskul', icon: 'target' },
       { href: '/ekskul/antrean', key: 'ekskul', activeKey: 'ekskul_queue', label: 'Antrean Posting Ekskul', icon: 'clock' }
+    ]
+  },
+  {
+    id: 'komunikasi', group: 'Komunikasi Internal', icon: 'inbox', items: [
+      { href: '/catatan-pegawai', key: 'catatan', activeKey: 'catatan', label: 'Catatan Pegawai', icon: 'inbox' },
+      { href: '/catatan-orangtua', key: 'dashboard', activeKey: 'pesan_orangtua', label: 'Catatan Orang Tua', icon: 'users' }
     ]
   },
   {
@@ -239,13 +236,8 @@ const NAV = [
     ]
   },
   {
-    id: 'laporan', group: 'Laporan', icon: 'file', items: [
+    id: 'sistem', group: 'Laporan & Sistem', icon: 'settings', items: [
       { href: '/laporan', key: 'laporan', label: 'Laporan Keuangan', icon: 'file' },
-      { href: '/wa-gateway', key: 'pengguna', activeKey: 'wa_gateway', label: 'WA Gateway', icon: 'whatsapp' }
-    ]
-  },
-  {
-    id: 'sistem', group: 'Sistem', icon: 'settings', items: [
       { href: '/wa-gateway', key: 'pengguna', activeKey: 'wa_gateway', label: 'WA Gateway', icon: 'whatsapp' },
       { href: '/sekolah', key: 'identitas', label: 'Identitas Sekolah', icon: 'school' },
       { href: '/portal-publik', key: 'portal_publik', label: 'Portal Publik', icon: 'link' },
@@ -270,7 +262,6 @@ const NAV = [
     ]
   },
   {
-    // dokumen resmi layanan — teksnya diatur terpusat oleh Super Admin Pusat
     id: 'legal', group: 'Legalitas Layanan', icon: 'shield', defaultOpen: true, items: [
       { href: '/legal/tos', key: 'legal', activeKey: 'legal_tos', label: 'Syarat & Ketentuan Layanan', icon: 'file' },
       { href: '/legal/sla', key: 'legal', activeKey: 'legal_sla', label: 'Service Level Agreement (SLA)', icon: 'shield' }
