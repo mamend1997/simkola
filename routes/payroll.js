@@ -218,10 +218,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
           <button class="btn btn-sm" ${posted ? 'disabled' : ''}>${ui.icon('refresh')}Salin Data Bulan Sebelumnya</button></form>` : ''}
         <a class="btn btn-sm" href="${c.base}/payroll/slip?periode=${periode}">${ui.icon('printer')}Slip Gaji Pegawai</a>
         <a class="btn btn-sm" href="${c.base}/payroll/export?periode=${periode}">${ui.icon('download')}Export Leger ke Excel</a>
-        <a class="btn btn-sm" href="${c.base}/payroll/template">${ui.icon('download')}Template Excel</a>
-        <form method="get" action="${c.base}/payroll/cetak" target="_blank" class="flex" style="gap:6px">
-          <input type="hidden" name="periode" value="${periode}"><input type="hidden" name="mode" value="leger">
-          <select name="paper" style="width:112px"><option value="A4">Kertas A4</option><option value="F4">Kertas F4</option></select>
+        <a class="btn btn-sm" href="${c.base}/tarif-honor">${ui.icon('wallet')}Nominal Tunjangan</a>
+        <form method="get" action="${c.base}/payroll/cetak" target="_blank" style="display:inline">
+          <input type="hidden" name="periode" value="${periode}">
+          <input type="hidden" name="mode" value="leger">
+          <input type="hidden" name="paper" value="A4">
           <button class="btn btn-sm">${ui.icon('printer')}Cetak Leger</button>
         </form>
       </div>
