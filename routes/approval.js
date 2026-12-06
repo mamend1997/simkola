@@ -68,9 +68,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="kpi ic-orange"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Total Nilai Draf</div><div class="val" style="font-size:19px">${rupiah(total)}</div><div class="meta">Akumulasi seluruh draf</div></div>
         <div class="kpi ic-blue"><div class="ico">${ui.icon('shield')}</div><div class="lbl">Ambang Approval</div><div class="val" style="font-size:19px">${rupiah(threshold)}</div><div class="meta">Pengeluaran di atas nilai ini butuh persetujuan</div></div>
       </div>
-      <div class="alert info mb-3">${ui.icon('info')}<div><b>System Approval:</b> transaksi pengeluaran berstatus <b>DRAF / PENDING APPROVAL</b> dan
-        <b>tidak memotong saldo BKU</b> sampai disetujui. Setelah disetujui, transaksi langsung terposting dan memengaruhi saldo BKU.</div></div>
+      <div class="toolbar mb-3">
+        <button type="button" class="btn btn-sm" data-open="mApprovalThreshold">${ui.icon('shield')}Atur Batas Nominal Approval</button>
+      </div>
       ${list.length ? list.map(card).join('') : `<div class="card">${ui.emptyState('Tidak ada draf menunggu persetujuan', 'Semua pengeluaran sudah diproses. Draf baru akan muncul di sini beserta notifikasi saat Anda login.')}</div>`}
+      ${ui.modal('mApprovalThreshold', {
+        title: 'Atur Batas Nominal Approval',
+        body: `<form method="post" action="${c.base}/approval/threshold" id="fApprovalThreshold">
+          <div class="field"><label>Batas Nominal Pengeluaran yang Butuh Approval (Rp)</label>
+            ${ui.moneyInput('approval_threshold', threshold)}</div>
+        </form>`,
+        footer: `<button type="button" class="btn" data-close="mApprovalThreshold">Batal</button><button type="submit" class="btn btn-primary" form="fApprovalThreshold">Simpan</button>`
+      })}
       <div class="card">
         <div class="card-head"><div><h3>Riwayat Persetujuan</h3><div class="sub">40 keputusan terakhir</div></div></div>
         ${riwayat.length ? `<div class="table-wrap sticky-head"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>BKU</th><th>Uraian</th><th class="num">Nominal</th><th>Keputusan</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
@@ -82,6 +91,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         </tbody></table></div>` : `<div class="help">Belum ada riwayat persetujuan.</div>`}
       </div>`;
     page(req, res, { title: 'Persetujuan Pengeluaran', sub: 'Draf pengeluaran yang membutuhkan persetujuan Kepala Sekolah', active: 'approval', content });
+  });
+
+  post('/approval/threshold', (req, res) => {
+    if (!guard(req, res, 'pengguna', 'edit')) return;
+    const ambang = lib.parseMoney(req.body.approval_threshold);
+    dbm.setSetting('approval_threshold', String(ambang));
+    dbm.logAudit(req.user, 'EDIT', 'pengguna', `Batas nominal approval Rp ${ambang}`);
+    res.redirect(req.BASE + '/approval?ok=' + encodeURIComponent('Batas nominal approval diperbarui.'));
   });
 
   post('/approval/aksi', (req, res) => {

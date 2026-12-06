@@ -32,8 +32,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <div class="sub">Tarif per jam yang dipakai otomatis pada Leger Honor &amp; Slip Gaji</div></div>
           ${ro ? ui.badge('Hanya Lihat', 'gray') : ui.badge('Berlaku otomatis', 'green')}</div>
         <form method="post" action="${c.base}/tarif-honor">
-          <div class="alert info">${ui.icon('info')}<div>Semua komponen di bawah dihitung <b>otomatis</b> dari jumlah jam yang diisi pada leger
-            (kolom jam), lalu dikalikan tarif per jam di halaman ini. Perubahan tarif langsung dipakai pada perhitungan berikutnya.</div></div>
           <div class="row2">
             ${row('Tarif Standar Tugas Tambahan (Rp / Jam)', 'honor_tugas_jam', s.honor_tugas_jam || 50000,
               'Tarif cadangan bila nominal Pembantu Kepsek / Wali Kelas dikosongkan.')}
@@ -50,10 +48,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
             (Sertifikasi Rp 12.500 · Pembantu Kepsek &amp; Wali Kelas Rp 50.000).</div></div>
           ${ro ? '' : `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Pengaturan</button></div>`}
         </form>
-        <hr class="sep">
-        <div class="small muted">Seluruh tarif per jam (tugas tambahan, sertifikasi, pembantu kepsek &amp; wali kelas) hanya diatur di halaman ini
-          — tidak ada lagi kolom ganda pada Identitas Sekolah.
-          Contoh: 84 jam sertifikasi × ${rupiah(sert)} = <b>${rupiah(84 * sert)}</b>.</div>
       </div>
       <div class="card">
         <div class="card-head"><div><h3>Ringkasan Pemakaian Tarif</h3><div class="sub">Periode leger yang tersimpan</div></div></div>
@@ -131,13 +125,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
             <input type="radio" id="modeDark" name="mode_tema" value="dark" ${modeNow === 'dark' ? 'checked' : ''} ${ro ? 'disabled' : ''}>
             <label for="modeDark"><span class="dot"></span>🌙 Mode Gelap (Dark)</label>
           </div>
-          <div class="hint" style="margin-top:8px">Mode gelap memakai latar gelap kontras tinggi pada dashboard, tabel, formulir,
-            dan portal publik. Dokumen cetak tetap putih agar hasil cetak/PDF tidak berubah.</div>
           <hr class="sep">
           <div class="card-head" style="padding:0 0 8px"><div><h3>Nama Aplikasi</h3><div class="sub">Tampil pada bilah samping, judul tab browser &amp; halaman login</div></div></div>
           <div class="field"><label>Nama Aplikasi</label>
-            <input name="app_nama" value="${esc(appNama)}" maxlength="60" ${ro ? 'readonly' : ''} placeholder="SIMKEU Sekolah">
-            <div class="hint">Nama sekolah pada kop surat tetap diatur pada menu <a href="${c.base}/sekolah">Identitas Sekolah</a>.</div></div>
+            <input name="app_nama" value="${esc(appNama)}" maxlength="60" ${ro ? 'readonly' : ''} placeholder="SIMKEU Sekolah"></div>
           <div class="preview-theme">
             <div class="pt-card">
               <div class="pt-title">Pratinjau Warna</div>
@@ -166,9 +157,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </form>
         ${appLogo ? `<form method="post" action="${c.base}/tema/logo" data-confirm="Hapus logo aplikasi dan kembalikan ikon bawaan?"><input type="hidden" name="hapus" value="1">
           <button class="btn btn-danger btn-block mt-1">${ui.icon('trash')}Hapus Logo Aplikasi</button></form>` : ''}`}
-        <hr class="sep">
-        <div class="small muted">Logo <b>sekolah</b> (untuk kop surat &amp; favicon) diatur terpisah pada menu Identitas Sekolah.
-          Menu dapat digeser &amp; diganti judulnya di <a href="${c.base}/tampilan-menu">Pengaturan Tampilan Menu</a>.</div>
       </div>
     </div>`;
     page(req, res, { title: 'Tema & Branding Aplikasi', sub: 'Warna dasar, nama & logo aplikasi', active: 'tema', content });
