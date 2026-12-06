@@ -1143,6 +1143,34 @@ function bootstrap() {
     };
     for (const [k, v] of Object.entries(defaults)) setif.run(k, v);
 
+    // Migrasi urutan sidebar: atur urutan grup baru sekali, pertahankan judul/ikon kustom.
+    if (getSetting('mig_sidebar_urutan_v1', '') !== '1') {
+      let oldNav = {};
+      try { oldNav = JSON.parse(getSetting('nav_ui', '{}') || '{}') || {}; } catch (e) { oldNav = {}; }
+      const labels = (oldNav.labels && typeof oldNav.labels === 'object') ? { ...oldNav.labels } : {};
+      const icons = (oldNav.icons && typeof oldNav.icons === 'object') ? { ...oldNav.icons } : {};
+      const order = (oldNav.order && typeof oldNav.order === 'object') ? { ...oldNav.order } : {};
+      delete order['/spp'];
+      const groups = {
+        ringkasan: 1,
+        iuran: 2,
+        transaksi: 3,
+        piutang: 4,
+        akademik: 5,
+        kepegawaian: 6,
+        komunikasi: 7,
+        master: 8,
+        sistem: 9,
+        bantuan: 10,
+        legal: 11
+      };
+      setNavUi({ groups, order, labels, icons });
+      const hidden = String(getSetting('nav_hidden', '') || '')
+        .split(',').map(s => s.trim()).filter(s => s && s !== '/spp');
+      setSetting('nav_hidden', hidden.join(','));
+      setSetting('mig_sidebar_urutan_v1', '1');
+    }
+
     // secret tautan portal per siswa (dipakai {link_portal} pada pengingat WhatsApp)
     if (!String(getSetting('portal_token_secret', '') || '').trim()) {
       setSetting('portal_token_secret', require('crypto').randomBytes(24).toString('hex'));
