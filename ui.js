@@ -226,7 +226,7 @@ const NAV = [
     ]
   },
   {
-    id: 'master', group: 'Perencanaan & Master', icon: 'layers', items: [
+    id: 'master', group: 'Master Data', icon: 'layers', items: [
       { href: '/anggaran', key: 'anggaran', label: 'Anggaran RAPBS', icon: 'target' },
       { href: '/bku', key: 'bku', label: 'Master BKU', icon: 'book' },
       { href: '/coa', key: 'coa', label: 'Kode Rekening', icon: 'tag' },

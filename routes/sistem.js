@@ -204,19 +204,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
       ${c.can('pengguna', 'edit') ? `<div class="form-actions" style="border:0"><button class="btn btn-primary">${ui.icon('save')}Simpan Hak Akses</button></div>` : ''}
     </form>
 
-    <div class="card mt-3">
-      <div class="card-head"><div><h3>Pengaturan Sistem</h3></div>
-        <div class="toolbar">
-          <a class="btn btn-sm btn-primary" href="${c.base}/tarif-honor" title="Pengaturan Nominal Tunjangan &amp; Honor">${ui.icon('wallet')}Nominal Tunjangan &amp; Honor</a>
-          <a class="btn btn-sm" href="${c.base}/tampilan-menu">${ui.icon('menu')}Pengaturan Tampilan Navigation / Menu</a>
-        </div></div>
-      <form method="post" action="${c.base}/pengguna/settings">
-        <div class="field"><label>Registrasi Akun</label>
-          <input value="Ditutup — akun dibuat oleh Super Admin" readonly></div>
-        <div class="form-actions" style="border:0"><button class="btn btn-primary">${ui.icon('save')}Simpan Pengaturan</button></div>
-      </form>
-    </div>
-
     ${ui.modal('mAddUser', {
       title: 'Tambah Pengguna Baru', body: userForm(null, 'mAddUser'),
       footer: `<button class="btn" data-close="mAddUser">Batal</button><button class="btn btn-primary" form="fmAddUser">Simpan</button>`
@@ -310,12 +297,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
     })();
     dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui hak akses role Kepala Sekolah & Staff');
     res.redirect(req.BASE + '/pengguna?ok=' + encodeURIComponent('Hak akses diperbarui.'));
-  });
-
-  post('/pengguna/settings', (req, res) => {
-    if (!guard(req, res, 'pengguna', 'edit')) return;
-    dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui pengaturan sistem');
-    res.redirect(req.BASE + '/pengguna?ok=' + encodeURIComponent('Pengaturan sistem disimpan.'));
   });
 
   get('/wa-gateway', (req, res) => {
