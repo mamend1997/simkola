@@ -738,16 +738,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         : ui.emptyState('Pilih BKU untuk melihat laporan');
     } else if (r === 'neraca') {
       const n = neracaData(taId);
-      const rmode = req.query.get('rmode') === 'bku' ? 'bku' : 'gabung';
+      const rmode = 'gabung';
       actions = `<a class="btn" target="_blank" href="${c.base}/cetak/neraca?ta=${taId}&rmode=${rmode}">${ui.icon('printer')}Cetak PDF</a>
         ${canExport ? `<a class="btn btn-primary" href="${c.base}/export/neraca?ta=${taId}&rmode=${rmode}">${ui.icon('download')}Export Excel</a>` : ''}`;
-      const modeSel = `<div class="toggle-form" style="border:0;padding:0;margin-bottom:12px">
-        <div><div class="t-strong">Mode Tampilan Rekonsiliasi Kas</div>
-          <div class="t-sub">Pilih bentuk rekapitulasi yang ingin ditampilkan &amp; dicetak</div></div>
-        <div class="toolbar">
-          <a class="btn btn-sm ${rmode === 'gabung' ? 'btn-primary' : ''}" href="${c.base}/laporan?r=neraca&rmode=gabung&ta=${taId}">Mode A · Gabungan Kas</a>
-          <a class="btn btn-sm ${rmode === 'bku' ? 'btn-primary' : ''}" href="${c.base}/laporan?r=neraca&rmode=bku&ta=${taId}">Mode B · Rincian per BKU</a>
-        </div></div>`;
       const rekapKas = rmode === 'gabung'
         ? `<div class="table-wrap"><table><thead><tr><th>Komponen Kas</th><th class="num">Jumlah</th><th>Sumber</th></tr></thead><tbody>
             <tr><td class="t-strong">Kas Tunai</td><td class="num t-strong">${rupiah(n.aset.tunai)}</td><td class="t-sub">Rekap gabungan seluruh BKU (transaksi tunai + mutasi + penyesuaian)</td></tr>
@@ -759,8 +752,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
               <td>${x.status === 'aktif' ? ui.badge('Aktif', 'green') : ui.badge('Ditutup', 'gray')}</td>
               <td class="num">${rupiah(x.saldo)}</td></tr>`).join('')}
           </tbody><tfoot><tr><td colspan="3">TOTAL SALDO SELURUH BKU</td><td class="num">${rupiah(n.totalDana)}</td></tr></tfoot></table></div>`;
-      preview = `${modeSel}
-      <div class="t-strong mb-1">Rekapitulasi ${rmode === 'gabung' ? 'Kas Gabungan' : 'Saldo per Akun BKU'}</div>
+      preview = `<div class="t-strong mb-1">Rekapitulasi Kas Gabungan</div>
       ${rekapKas}
       <div class="split-2 mt-3">
         <div><div class="t-strong mb-1">Saldo Dana BKU</div><div class="table-wrap"><table><tbody>
@@ -1022,9 +1014,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
 
     const content = `<div class="tabs">${tabs}</div>
       <div class="between mb-2"><div class="flex">${taSel}</div><div class="toolbar">${actions}</div></div>
-      <div class="card">${preview}</div>
-      <p class="help mt-2">Semua dokumen cetak otomatis memakai kop sekolah dan lembar pengesahan tanda tangan Bendahara &amp; Kepala Sekolah. Pilih "Save as PDF" pada dialog cetak untuk menyimpan berkas PDF.</p>`;
-    page(req, res, { title: 'Laporan & Export', sub: 'BKU, rekonsiliasi kas, LRA, piutang, SPP — PDF dan Excel', active: 'laporan', content });
+      <div class="card">${preview}</div>`;
+    page(req, res, { title: 'Laporan Keuangan', sub: '', active: 'laporan', content });
   });
 
   /* ---------- cetak (print view) ---------- */
@@ -1084,7 +1075,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const taId = req.query.get('ta') || (c.taId || (dbm.activeTahun() || {}).id);
     const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
     const n = neracaData(taId);
-    const rmode = req.query.get('rmode') === 'bku' ? 'bku' : 'gabung';
+    const rmode = 'gabung';
     const rekap = rmode === 'gabung'
       ? `<table class="doc-tbl"><thead><tr><th>KOMPONEN KAS</th><th style="width:150px">JUMLAH (Rp)</th></tr></thead><tbody>
           <tr><td>Kas Tunai (gabungan seluruh BKU)</td><td class="num">${num(n.aset.tunai)}</td></tr>
@@ -1375,10 +1366,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const ta = db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(taId) || {};
     const n = neracaData(taId);
     const aset = n.asetRows;
-    const rmode = req.query.get('rmode') === 'bku' ? 'bku' : 'gabung';
+    const rmode = 'gabung';
     const rows = [...head(c.settings),
     [{ v: 'REKONSILIASI KAS', bold: true }],
-    [rmode === 'gabung' ? 'Mode A: Rekap gabungan Kas Tunai & Kas di Bank' : 'Mode B: Rincian saldo per akun BKU'],
+    ['Mode A: Rekap gabungan Kas Tunai & Kas di Bank'],
     [`Tahun Ajaran: ${ta.nama || '-'}`, '', '', `Per ${tglID(todayISO())}`], [],
     [{ v: 'SALDO DANA BKU', bold: true }, { v: 'JUMLAH', bold: true }, '', { v: 'ASET AKTUAL RIIL', bold: true }, { v: 'JUMLAH', bold: true }]];
     const max = Math.max(n.dana.length, aset.length);
