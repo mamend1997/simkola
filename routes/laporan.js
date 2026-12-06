@@ -682,16 +682,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const pbku = (req.query.getAll ? req.query.getAll('bku') : []).map(Number).filter(Boolean);
     const pMode = ['detail', 'tanggal'].includes(req.query.get('pmode') || '') ? req.query.get('pmode') : 'orang';
 
-    const tabs = [
-      ['bku', 'Buku Kas Umum (BKU)'], ['neraca', 'Rekonsiliasi Kas'],
-      ['lra', 'Realisasi Anggaran (LRA)'], ['piutang', 'Piutang'], ['spp', 'SPP'],
-      ['tunggakan', 'Tunggakan per Tingkat'],
-      ['sertifikasi', 'Piutang Sertifikasi'],
-      ['lainnya', 'Piutang Lainnya'],
-      ['aruskas', 'Laporan Arus Kas']
-    ].concat(pBooks.length ? [['pembantu', 'Buku Pembantu & Rekap']] : [])
-      .map(([k, l]) => `<a href="${c.base}/laporan?r=${k}" class="${r === k ? 'on' : ''}">${l}</a>`).join('');
-
     const taSel = `<div class="field" style="min-width:180px"><label>Tahun Ajaran</label>
       <form method="get" action="${c.base}/laporan"><input type="hidden" name="r" value="${esc(r)}"><select name="ta" data-autosubmit>${taList.map(t => `<option value="${t.id}" ${String(t.id) === String(taId) ? 'selected' : ''}>${esc(t.nama)}</option>`).join('')}</select></form></div>`;
 
@@ -1012,10 +1002,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         `;
     }
 
-    const content = `<div class="tabs">${tabs}</div>
-      <div class="between mb-2"><div class="flex">${taSel}</div><div class="toolbar">${actions}</div></div>
+    const activeMap = {
+      bku: 'laporan_bku', neraca: 'laporan_neraca', lra: 'laporan_lra', pembantu: 'laporan_pembantu',
+      aruskas: 'laporan_aruskas', spp: 'laporan_spp', tunggakan: 'laporan_tunggakan',
+      piutang: 'laporan_piutang', sertifikasi: 'laporan_sertifikasi', lainnya: 'laporan_lainnya'
+    };
+    const content = `<div class="between mb-2"><div class="flex">${taSel}</div><div class="toolbar">${actions}</div></div>
       <div class="card">${preview}</div>`;
-    page(req, res, { title: 'Laporan Keuangan', sub: '', active: 'laporan', content });
+    page(req, res, { title: 'Laporan Keuangan', sub: '', active: activeMap[r] || 'laporan', content });
   });
 
   /* ---------- cetak (print view) ---------- */
