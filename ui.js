@@ -251,7 +251,6 @@ const NAV = [
       { href: '/desain-cetak', key: 'desain_cetak', label: 'Desain Templat Cetak', icon: 'printer' },
       { href: '/trash', key: 'trash', label: 'Kotak Sampah', icon: 'inbox' },
       { href: '/audit', key: 'audit', label: 'Audit Log', icon: 'shield' },
-      { href: '/audit-orphan', key: 'identitas', activeKey: 'audit_orphan', label: 'Audit Data Tersembunyi', icon: 'search' },
       { href: '/reset-tahun', key: 'identitas', activeKey: 'reset_tahun', label: 'Reset Data Tahun Ajaran', icon: 'refresh' },
       { href: '/backup', key: 'backup', label: 'Backup & Restore', icon: 'database' },
       { href: '/pengaturan-backup', key: 'backup', action: 'create', activeKey: 'backup_cloud', label: 'Pengaturan Auto-Backup', icon: 'cloud' },
