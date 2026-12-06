@@ -153,8 +153,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
         rows += '</tr>';
       }
       return `<div class="card mb-3">
-        <div class="card-head"><div><h3>${esc(dbm.ROLE_LABEL[role])}</h3><div class="sub">Hak akses per modul · ${role === 'kepala_sekolah' ? 'read-only + approval + export laporan'
-        : 'hanya input transaksi pada BKU aktif'}</div></div>
+        <div class="card-head"><div><h3>${esc(dbm.ROLE_LABEL[role])}</h3></div>
           <label class="check small">${c.can('pengguna', 'edit') ? `<input type="checkbox" data-toggle-col="${role}" ${'title="Centang / hapus semua untuk role ini"'}> Pilih semua` : ''}</label></div>
         <div class="table-wrap"><table class="matrix"><thead><tr><th>Modul</th>${dbm.ACTIONS.map(a => `<th class="center">${ACTION_LABEL[a]}</th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody></table></div></div>`;
@@ -168,7 +167,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Daftar Pengguna</h3><div class="sub">Kelola akun, role, dan status aktif</div></div>
+      <div class="card-head"><div><h3>Daftar Pengguna</h3></div>
         <div class="toolbar">
           <input placeholder="Cari nama / email" data-table-search="#tblUser" style="width:220px">
           ${c.can('pengguna', 'create') ? ui.openModalBtn('mAddUser', 'Tambah Pengguna') : ''}
@@ -198,67 +197,22 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
       ${late.html()}
     </div>
 
-    <div class="between mb-2"><div><h3>Pengaturan Hak Akses per Role (Permission Matrix)</h3>
-      <div class="sub muted small">Super Admin / Bendahara Utama selalu memiliki akses penuh. Ubah centang lalu simpan.</div></div></div>
+    <div class="between mb-2"><div><h3>Pengaturan Hak Akses per Role</h3></div></div>
     <form method="post" action="${c.base}/pengguna/permissions">
       ${matrixTable('kepala_sekolah')}
       ${matrixTable('staff')}
-      <div class="alert info" style="margin:12px 0 0">${ui.icon('shield')}<div><b>Role akun sekolah:</b> Super Admin / Bendahara Utama (akses penuh),
-        Kepala Sekolah (baca + persetujuan), dan Staff / Staf Inputer (input transaksi pada BKU aktif).
-        Role <b>Akun Demo</b> sudah dihapus dari seluruh modul.</div></div>
-      ${c.can('pengguna', 'edit') ? `<div class="form-actions" style="border:0"><button class="btn btn-primary">${ui.icon('save')}Simpan Permission Matrix</button></div>` : ''}
+      ${c.can('pengguna', 'edit') ? `<div class="form-actions" style="border:0"><button class="btn btn-primary">${ui.icon('save')}Simpan Hak Akses</button></div>` : ''}
     </form>
 
     <div class="card mt-3">
-      <div class="card-head"><div><h3>Pengaturan Sistem</h3><div class="sub">Ambang approval, nominal tunjangan &amp; registrasi</div></div>
+      <div class="card-head"><div><h3>Pengaturan Sistem</h3></div>
         <div class="toolbar">
           <a class="btn btn-sm btn-primary" href="${c.base}/tarif-honor" title="Pengaturan Nominal Tunjangan &amp; Honor">${ui.icon('wallet')}Nominal Tunjangan &amp; Honor</a>
           <a class="btn btn-sm" href="${c.base}/tampilan-menu">${ui.icon('menu')}Pengaturan Tampilan Navigation / Menu</a>
         </div></div>
       <form method="post" action="${c.base}/pengguna/settings">
-        <div class="row2">
-          <div class="field"><label>Batas Nominal Pengeluaran yang Butuh Approval (Rp)</label>
-            ${ui.moneyInput('approval_threshold', dbm.getSetting('approval_threshold', '5000000'))}
-            <div class="hint">Pengeluaran di atas nominal ini berstatus <b>Pending</b> sampai disetujui Kepala Sekolah.</div></div>
-          <div class="field"><label>Registrasi Akun</label>
-            <input value="Ditutup — akun dibuat oleh Super Admin" readonly>
-            <div class="hint">Pendaftaran mandiri dari halaman login sudah tidak tersedia.</div></div>
-        </div>
-        <hr class="sep">
-        <div class="t-strong mb-1">Portal Publik &amp; OTP WhatsApp</div>
-        <div class="alert info">${ui.icon('link')}<div>Status tayang ketiga portal (tagihan siswa, piutang pegawai, slip gaji) beserta judul tab
-          &amp; sub-judul bannernya kini diatur pada menu <a href="${c.base}/portal-publik"><b>Portal Publik</b></a>.</div></div>
-        <div class="row3">
-          <div class="field"><label>Portal Cek Tagihan Siswa</label>
-            <a class="btn btn-sm btn-block" href="${c.publicAbsUrl('/' + dbm.portalSlugs().siswa)}" target="_blank" rel="noopener">${ui.icon('eye')}Buka halaman</a>
-            <div class="hint"><code>${dbm.portalSlugs().siswa}</code></div></div>
-          <div class="field"><label>Portal Piutang Pegawai</label>
-            <a class="btn btn-sm btn-block" href="${c.publicAbsUrl('/' + dbm.portalSlugs().pegawai)}" target="_blank" rel="noopener">${ui.icon('eye')}Buka halaman</a>
-            <div class="hint"><code>${dbm.portalSlugs().pegawai}</code></div></div>
-          <div class="field"><label>Portal Slip Gaji Pegawai</label>
-            <a class="btn btn-sm btn-block" href="${c.publicAbsUrl('/' + dbm.portalSlugs().slip)}" target="_blank" rel="noopener">${ui.icon('eye')}Buka halaman</a>
-            <div class="hint"><code>${dbm.portalSlugs().slip}</code></div></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label>URL Gateway WhatsApp (OTP)</label>
-            <input name="wa_api_url" value="${esc(dbm.getSetting('wa_api_url', ''))}" placeholder="https://api.fonnte.com/send">
-            <div class="hint">Endpoint HTTP POST pengirim pesan WhatsApp (mis. Fonnte / Wablas / gateway internal).</div></div>
-          <div class="field"><label>Token / API Key Gateway</label>
-            <input name="wa_api_token" value="${esc(dbm.getSetting('wa_api_token', ''))}" placeholder="token rahasia">
-            <div class="hint">Dikirim sebagai header <code>Authorization</code>. Kosongkan bila gateway tidak memerlukan token.</div></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label>Format Body Gateway</label>
-            <select name="wa_api_payload">
-              <option value="form" ${dbm.getSetting('wa_api_payload', 'form') === 'form' ? 'selected' : ''}>form-urlencoded (target, message)</option>
-              <option value="json" ${dbm.getSetting('wa_api_payload', 'form') === 'json' ? 'selected' : ''}>JSON (target, message)</option>
-            </select></div>
-          <div class="field"><label>Mode Uji Tanpa Gateway</label>
-            <label class="check"><input type="checkbox" name="wa_demo_tampil" value="1" ${dbm.getSetting('wa_demo_tampil', '1') === '1' ? 'checked' : ''}> Tampilkan kode OTP di layar bila gateway belum diatur</label>
-            <div class="hint">Untuk pengujian. <b>Matikan</b> setelah gateway WhatsApp aktif agar kode tidak tampil ke publik.</div></div>
-        </div>
-        <div class="alert info">${ui.icon('info')}<div>Kode OTP 4 digit dikirim ke nomor WhatsApp pada <b>master Data Pegawai</b>.
-          Pastikan setiap pegawai memiliki <b>tanggal lahir</b> &amp; <b>nomor WhatsApp aktif</b> agar dapat memakai portal.</div></div>
+        <div class="field"><label>Registrasi Akun</label>
+          <input value="Ditutup — akun dibuat oleh Super Admin" readonly></div>
         <div class="form-actions" style="border:0"><button class="btn btn-primary">${ui.icon('save')}Simpan Pengaturan</button></div>
       </form>
     </div>
@@ -271,7 +225,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
       title: 'Edit Pengguna', body: userForm(editU, 'mEditUser'),
       footer: `<button class="btn" data-close="mEditUser">Batal</button><button class="btn btn-primary" form="fmEditUser">Simpan</button>`
     }).replace('class="modal" id="mEditUser"', 'class="modal show" id="mEditUser"') : ''}`;
-    page(req, res, { title: 'Pengguna & Hak Akses', sub: 'Manajemen akun, role, dan permission matrix', active: 'pengguna', content });
+    page(req, res, { title: 'Pengguna & Hak Akses', sub: '', active: 'pengguna', content });
   });
 
   post('/pengguna/save', async (req, res) => {
@@ -354,24 +308,47 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, permissionMa
         }
       }
     })();
-    dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui permission matrix role Kepala Sekolah & Staff');
-    res.redirect(req.BASE + '/pengguna?ok=' + encodeURIComponent('Permission matrix diperbarui.'));
+    dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui hak akses role Kepala Sekolah & Staff');
+    res.redirect(req.BASE + '/pengguna?ok=' + encodeURIComponent('Hak akses diperbarui.'));
   });
 
   post('/pengguna/settings', (req, res) => {
     if (!guard(req, res, 'pengguna', 'edit')) return;
-    const ambang = lib.parseMoney(req.body.approval_threshold);
-    dbm.setSetting('approval_threshold', String(ambang));
-    if (req.body.wa_api_url !== undefined) {
-      dbm.setSetting('wa_api_url', String(req.body.wa_api_url || '').trim());
-      dbm.setSetting('wa_api_token', String(req.body.wa_api_token || '').trim());
-      dbm.setSetting('wa_api_payload', req.body.wa_api_payload === 'json' ? 'json' : 'form');
-      dbm.setSetting('wa_demo_tampil', req.body.wa_demo_tampil ? '1' : '0');
-      /* status tayang portal publik diatur di menu Portal Publik (/portal-publik),
-         bukan di sini — jangan menulis portal_* dari form ini agar tidak saling menimpa. */
-    }
-    dbm.logAudit(req.user, 'EDIT', 'pengguna', `Pengaturan sistem: ambang approval Rp ${ambang}${req.body.wa_api_url !== undefined ? ' + gateway WhatsApp & OTP' : ''}`);
+    dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui pengaturan sistem');
     res.redirect(req.BASE + '/pengguna?ok=' + encodeURIComponent('Pengaturan sistem disimpan.'));
+  });
+
+  get('/wa-gateway', (req, res) => {
+    guard(req, res, 'pengguna', 'view');
+    const c = ctx(req);
+    const ro = !c.can('pengguna', 'edit');
+    const content = `<div class="card">
+      <div class="card-head"><div><h3>WA Gateway</h3></div></div>
+      <form method="post" action="${c.base}/wa-gateway">
+        <div class="field"><label>URL Gateway WhatsApp (OTP)</label>
+          <input name="wa_api_url" value="${esc(dbm.getSetting('wa_api_url', ''))}" placeholder="https://api.example.com/send" ${ro ? 'readonly' : ''}></div>
+        <div class="field"><label>Token / API Key Gateway</label>
+          <input name="wa_api_token" value="${esc(dbm.getSetting('wa_api_token', ''))}" placeholder="Token gateway" ${ro ? 'readonly' : ''}></div>
+        <div class="field"><label>Format Body Gateway</label>
+          <select name="wa_api_payload" ${ro ? 'disabled' : ''}>
+            <option value="form" ${dbm.getSetting('wa_api_payload', 'form') === 'form' ? 'selected' : ''}>Form</option>
+            <option value="json" ${dbm.getSetting('wa_api_payload', 'form') === 'json' ? 'selected' : ''}>JSON</option>
+          </select></div>
+        <label class="check"><input type="checkbox" name="wa_demo_tampil" value="1" ${dbm.getSetting('wa_demo_tampil', '1') === '1' ? 'checked' : ''} ${ro ? 'disabled' : ''}> Mode Uji OTP Gateway</label>
+        ${ro ? '' : `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Pengaturan</button></div>`}
+      </form>
+    </div>`;
+    page(req, res, { title: 'WA Gateway', sub: '', active: 'wa_gateway', content });
+  });
+
+  post('/wa-gateway', (req, res) => {
+    if (!guard(req, res, 'pengguna', 'edit')) return;
+    dbm.setSetting('wa_api_url', String(req.body.wa_api_url || '').trim());
+    dbm.setSetting('wa_api_token', String(req.body.wa_api_token || '').trim());
+    dbm.setSetting('wa_api_payload', req.body.wa_api_payload === 'json' ? 'json' : 'form');
+    dbm.setSetting('wa_demo_tampil', req.body.wa_demo_tampil ? '1' : '0');
+    dbm.logAudit(req.user, 'EDIT', 'pengguna', 'Memperbarui pengaturan WA Gateway');
+    res.redirect(req.BASE + '/wa-gateway?ok=' + encodeURIComponent('Pengaturan WA Gateway disimpan.'));
   });
 
   /* ================= PENGATURAN TAMPILAN MENU (SIDEBAR) ================= */
