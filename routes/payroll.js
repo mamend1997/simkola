@@ -219,6 +219,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <a class="btn btn-sm" href="${c.base}/payroll/slip?periode=${periode}">${ui.icon('printer')}Slip Gaji Pegawai</a>
         <a class="btn btn-sm" href="${c.base}/payroll/export?periode=${periode}">${ui.icon('download')}Export Leger ke Excel</a>
         <a class="btn btn-sm" href="${c.base}/tarif-honor">${ui.icon('wallet')}Nominal Tunjangan</a>
+        <a class="btn btn-sm" href="${c.base}/payroll/kolom">${ui.icon('settings')}Atur Kolom</a>
         <form method="get" action="${c.base}/payroll/cetak" target="_blank" style="display:inline">
           <input type="hidden" name="periode" value="${periode}">
           <input type="hidden" name="mode" value="leger">
