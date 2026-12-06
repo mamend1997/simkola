@@ -255,24 +255,21 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const content = `<div class="split">
       <div>
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Informasi Umum &amp; Kontak</h3>
-            <div class="sub">Data pokok sekolah yang dipakai pada kop surat, kwitansi, laporan &amp; portal publik</div></div>
+          <div class="card-head"><div><h3>Informasi Umum &amp; Kontak</h3></div>
             ${ro ? ui.badge('Hanya Lihat', 'gray') : ui.badge('Identitas Resmi', 'orange')}</div>
           <form method="post" action="${c.base}/sekolah">
             ${fld('Nama Sekolah', 'sekolah_nama', s.sekolah_nama, '', 'required maxlength="150"')}
             <div class="row2">
-              ${fld('NPSN (Nomor Pokok Sekolah Nasional)', 'sekolah_npsn', ident.npsn,
-        'Wajib <b>8 digit angka</b> dan unik antar sekolah. Muncul di kop surat &amp; footer portal.',
+              ${fld('NPSN (Nomor Pokok Sekolah Nasional)', 'sekolah_npsn', ident.npsn, '',
         'inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="20211525"')}
-              ${fld('No. Telepon / WhatsApp Sekolah', 'sekolah_telp', ident.telp, 'Contoh: (0265) 773258 atau 0812xxxxxxx.', 'maxlength="40"')}
+              ${fld('No. Telepon / WhatsApp Sekolah', 'sekolah_telp', ident.telp, '', 'maxlength="40"')}
             </div>
             <div class="row2">
-              ${fld('Email Resmi Sekolah', 'sekolah_email', ident.email, 'Format email akan divalidasi otomatis.', 'type="email" maxlength="120" placeholder="info@sekolah.sch.id"')}
-              ${fld('Website Sekolah', 'sekolah_website', urlForInput(ident.website), 'Isi <b>tanpa</b> <code>https://</code> — contoh: <b>www.sekolah.sch.id</b> (protokol ditambahkan otomatis).', 'maxlength="150" placeholder="www.sekolah.sch.id"')}
+              ${fld('Email Resmi Sekolah', 'sekolah_email', ident.email, '', 'type="email" maxlength="120" placeholder="info@sekolah.sch.id"')}
+              ${fld('Website Sekolah', 'sekolah_website', urlForInput(ident.website), '', 'maxlength="150" placeholder="www.sekolah.sch.id"')}
             </div>
             <div class="field"><label>Alamat Lengkap Sekolah</label>
-              <textarea name="sekolah_alamat" rows="3" ${ro ? 'readonly' : ''} placeholder="Jalan, kelurahan, kecamatan, kabupaten, kode pos">${esc(s.sekolah_alamat || '')}</textarea>
-              <div class="hint">Baris baru akan ditampilkan sebagai baris terpisah pada kop surat.</div></div>
+              <textarea name="sekolah_alamat" rows="3" ${ro ? 'readonly' : ''} placeholder="Jalan, kelurahan, kecamatan, kabupaten, kode pos">${esc(s.sekolah_alamat || '')}</textarea></div>
             <hr class="sep">
             <div class="row2">
               ${fld('Nama Kepala Sekolah', 'sekolah_kepala', s.sekolah_kepala, '', 'maxlength="120"')}
@@ -287,8 +284,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h3>Legalitas &amp; Status</h3>
-            <div class="sub">Bentuk pendidikan, status, dan kepemilikan sekolah</div></div></div>
+          <div class="card-head"><div><h3>Legalitas &amp; Status</h3></div></div>
           <form method="post" action="${c.base}/sekolah">
             <input type="hidden" name="bagian" value="legalitas">
             <div class="row2">
@@ -296,28 +292,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
                 <select name="sekolah_bentuk" ${ro ? 'disabled' : ''}>
                   <option value="">— Pilih bentuk pendidikan —</option>
                   ${dbm.BENTUK_PENDIDIKAN.map(([k, v]) => `<option value="${k}" ${String(ident.bentuk) === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}
-                </select>
-                <div class="hint">Mengubah bentuk pendidikan ikut menyesuaikan preset tingkat kelas (dapat diatur ulang di
-                  <a href="${c.base}/kelas/tingkat">Kelas &amp; Tingkat</a>).</div></div>
+                </select></div>
               <div class="field"><label>Status Sekolah</label>
                 <div class="radio-cards" style="grid-template-columns:1fr 1fr">
                   ${dbm.STATUS_SEKOLAH.map((v, i) => `<input type="radio" id="st${i}" name="sekolah_status" value="${v}" ${String(ident.status) === v ? 'checked' : ''} ${ro ? 'disabled' : ''}>
                     <label for="st${i}"><span class="dot"></span>${esc(v)}</label>`).join('')}
-                </div>
-                <div class="hint">Status kelembagaan sekolah (Negeri / Swasta).</div></div>
+                </div></div>
             </div>
             <div class="row2">
               <div class="field"><label>Status Kepemilikan</label>
                 <input name="sekolah_kepemilikan" value="${esc(ident.kepemilikan)}" list="kepemilikanList" ${ro ? 'readonly' : ''} maxlength="80" placeholder="Yayasan / Pemerintah Daerah">
-                <datalist id="kepemilikanList">${dbm.KEPEMILIKAN_OPTIONS.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
-                <div class="hint">Contoh: Pemerintah Daerah, Yayasan, Kementerian Agama, Perorangan.</div></div>
+                <datalist id="kepemilikanList">${dbm.KEPEMILIKAN_OPTIONS.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div>
               <div class="field"><label>Tingkat Kelas Aktif</label>
-                <input type="text" value="${esc(dbm.tingkatAktif().join(', '))}" readonly>
-                <div class="hint">${dbm.tingkatAktif().length} tingkat aktif · atur di <a href="${c.base}/kelas/tingkat">Pengaturan Kelas &amp; Tingkat</a>.</div></div>
+                <input type="text" value="${esc(dbm.tingkatAktif().join(', '))}" readonly></div>
             </div>
-            <div class="alert info">${ui.icon('info')}<div><b>Kop Surat Resmi</b>, <b>Ukuran Kuitansi</b>, dan redaksional dokumen cetak kini diatur di
-              <a href="${c.base}/desain-cetak"><b>Desain Templat Cetak</b></a>. Alamat portal, slug, dan domain diatur di
-              <a href="${c.base}/portal-publik"><b>Portal Publik</b></a>.</div></div>
             <div class="form-actions">${ro ? '' : `<button class="btn btn-primary">${ui.icon('save')}Simpan Legalitas &amp; Status</button>`}</div>
           </form>
         </div>
@@ -330,12 +318,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <div class="doc" style="padding:14px;border:1px dashed var(--line-2);border-radius:12px;background:#fff">
             ${ui.kop(s)}
           </div>
-          <div class="small muted mt-2">Variabel dinamis yang dapat dipakai pada teks kop, kwitansi, dan templat cetak:
-            <code>{nama}</code> <code>{npsn}</code> <code>{bentuk}</code> <code>{status}</code> <code>{kepemilikan}</code>
-            <code>{alamat}</code> <code>{telp}</code> <code>{email}</code> <code>{website}</code>.</div>
         </div>
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Logo Sekolah</h3><div class="sub">PNG/JPG · maksimal 15 MB · otomatis dioptimalkan</div></div></div>
+          <div class="card-head"><div><h3>Logo Sekolah</h3></div></div>
           <div class="center" style="padding:14px 0 18px">
             ${s.sekolah_logo ? `<img src="${esc(s.sekolah_logo)}" alt="Logo" width="150" height="150" loading="lazy" decoding="async" style="max-width:150px;max-height:150px;object-fit:contain">`
         : `<div style="width:120px;height:120px;border-radius:50%;border:2px dashed var(--line-2);display:grid;place-items:center;margin:0 auto;color:var(--muted)">${ui.icon('school')}</div>
@@ -351,17 +336,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           </form>
           ${s.sekolah_logo ? `<form method="post" action="${c.base}/sekolah/logo" data-confirm="Hapus logo sekolah?"><input type="hidden" name="hapus" value="1">
             <button class="btn btn-danger btn-block mt-1">${ui.icon('trash')}Hapus Logo</button></form>` : ''}`}
-          <hr class="sep">
-          <div class="small muted">Logo otomatis dipakai pada: kop Laporan BKU, Rekonsiliasi Kas, Berita Acara, Kwitansi, favicon, dan portal publik.</div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div><h3>Menu Terkait</h3><div class="sub">Pengaturan tampilan &amp; publikasi</div></div></div>
-          <div class="list">
-            <a class="list-row" href="${c.base}/portal-publik"><div><div class="nm">Portal Publik</div><div class="mt">Slug alamat portal, subdomain &amp; custom domain</div></div><span class="ml-auto">${ui.icon('link')}</span></a>
-            <a class="list-row" href="${c.base}/desain-cetak"><div><div class="nm">Desain Templat Cetak</div><div class="mt">Kop surat resmi &amp; ukuran kuitansi</div></div><span class="ml-auto">${ui.icon('printer')}</span></a>
-            <a class="list-row" href="${c.base}/tema"><div><div class="nm">Tema &amp; Branding</div><div class="mt">Warna, logo aplikasi, mode terang/gelap</div></div><span class="ml-auto">${ui.icon('chart')}</span></a>
-            <a class="list-row" href="${c.base}/tampilan-menu"><div><div class="nm">Pengaturan Tampilan Menu</div><div class="mt">Urutan, judul &amp; ikon menu</div></div><span class="ml-auto">${ui.icon('menu')}</span></a>
-          </div>
         </div>
       </div>
     </div>`;
@@ -904,7 +878,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const ed = editId ? db.prepare('SELECT * FROM tahun_ajaran WHERE id=?').get(editId) : null;
     const late = modalCollector();
     const content = `<div class="card">
-      <div class="card-head"><div><h3>Master Tahun Ajaran</h3></div>
+      <div class="card-head" style="justify-content:flex-end">
         ${c.can('tahun_ajaran', 'create') ? ui.openModalBtn('mAdd', 'Tambah Tahun Ajaran') : ''}</div>
       ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Tahun Ajaran</th><th>Periode</th><th>Jumlah BKU</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>
         ${rows.map(r => {

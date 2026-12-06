@@ -240,7 +240,7 @@ const NAV = [
   },
   {
     id: 'sistem', group: 'Laporan & Sistem', icon: 'settings', items: [
-      { href: '/laporan', key: 'laporan', label: 'Laporan & Export', icon: 'file' },
+      { href: '/laporan', key: 'laporan', label: 'Laporan Keuangan', icon: 'file' },
       { href: '/sekolah', key: 'identitas', label: 'Identitas Sekolah', icon: 'school' },
       { href: '/portal-publik', key: 'portal_publik', label: 'Portal Publik', icon: 'link' },
       { href: '/tema', key: 'tema', label: 'Tema & Branding Aplikasi', icon: 'chart' },
@@ -975,7 +975,7 @@ ${css ? `<style>${css}</style>` : ''}
     <div class="doc-title"><h3>${esc(title)}</h3>${no ? `<div class="no">${esc(no)}</div>` : ''}</div>
     ${body}
   </div>
-  <div class="doc-actions no-print"><span class="help">Gunakan tombol Cetak / Simpan PDF lalu pilih "Save as PDF" untuk menyimpan berkas.</span></div>
+  <div class="doc-actions no-print"></div>
 </div>
 <script src="${base}/assets/app.js?v=${ASSET_V}" defer></script>
 </body></html>`;
