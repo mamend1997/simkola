@@ -236,8 +236,12 @@ const NAV = [
     ]
   },
   {
-    id: 'sistem', group: 'Laporan & Sistem', icon: 'settings', items: [
-      { href: '/laporan', key: 'laporan', label: 'Laporan Keuangan', icon: 'file' },
+    id: 'laporan', group: 'Laporan Keuangan', icon: 'file', items: [
+      { href: '/laporan', key: 'laporan', label: 'Laporan Keuangan', icon: 'file' }
+    ]
+  },
+  {
+    id: 'sistem', group: 'Pengaturan', icon: 'settings', items: [
       { href: '/wa-gateway', key: 'pengguna', activeKey: 'wa_gateway', label: 'WA Gateway', icon: 'whatsapp' },
       { href: '/sekolah', key: 'identitas', label: 'Identitas Sekolah', icon: 'school' },
       { href: '/portal-publik', key: 'portal_publik', label: 'Portal Publik', icon: 'link' },
