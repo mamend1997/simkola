@@ -540,14 +540,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div style="font-size:9pt">Periode Honor ${esc(dbm.periodeLabel(periode))} · ${list.length} pembina</div>
           ${postNote}
         </div>
-        <table class="tbl"><thead><tr>
-          <th style="width:8mm">No</th><th>Nama Pembina</th>
-          <th class="num" style="width:20mm">Jumlah Kehadiran</th>
-          <th class="num" style="width:24mm">Harga Satuan (Rp)</th>
-          <th class="num" style="width:26mm">Jumlah Diterima (Rp)</th>
-          <th style="width:34mm">Keterangan</th><th style="width:36mm">Tanda Terima / Tanda Tangan Penerima</th>
+        <table class="tbl ekskul-tbl"><colgroup>
+          <col style="width:4%"><col style="width:23%"><col style="width:10%"><col style="width:12%">
+          <col style="width:13%"><col style="width:12%"><col style="width:26%">
+        </colgroup><thead><tr>
+          <th>No</th><th>Nama Pembina</th>
+          <th>Jumlah<br>Kehadiran</th>
+          <th>Harga<br>Satuan (Rp)</th>
+          <th>Jumlah<br>Diterima (Rp)</th>
+          <th>Keterangan</th><th>Tanda Terima /<br>Tanda Tangan Penerima</th>
         </tr></thead><tbody>
-        ${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.nama_pembina)}</td>
+        ${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="name-cell">${esc(r.nama_pembina)}</td>
           <td class="num">${String(Number(r.kehadiran) || 0).replace('.', ',')}</td>
           <td class="num">${num(r.harga_satuan)}</td><td class="num">${num(r.jumlah)}</td>
           <td>${esc(r.keterangan || '-')}</td><td class="ttd-cell"></td></tr>`).join('')}
@@ -563,11 +566,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       pageCss: `@page{size:A4 ${orient === 'portrait' ? 'portrait' : 'landscape'};margin:11mm}
         .print-area{padding:0}
         .eks-break{page-break-after:always;break-after:page}
-        .tbl{width:100%;border-collapse:collapse;font-size:9pt}
-        .tbl th,.tbl td{border:1px solid #333;padding:1.5mm 2mm}
-        .tbl th{background:#FCEFE3;text-align:left;font-size:8.6pt}
-        .tbl .num{text-align:right}
-        .ttd-cell{height:9mm}
+        .tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}
+        .tbl th,.tbl td{border:1px solid #333;padding:1.2mm 1mm}
+        .ekskul-tbl thead th{text-transform:none !important;background:#FCEFE3;text-align:center;font-size:8pt;line-height:1.1;padding:.9mm .6mm}
+        .ekskul-tbl td.name-cell{white-space:nowrap}
+        .ekskul-tbl .num{text-align:right}
+        .ekskul-tbl .ttd-cell{height:9mm}
         thead{display:table-header-group} tr{page-break-inside:avoid}
         .sign-grid{margin-top:6mm}
         .grand-total{margin-top:4mm;text-align:right;font-size:10pt}`,
