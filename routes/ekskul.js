@@ -523,7 +523,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="nm">${esc(c.settings.sekolah_kepala || '...............................')}</div>
           <div>NIP. ${esc(c.settings.sekolah_nip_kepala || '.......................')}</div></div>
         <div class="sig"><div class="sig-head"><div>&nbsp;</div><div>&nbsp;</div></div><div class="space"></div><div class="nm">&nbsp;</div><div>&nbsp;</div></div>
-        <div class="sig"><div class="sig-head"><div>${esc(printcfg.tempatTanggal(dbm, tglID(todayISO())))}</div><div style="font-weight:600">${esc(EL.ttd_bendahara || 'Bendahara')}</div></div><div class="space"></div>
+        <div class="sig"><div class="sig-head"><div>${esc(printcfg.tempatTanggal(dbm, tglID(todayISO())))}</div><div style="font-weight:400">${esc(EL.ttd_bendahara || 'Bendahara')}</div></div><div class="space"></div>
           <div class="nm">${esc(c.settings.sekolah_bendahara || '...............................')}</div>
           <div>NIP. ${esc(c.settings.sekolah_nip_bendahara || '.......................')}</div></div>
       </div>`;
@@ -541,8 +541,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           ${postNote}
         </div>
         <table class="tbl ekskul-tbl"><colgroup>
-          <col style="width:4%"><col style="width:23%"><col style="width:10%"><col style="width:12%">
-          <col style="width:13%"><col style="width:12%"><col style="width:26%">
+          <col style="width:4%"><col style="width:22%"><col style="width:10%"><col style="width:12%">
+          <col style="width:13%"><col style="width:9%"><col style="width:30%">
         </colgroup><thead><tr>
           <th>No</th><th>Nama Pembina</th>
           <th>Jumlah<br>Kehadiran</th>
@@ -550,8 +550,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <th>Jumlah<br>Diterima (Rp)</th>
           <th>Keterangan</th><th>Tanda Terima /<br>Tanda Tangan Penerima</th>
         </tr></thead><tbody>
-        ${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="name-cell">${esc(r.nama_pembina)}</td>
-          <td class="num">${String(Number(r.kehadiran) || 0).replace('.', ',')}</td>
+        ${list.map((r, i) => `<tr><td class="num center">${i + 1}</td><td class="name-cell">${esc(r.nama_pembina)}</td>
+          <td class="num center">${String(Number(r.kehadiran) || 0).replace('.', ',')}</td>
           <td class="num">${num(r.harga_satuan)}</td><td class="num">${num(r.jumlah)}</td>
           <td>${esc(r.keterangan || '-')}</td><td class="ttd-cell"></td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="4">JUMLAH HONOR ${esc(jenis.toUpperCase())}</td><td class="num">${num(sub)}</td><td colspan="2"></td></tr></tfoot></table>
@@ -571,7 +571,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         .ekskul-tbl thead th{text-transform:none !important;background:#FCEFE3;text-align:center;font-size:8pt;line-height:1.1;padding:.9mm .6mm}
         .ekskul-tbl td.name-cell{white-space:nowrap}
         .ekskul-tbl .num{text-align:right}
-        .ekskul-tbl .ttd-cell{height:9mm}
+        .ekskul-tbl .center{text-align:center}
+        .ekskul-tbl .ttd-cell{height:18mm}
         thead{display:table-header-group} tr{page-break-inside:avoid}
         .sign-grid{margin-top:6mm}
         .grand-total{margin-top:4mm;text-align:right;font-size:10pt}`,
