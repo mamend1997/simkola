@@ -151,7 +151,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const pForm = (p, mid) => `<form method="post" action="${c.base}/piutang/save" id="f${mid}">
       <input type="hidden" name="id" value="${p ? p.id : ''}">
       <div class="row2">
-        <div class="field"><label>Nama Pegawai</label><input name="nama_pegawai" list="pegawaiList" value="${esc(p ? p.nama_pegawai : '')}" required placeholder="Pilih dari master pegawai atau ketik manual">
+        <div class="field"><label>Nama Pegawai</label>${ui.pihakInput('nama_pegawai', p ? p.nama_pegawai : '', 'required placeholder="Pilih dari master pegawai atau ketik manual"')}
           <div class="hint">Pilihan otomatis dari menu <b>Data Pegawai</b>.</div></div>
         <div class="field"><label>Tanggal Utang</label><input type="date" name="tanggal_utang" value="${esc(p ? p.tanggal_utang : todayISO())}" required></div>
       </div>
@@ -163,7 +163,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </form>`;
 
     const content = `
-    <datalist id="pegawaiList">${dbm.pegawaiList(true).map(p => `<option value="${esc(p.nama)}">${esc(p.jabatan || '')}</option>`).join('')}</datalist>
     <div class="kpi-grid piutang-kpi-grid mb-3">
       <div class="kpi ic-blue"><div class="ico">${ui.icon('card')}</div><div class="lbl">Sisa Piutang Pegawai</div><div class="val" style="font-size:19px">${rupiah(totalBelum)}</div><div class="meta">${piutang.filter(p => p.status === 'belum').length} pegawai belum lunas</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Total Sudah Dicicil</div><div class="val" style="font-size:19px">${rupiah(totalDibayar)}</div><div class="meta">Akumulasi seluruh cicilan</div></div>
@@ -396,7 +395,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="hint" id="file_b64-info">Baris judul (header) akan dicari otomatis.</div></div>
       </form>`,
       footer: `<button class="btn" data-close="mImport">Batal</button><button class="btn btn-primary" form="fImport">${ui.icon('upload')}Import Sekarang</button>`
-    }) : ''}`;
+    }) : ''}
+    ${ui.pihakData(dbm.pegawaiList(true))}`;
     page(req, res, { title: 'Piutang & Tagihan', sub: 'Piutang pegawai (bisa dicicil) dan rekap SPP siswa', active: 'piutang', content });
   });
 

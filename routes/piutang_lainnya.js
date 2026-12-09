@@ -101,7 +101,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <select name="kategori_id" required><option value="">— Pilih kategori —</option>${katOptions(p ? p.kategori_id : katFilter)}</select>
           <div class="hint">Kategori dibuat &amp; diubah pada tabel <b>Kategori Piutang Lainnya</b> di atas.</div></div>
         <div class="field"><label>Nama Pihak / Penerima</label>
-          <input name="nama" list="pegawaiListPln" value="${esc(p ? p.nama : '')}" required placeholder="Pilih dari master pegawai atau ketik manual"></div>
+          ${ui.pihakInput('nama', p ? p.nama : '', 'required placeholder="Pilih dari master pegawai atau ketik manual"')}</div>
       </div>
       <div class="row2">
         <div class="field"><label>Tanggal Utang / Tagihan</label><input type="date" name="tanggal" value="${esc(p ? p.tanggal : todayISO())}" required></div>
@@ -134,7 +134,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const modalsRekap = modalCollector();
 
     const content = `
-    <datalist id="pegawaiListPln">${dbm.pegawaiList(true).map(x => `<option value="${esc(x.nama)}">${esc(x.jabatan || '')}</option>`).join('')}</datalist>
     <div class="kpi-grid mb-3">
       <div class="kpi ic-blue"><div class="ico">${ui.icon('layers')}</div><div class="lbl">Total Piutang Lainnya</div><div class="val" style="font-size:19px">${rupiah(totalNominal)}</div><div class="meta">${rows.length} baris · ${kategoriList.length} kategori</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Total Sudah Dicicil</div><div class="val" style="font-size:19px">${rupiah(totalDibayar)}</div><div class="meta">Akumulasi pembayaran</div></div>
@@ -394,7 +393,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <button class="btn btn-primary" form="fImportPln">${ui.icon('upload')}Import Sekarang</button>`
     }) : ''}`;
 
-    page(req, res, { title: 'Piutang Lainnya', sub: 'Kategori piutang fleksibel, tagihan & pembayaran', active: MODUL, content });
+    page(req, res, { title: 'Piutang Lainnya', sub: 'Kategori piutang fleksibel, tagihan & pembayaran', active: MODUL, content: content + ui.pihakData(dbm.pegawaiList(true)) });
   });
 
   /* ================= bukti cetak ================= */

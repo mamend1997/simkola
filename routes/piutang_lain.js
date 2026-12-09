@@ -64,7 +64,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       <input type="hidden" name="id" value="${p ? p.id : ''}">
       <div class="row2">
         <div class="field"><label>Nama Pegawai</label>
-          <input name="nama" list="pegawaiListPl" value="${esc(p ? p.nama : '')}" required placeholder="Pilih dari master pegawai atau ketik manual">
+          ${ui.pihakInput('nama', p ? p.nama : '', 'required placeholder="Pilih dari master pegawai atau ketik manual"')}
           <div class="hint">Pilihan otomatis dari menu <b>Data Pegawai</b>.</div></div>
         <div class="field"><label>Tanggal Utang / Tagihan</label>
           <input type="date" name="tanggal" value="${esc(p ? p.tanggal : todayISO())}" required></div>
@@ -84,7 +84,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const modalsRekap = modalCollector();
 
     const content = `
-    <datalist id="pegawaiListPl">${dbm.pegawaiList(true).map(x => `<option value="${esc(x.nama)}">${esc(x.jabatan || '')}</option>`).join('')}</datalist>
     <div class="kpi-grid mb-3">
       <div class="kpi ic-blue"><div class="ico">${ui.icon('card')}</div><div class="lbl">Total Piutang Sertifikasi</div><div class="val" style="font-size:19px">${rupiah(totalNominal)}</div><div class="meta">${rows.length} baris tagihan</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Total Sudah Dicicil</div><div class="val" style="font-size:19px">${rupiah(totalDibayar)}</div><div class="meta">Akumulasi pembayaran</div></div>
@@ -288,7 +287,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       footer: `<a class="btn" href="${c.base}/piutang-lain/template">${ui.icon('download')}Template</a>
         <button class="btn" data-close="mImportPl">Batal</button>
         <button class="btn btn-primary" form="fImportPl">${ui.icon('upload')}Import Sekarang</button>`
-    }) : ''}`;
+    }) : ''}
+    ${ui.pihakData(dbm.pegawaiList(true))}`;
 
     page(req, res, { title: 'Piutang Lain-lain (Sertifikasi)', sub: 'Tagihan & pembayaran sertifikasi pegawai', active: 'piutang_lain', content });
   });

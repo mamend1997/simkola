@@ -87,7 +87,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <input name="jenis" list="jenisEkskulList" value="${esc(r ? (r.jenis || '') : '')}" placeholder="Pramuka / Paskibra / PMR / Futsal">
           <div class="hint">Contoh: Pembina Pramuka, Pembina Paskibra.</div></div>
         <div class="field"><label>Nama Pembina</label>
-          <input name="nama_pembina" list="pegawaiList" value="${esc(r ? r.nama_pembina : '')}" required placeholder="Pilih dari Data Pegawai atau ketik manual">
+          ${ui.pihakInput('nama_pembina', r ? r.nama_pembina : '', 'required placeholder="Pilih dari Data Pegawai atau ketik manual"')}
           <div class="hint">Dropdown otomatis dari <a href="${c.base}/pegawai">Data Pegawai</a>, tetap bisa diketik manual.</div></div>
       </div>
       <div class="row2">
@@ -110,7 +110,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     /* form grid: banyak pembina sekaligus dalam satu periode & jenis ekskul */
     const gridRow = (i) => `<tr data-ekskul-row>
       <td class="row-no">${i}</td>
-      <td><input name="nama_pembina" list="pegawaiList" placeholder="Nama pembina"></td>
+      <td>${ui.pihakInput('nama_pembina', '', 'placeholder="Pilih dari Data Pegawai atau ketik manual"')}</td>
       <td style="width:105px"><input type="text" inputmode="decimal" name="kehadiran" data-kehadiran placeholder="12"></td>
       <td style="width:135px">${ui.moneyInput('harga_satuan', '', 'data-harga')}</td>
       <td class="col-jumlah"><input type="text" data-jumlah readonly value=""></td>
@@ -185,8 +185,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         : ui.emptyState('Belum ada item honor', 'Tambahkan pembina ekstrakurikuler beserta jumlah kehadiran & harga satuan.')}
       ${late.html()}
     </div>
-    <datalist id="pegawaiList">${pegawai.map(p => `<option value="${esc(p.nama)}">`).join('')}</datalist>
     <datalist id="jenisEkskulList">${jenisList.map(j => `<option value="${esc(j)}">`).join('')}</datalist>
+    ${ui.pihakData(pegawai)}
     ${editable ? ui.modal('mAddEkskul', {
       title: 'Input Honor Pembina Ekskul (Tabel Grid)', body: gridForm(), wide: true,
       footer: `<button class="btn" data-close="mAddEkskul">Batal</button><button class="btn btn-primary" form="fmGrid">${ui.icon('save')}Simpan Semua Baris</button>`
@@ -324,6 +324,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     guard(req, res, 'ekskul', 'view');
     const c = ctx(req);
     const pending = dbm.ekskulPending();
+    const pegawai = dbm.pegawaiList(true);
     const bkuList = bukuss(c.taId);
     const editable = c.can('ekskul', 'edit');
     const late = modalCollector();
@@ -352,7 +353,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <input type="hidden" name="id" value="${r.id}">
       <div class="row2">
         <div class="field"><label>Jenis Ekstrakurikuler</label><input name="jenis" list="jenisEkskulList2" value="${esc(r.jenis || '')}"></div>
-        <div class="field"><label>Nama Pembina</label><input name="nama_pembina" list="pegawaiList2" value="${esc(r.nama_pembina)}" required></div>
+        <div class="field"><label>Nama Pembina</label>${ui.pihakInput('nama_pembina', r.nama_pembina, 'required placeholder="Pilih dari Data Pegawai atau ketik manual"')}</div>
       </div>
       <div class="row3">
         <div class="field"><label>Periode Kinerja / Honor</label><input type="month" name="periode" value="${esc(r.periode)}" required ${r.status === 'posted' ? 'readonly' : ''}></div>
@@ -430,10 +431,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     }).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada yang terposting')}
     </div>
-    <datalist id="pegawaiList2">${dbm.pegawaiList(true).map(p => `<option value="${esc(p.nama)}">`).join('')}</datalist>
     <datalist id="jenisEkskulList2">${[...new Set(['Pramuka', 'Paskibra', 'PMR', 'Futsal', 'Basket', 'Seni Tari', 'Seni Musik', 'Rohis',
       ...db.prepare("SELECT DISTINCT jenis FROM ekskul_honor WHERE COALESCE(jenis,'')<>''").all().map(x => x.jenis)])].map(j => `<option value="${esc(j)}">`).join('')}</datalist>
-    ${late.html()}`;
+    ${late.html()}
+    ${ui.pihakData(pegawai)}`;
     page(req, res, { title: 'Antrean Posting Honor Ekskul', sub: 'Tinjau, edit & posting honor pembina ke BKU', active: 'ekskul_queue', content });
   });
 
