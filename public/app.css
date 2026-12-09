@@ -1833,7 +1833,7 @@ html[data-mode="dark"] .portal-head .portal-subtitle { color: #fff }
 .pihak-btn svg{width:16px;height:16px}
 .pihak-btn:hover{background:var(--o-50); color:var(--o-700)}
 .pihak-menu{
-  position:fixed; z-index:130; max-height:236px; overflow:auto; padding:4px;
+  position:fixed; z-index:20000; max-height:236px; overflow:auto; padding:4px;
   background:#fff; border:1px solid var(--line-2); border-radius:12px;
   box-shadow:0 20px 44px -18px rgba(42,26,18,.35);
 }

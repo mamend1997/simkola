@@ -1646,6 +1646,7 @@ function terbilang(n) {
       clone.querySelectorAll('[data-jumlah]').forEach(i => { i.value = ''; });
       tbody.appendChild(clone);
       ekskulBind(clone);
+      if (window.__simkeu && window.__simkeu.initPihak) window.__simkeu.initPihak(clone);
       renumber();
       const first = clone.querySelector('input[name="nama_pembina"]');
       if (first) first.focus();
@@ -3352,10 +3353,11 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
     if (!dataEl) return;
     let list = [];
     try { list = JSON.parse(dataEl.textContent || '[]') || []; } catch (e) { list = []; }
-    if (!Array.isArray(list) || !list.length) return;
+    if (!Array.isArray(list)) list = [];
 
     const low = s => String(s == null ? '' : s).toLowerCase();
     const escTxt = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const boundInputs = new WeakSet();
     let current = null;
 
     function close() {
@@ -3425,11 +3427,13 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
       close();
     }
 
-    $$('input[data-pihak]').forEach(input => {
+    function bind(input) {
+      if (boundInputs.has(input)) return;
       const wrap = input.closest('.pihak-pick');
       if (!wrap) return;
       const menu = wrap.querySelector('[data-pihak-menu]');
       if (!menu) return;
+      boundInputs.add(input);
       wrap.setAttribute('data-pihak-ready', '1');
       const st = { input, menu, wrap, active: -1, shown: [], q: '' };
 
@@ -3441,9 +3445,23 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
         draw(st); place(st);
       });
       input.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { close(); return; }
+        if (e.key === 'Escape') {
+          if (current && current.input === input) {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          }
+          return;
+        }
         if (!current || current.input !== input) {
-          if (e.key === 'ArrowDown') { e.preventDefault(); open(st); }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            open(st);
+            if (e.key === 'ArrowUp' && st.shown.length) {
+              st.active = st.shown.length - 1;
+              draw(st);
+            }
+          }
           return;
         }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -3455,27 +3473,49 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
           const el = menu.querySelector('[data-pihak-opt="' + st.active + '"]');
           if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
         } else if (e.key === 'Enter') {
-          if (st.active >= 0) { e.preventDefault(); pick(st, st.active); }
+          if (st.active >= 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            pick(st, st.active);
+          }
           else close();
         }
       });
       const btn = wrap.querySelector('[data-pihak-btn]');
-      if (btn) btn.addEventListener('click', e => {
-        e.preventDefault();
-        if (current && current.input === input) { close(); return; }
-        input.focus(); open(st);
-      });
+      if (btn) {
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', e => {
+          e.preventDefault();
+          if (current && current.input === input) { close(); return; }
+          open(st);
+          input.focus({ preventScroll: true });
+        });
+      }
       menu.addEventListener('mousedown', e => {
         const b = e.target.closest('[data-pihak-opt]');
         if (!b) return;
         e.preventDefault();
         pick(st, Number(b.dataset.pihakOpt));
       });
-    });
+    }
+
+    function bindAll(root) {
+      if (root.matches && root.matches('input[data-pihak]')) bind(root);
+      root.querySelectorAll('input[data-pihak]').forEach(bind);
+    }
+    if (window.__simkeu) window.__simkeu.initPihak = bindAll;
+    bindAll(document);
+    new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1) bindAll(node);
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
 
     document.addEventListener('mousedown', e => {
       if (!current) return;
-      if (current.menu.contains(e.target) || current.input.contains(e.target)) return;
+      if (current.menu.contains(e.target) || current.wrap.contains(e.target)) return;
       close();
     });
     window.addEventListener('resize', close);
