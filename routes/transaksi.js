@@ -332,12 +332,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       ${inlineTrx ? inlineFormHtml(inlineTrx) : ''}
       ${rows.length ? `<form id="fTrxMass" method="post" action="${c.base}/transaksi/hapus-masal">
         <input type="hidden" name="back" value="${esc(backPath)}">
-        <div class="between mb-1">
-          <div class="toolbar">
-            ${c.can('transaksi', 'delete') ? `<button class="btn btn-sm btn-danger" type="submit"
-              data-confirm-click="Hapus semua transaksi yang dicentang? Data dipindahkan ke Kotak Sampah dan dapat dipulihkan 30 hari.">
-              ${ui.icon('trash')}Hapus Terpilih</button>` : ''}
-          </div></div>
+        ${c.can('transaksi', 'delete') ? `<div class="trx-selection-bar" data-check-action-bar="trxIds" hidden>
+          <div class="trx-selection-count" aria-live="polite">Terpilih: <b data-check-count="trxIds">0</b> transaksi</div>
+          <button class="btn btn-danger" type="submit"
+            data-confirm-click="Hapus semua transaksi yang dicentang? Data dipindahkan ke Kotak Sampah dan dapat dipulihkan 30 hari.">
+            ${ui.icon('trash')}Hapus Terpilih</button>
+        </div>` : ''}
       </form>
       <div class="table-scroll tall" id="rekapTrx"><table><thead><tr>
         <th style="width:34px"><input type="checkbox" data-check-all-box="trxIds" title="Pilih semua"></th>

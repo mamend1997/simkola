@@ -105,6 +105,13 @@ const today = new Date().toISOString().slice(0, 10);
   ok('transaksi: baris ceklis tersedia', trxN > 0, String(trxN));
   const trxCounter = page.locator('[data-check-count="trxIds"]').first();
   ok('transaksi: penghitung awal 0', (await trxCounter.innerText()).trim() === '0');
+  const trxBar = page.locator('[data-check-action-bar="trxIds"]');
+  ok('transaksi: bar hapus tersembunyi tanpa pilihan', await trxBar.evaluate(el => el.hidden));
+  await trxBoxes.first().check();
+  ok('transaksi: bar hapus muncul dengan rincian satu pilihan',
+    !(await trxBar.evaluate(el => el.hidden)) && (await trxCounter.innerText()).trim() === '1');
+  await trxBoxes.first().uncheck();
+  ok('transaksi: bar hapus hilang setelah pilihan dikosongkan', await trxBar.evaluate(el => el.hidden));
   await page.locator('[data-check-all="trxIds"]').click();
   let checkedAll = true;
   for (let i = 0; i < trxN; i++) if (!(await trxBoxes.nth(i).isChecked())) checkedAll = false;

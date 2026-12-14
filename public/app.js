@@ -1406,6 +1406,9 @@ function terbilang(n) {
     $$('[data-check-count]').forEach(el => {
       el.textContent = String(ackMaster(el.dataset.checkCount, scopeRootOf(el)));
     });
+    $$('[data-check-action-bar]').forEach(bar => {
+      bar.hidden = ackMaster(bar.dataset.checkActionBar, scopeRootOf(bar)) === 0;
+    });
     // kotak "pilih semua" (dan tombol) ikut menyesuaikan diri terhadap isi grupnya
     $$('[data-check-all-box]').forEach(m => ackMaster(m.dataset.checkAllBox, scopeRootOf(m)));
     const out = document.getElementById('mutasiCount');
