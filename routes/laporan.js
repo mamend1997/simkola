@@ -1046,14 +1046,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <div><b>Periode:</b> ${d.from ? tglID(d.from) : 'Awal'} s.d. ${d.to ? tglID(d.to) : 'Akhir'}</div>
         <div><b>Rekap:</b> ${MODE_LABEL[mode]}</div>
       </div>
-      ${rekap ? `<table class="doc-tbl">
+      ${rekap ? `<table class="doc-tbl bku-print">
         <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th><th style="width:100px">Penerimaan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th></tr></thead>
         <tbody>
           <tr><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
           ${rekap.map(g => `<tr><td>${esc(g.label)}</td><td class="center">${g.n}</td><td class="num">${g.masuk ? num(g.masuk) : ''}</td><td class="num">${g.keluar ? num(g.keluar) : ''}</td><td class="num">${num(g.saldo)}</td></tr>`).join('')}
         </tbody>
         <tfoot><tr><td class="center">JUMLAH</td><td class="center">${d.rows.length}</td><td class="num">${num(d.totalIn)}</td><td class="num">${num(d.totalOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
-      </table>` : `<table class="doc-tbl">
+      </table>` : `<table class="doc-tbl bku-print">
         <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
           <tr><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
@@ -1070,7 +1070,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       ${ui.signBlock(c.settings, { tempat: '', tanggal: lib.tglID(d.to || todayISO()) })}`;
     res.html(ui.docPage({
       settings: c.settings, base: c.base, title: printcfg.labels(dbm, 'laporan_bku').judul || 'Laporan Buku Kas Umum',
-      no: `Buku: ${b.nama}`, body, backHref: '/laporan?r=bku', orient, selfPath: req.url
+      no: `Buku: ${b.nama}`, body, backHref: '/laporan?r=bku', orient, selfPath: req.url,
+      css: '@media print{table.bku-print th,table.bku-print td{padding:2px 5px;line-height:1.05;font-size:11px}table.bku-print th{font-size:10px}}'
     }));
   });
 
