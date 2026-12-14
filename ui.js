@@ -68,13 +68,12 @@ function identitasFooter(settings) {
   if (String(s.sekolah_website || '').trim()) parts.push(String(s.sekolah_website).trim());
   return parts.join(' • ');
 }
-/** URL Google Fonts (Inter) — permintaan dimulai setelah halaman selesai dimuat */
-const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+/** koneksi awal ke Google Fonts tanpa mengunduh font di setiap halaman.
+ * Font Inter tetap memakai fallback lokal agar browser tidak menunggu request eksternal. */
 function fontLinks() {
   return `<link rel="preconnect" href="https://fonts.googleapis.com">`
     + `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`
-    + `<link rel="dns-prefetch" href="https://fonts.googleapis.com"><link rel="dns-prefetch" href="https://fonts.gstatic.com">`
-    + `<script>(function(){var loadFont=function(){var link=document.createElement('link');link.rel='stylesheet';link.href='${FONT_HREF}';document.head.appendChild(link);};if(document.readyState==='complete'){setTimeout(loadFont,0);}else{window.addEventListener('load',loadFont,{once:true});}})();</script>`;
+    + `<link rel="dns-prefetch" href="https://fonts.googleapis.com"><link rel="dns-prefetch" href="https://fonts.gstatic.com">`;
 }
 /** preconnect ke host CDN logo/gambar (mempercepat LCP) */
 function originOf(url) {
@@ -1020,11 +1019,11 @@ ${css ? `<style>${css}</style>` : ''}
 }
 
 /** lembar cetak bebas (leger honor, slip gaji) dengan ukuran kertas khusus */
-function printPage({ settings, base, title, body, backHref = '/', pageCss = '', backLabel = 'Kembali', extraActions = '', bodyClass = 'print-page', orient = 'portrait', selfPath = '' }) {
+function printPage({ settings, base, title, body, backHref = '/', pageCss = '', backLabel = 'Kembali', extraActions = '', bodyClass = 'print-page', orient = 'portrait', selfPath = '', loadFonts = true }) {
   return `<!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-${fontLinks()}
+${loadFonts ? fontLinks() : ''}
 <link rel="stylesheet" href="${base}/assets/app.css?v=${ASSET_V}">
 ${themeCss(settings && settings.tema_warna)}
 <style>${pageCss}</style>
@@ -1103,7 +1102,7 @@ function kwitansiPage({ settings, base, title, body, backHref = '/transaksi', ba
   return printPage({
     settings, base, title, body: `<div class="kwit-wrap">${body}</div>`, backHref, backLabel, pageCss,
     bodyClass: small ? 'print-page kw-page' : 'print-page kw-a4',
-    orient: o, selfPath,
+    orient: o, selfPath, loadFonts: false,
     extraActions: `${extraActions}<a class="btn" href="${base}/transaksi/kertas" title="Pengaturan ukuran kertas & margin">${icon('settings')}Ukuran Kertas</a>`
   });
 }

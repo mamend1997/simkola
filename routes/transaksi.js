@@ -988,7 +988,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       title: `Kwitansi ${isIn ? 'Penerimaan' : 'Pengeluaran'}`,
       body, backHref: '/transaksi', backLabel: 'Kembali ke Transaksi',
       orient, selfPath: req.url
-    }).replace('</body>', `${req.query.get('auto') ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));</script>' : ''}</body>`));
+    }).replace('</body>', `${req.query.get('auto') ? '<script>window.addEventListener("load",()=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.print())));</script>' : ''}</body>`));
   });
 
   /* ---------- pengaturan ukuran kertas kwitansi transaksi ---------- */
