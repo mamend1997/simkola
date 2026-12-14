@@ -287,6 +287,9 @@ const today = new Date().toISOString().slice(0, 10);
   ok('halaman login: preconnect + dns-prefetch', /rel="preconnect" href="https:\/\/fonts.googleapis.com"/.test(r.text) && /rel="dns-prefetch"/.test(r.text));
   ok('halaman login: script defer (tidak render-blocking)', /assets\/app\.js\?v=\d+" defer/.test(r.text));
   ok('halaman login: font display=swap', /display=swap/.test(r.text));
+  ok('font eksternal baru diminta setelah halaman selesai dimuat',
+    /addEventListener\('load',loadFont/.test(r.text) && /createElement\('link'\)/.test(r.text)
+      && !/<link rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com/.test(r.text));
   // preload logo saat logo sistem tersedia
   cookie = '';
   await req('POST', '/super-admin/login', { email: 'super@simkeu.id', password: 'SuperAdmin2026!' });

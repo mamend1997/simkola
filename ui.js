@@ -68,14 +68,13 @@ function identitasFooter(settings) {
   if (String(s.sekolah_website || '').trim()) parts.push(String(s.sekolah_website).trim());
   return parts.join(' • ');
 }
-/** URL Google Fonts (Inter) dimuat non-blocking: preload → stylesheet saat selesai */
+/** URL Google Fonts (Inter) — permintaan dimulai setelah halaman selesai dimuat */
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
 function fontLinks() {
   return `<link rel="preconnect" href="https://fonts.googleapis.com">`
     + `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`
     + `<link rel="dns-prefetch" href="https://fonts.googleapis.com"><link rel="dns-prefetch" href="https://fonts.gstatic.com">`
-    + `<link rel="preload" as="style" href="${FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">`
-    + `<noscript><link rel="stylesheet" href="${FONT_HREF}"></noscript>`;
+    + `<script>(function(){var loadFont=function(){var link=document.createElement('link');link.rel='stylesheet';link.href='${FONT_HREF}';document.head.appendChild(link);};if(document.readyState==='complete'){setTimeout(loadFont,0);}else{window.addEventListener('load',loadFont,{once:true});}})();</script>`;
 }
 /** preconnect ke host CDN logo/gambar (mempercepat LCP) */
 function originOf(url) {
