@@ -63,7 +63,416 @@
     });
   }
   $$('input[data-money]').forEach(initMoney);
-  window.__simkeu = { initMoney };
+  /* ===== pemilih tanggal custom untuk semua input type=date ===== */
+  const pad2 = n => String(n).padStart(2, '0');
+  const dateParts = iso => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d ? { y, m: mo, d } : null;
+  };
+  const isoOf = (y, m, d) => `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
+  const todayIso = () => { const d = new Date(); return isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+  const displayOf = iso => {
+    const p = dateParts(iso);
+    return p ? `${pad2(p.d)}/${pad2(p.m)}/${p.y}` : '';
+  };
+  const monthParts = value => {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(value || ''));
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]);
+    return mo >= 1 && mo <= 12 ? { y, m: mo } : null;
+  };
+  const monthOf = (y, m) => `${String(y).padStart(4, '0')}-${pad2(m)}`;
+  const parseMonthText = text => {
+    let m = /^(\d{4})-(\d{2})$/.exec(String(text || '').trim());
+    if (m) return monthParts(`${m[1]}-${m[2]}`) ? `${m[1]}-${m[2]}` : '';
+    m = /^(\d{1,2})[\/\-](\d{4})$/.exec(String(text || '').trim());
+    if (m) {
+      const value = monthOf(Number(m[2]), Number(m[1]));
+      return monthParts(value) ? value : '';
+    }
+    return '';
+  };
+  const monthInRange = (value, min, max) => {
+    if (!monthParts(value)) return false;
+    if (min && value < min) return false;
+    if (max && value > max) return false;
+    return true;
+  };
+  const parseDateText = text => {
+    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || '').trim());
+    if (m) return dateParts(`${m[1]}-${m[2]}-${m[3]}`) ? `${m[1]}-${m[2]}-${m[3]}` : '';
+    m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(String(text || '').trim());
+    if (m) {
+      const iso = isoOf(Number(m[3]), Number(m[2]), Number(m[1]));
+      return dateParts(iso) ? iso : '';
+    }
+    m = /^(\d{2})(\d{2})(\d{4})$/.exec(String(text || '').trim());
+    if (m) {
+      const iso = isoOf(Number(m[3]), Number(m[2]), Number(m[1]));
+      return dateParts(iso) ? iso : '';
+    }
+    return '';
+  };
+  const inRange = (iso, min, max) => {
+    if (!dateParts(iso)) return false;
+    if (min && iso < min) return false;
+    if (max && iso > max) return false;
+    return true;
+  };
+  let activeDatePop = null;
+  function closeDatePop() {
+    if (!activeDatePop) return;
+    activeDatePop.pop.remove();
+    activeDatePop.show.setAttribute('aria-expanded', 'false');
+    activeDatePop = null;
+  }
+  function setDate(native, iso, notify = false) {
+    if (!native) return;
+    const show = native._customDateInput;
+    const valid = iso ? inRange(iso, show && show.dataset.min, show && show.dataset.max) : true;
+    const value = valid ? String(iso || '') : '';
+    native.value = value;
+    if (show) {
+      show.dataset.iso = value;
+      show.value = displayOf(value);
+      show.setCustomValidity('');
+      if (notify) show.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  function setMonth(native, value, notify = false) {
+    if (!native) return;
+    const show = native._customMonthInput;
+    const valid = value ? monthInRange(value, show && show.dataset.min, show && show.dataset.max) : true;
+    const next = valid ? String(value || '') : '';
+    native.value = next;
+    if (show) {
+      show.dataset.iso = next;
+      const p = monthParts(next);
+      show.value = p ? `${pad2(p.m)}/${p.y}` : '';
+      show.setCustomValidity('');
+      if (notify) show.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  function positionDatePop(pop, show) {
+    const rect = show.getBoundingClientRect();
+    const w = Math.min(330, window.innerWidth - 16);
+    const h = pop.offsetHeight || 360;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left));
+    let top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 8 && rect.top - h - 6 >= 8) top = rect.top - h - 6;
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(8, top) + 'px';
+    pop.style.width = w + 'px';
+  }
+  function openDatePop(show) {
+    const native = show && show._customDateInput;
+    if (!native || show.disabled) return;
+    closeDatePop();
+    const pop = document.createElement('div');
+    pop.className = 'date-popover';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Pilih tanggal');
+    document.body.appendChild(pop);
+    activeDatePop = { pop, show };
+    show.setAttribute('aria-expanded', 'true');
+    const initial = dateParts(native.value) || dateParts(todayIso());
+    const state = { year: initial.y, month: initial.m, selected: native.value };
+    const min = show.dataset.min || '';
+    const max = show.dataset.max || '';
+    const minP = dateParts(min), maxP = dateParts(max);
+    const minYear = minP ? minP.y : 1900;
+    const maxYear = maxP ? maxP.y : 2100;
+    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const render = () => {
+      pop.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'date-popover-head';
+      const prev = document.createElement('button');
+      prev.type = 'button'; prev.className = 'date-nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Bulan sebelumnya');
+      const month = document.createElement('select');
+      month.className = 'date-month'; month.setAttribute('aria-label', 'Bulan');
+      monthNames.forEach((name, i) => { const o = document.createElement('option'); o.value = String(i + 1); o.textContent = name; month.appendChild(o); });
+      month.value = String(state.month);
+      const year = document.createElement('select');
+      year.className = 'date-year'; year.setAttribute('aria-label', 'Tahun');
+      for (let y = minYear; y <= maxYear; y++) { const o = document.createElement('option'); o.value = String(y); o.textContent = String(y); year.appendChild(o); }
+      year.value = String(state.year);
+      const next = document.createElement('button');
+      next.type = 'button'; next.className = 'date-nav'; next.textContent = '›'; next.setAttribute('aria-label', 'Bulan berikutnya');
+      head.append(prev, month, year, next);
+      pop.appendChild(head);
+      const week = document.createElement('div');
+      week.className = 'date-popover-week';
+      ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].forEach(x => { const s = document.createElement('span'); s.textContent = x; week.appendChild(s); });
+      pop.appendChild(week);
+      const grid = document.createElement('div');
+      grid.className = 'date-popover-grid';
+      const first = (new Date(state.year, state.month - 1, 1).getDay() + 6) % 7;
+      const days = new Date(state.year, state.month, 0).getDate();
+      const prevDays = new Date(state.year, state.month - 1, 0).getDate();
+      for (let i = 0; i < 42; i++) {
+        let y = state.year, m = state.month, d;
+        if (i < first) { d = prevDays - first + i + 1; m--; if (m < 1) { m = 12; y--; } }
+        else if (i >= first + days) { d = i - first - days + 1; m++; if (m > 12) { m = 1; y++; } }
+        else d = i - first + 1;
+        const iso = isoOf(y, m, d);
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'date-cal-day'; btn.textContent = String(d); btn.dataset.date = iso;
+        if (i < first || i >= first + days) btn.classList.add('is-outside');
+        if (iso === state.selected) btn.classList.add('is-selected');
+        if (iso === todayIso()) btn.classList.add('is-today');
+        if (!inRange(iso, min, max)) { btn.disabled = true; btn.classList.add('is-disabled'); }
+        btn.addEventListener('click', () => { setDate(native, iso, true); closeDatePop(); });
+        grid.appendChild(btn);
+      }
+      pop.appendChild(grid);
+      const foot = document.createElement('div');
+      foot.className = 'date-popover-foot';
+      const today = document.createElement('button');
+      today.type = 'button'; today.textContent = 'Hari ini';
+      today.disabled = !inRange(todayIso(), min, max);
+      today.addEventListener('click', () => { setDate(native, todayIso(), true); closeDatePop(); });
+      const clear = document.createElement('button');
+      clear.type = 'button'; clear.textContent = 'Kosongkan';
+      clear.disabled = show.required;
+      clear.addEventListener('click', () => { setDate(native, '', true); closeDatePop(); });
+      foot.append(today, clear); pop.appendChild(foot);
+      prev.addEventListener('click', () => {
+        state.month--; if (state.month < 1) { state.month = 12; state.year--; }
+        if (state.year < minYear) { state.year = minYear; state.month = 1; }
+        render();
+      });
+      next.addEventListener('click', () => {
+        state.month++; if (state.month > 12) { state.month = 1; state.year++; }
+        if (state.year > maxYear) { state.year = maxYear; state.month = 12; }
+        render();
+      });
+      month.addEventListener('change', () => { state.month = Number(month.value); render(); });
+      year.addEventListener('change', () => { state.year = Number(year.value); render(); });
+      positionDatePop(pop, show);
+    };
+    render();
+    const outside = e => {
+      if (!pop.contains(e.target) && e.target !== show && !e.target.closest('.date-custom-btn')) closeDatePop();
+    };
+    const esc = e => { if (e.key === 'Escape') closeDatePop(); };
+    document.addEventListener('pointerdown', outside, { once: true });
+    document.addEventListener('keydown', esc, { once: true });
+  }
+  function openMonthPop(show) {
+    const native = show && show._customMonthInput;
+    if (!native || show.disabled || show.readOnly) return;
+    closeDatePop();
+    const pop = document.createElement('div');
+    pop.className = 'date-popover month-popover';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Pilih bulan');
+    document.body.appendChild(pop);
+    activeDatePop = { pop, show };
+    show.setAttribute('aria-expanded', 'true');
+    const initial = monthParts(native.value) || monthParts(todayIso().slice(0, 7));
+    const state = { year: initial.y, selected: native.value };
+    const min = show.dataset.min || '', max = show.dataset.max || '';
+    const minP = monthParts(min), maxP = monthParts(max);
+    const minYear = minP ? minP.y : 1900;
+    const maxYear = maxP ? maxP.y : 2100;
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const render = () => {
+      pop.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'date-popover-head month-popover-head';
+      const prev = document.createElement('button');
+      prev.type = 'button'; prev.className = 'date-nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Tahun sebelumnya');
+      const year = document.createElement('select');
+      year.className = 'date-year'; year.setAttribute('aria-label', 'Tahun');
+      for (let y = minYear; y <= maxYear; y++) { const o = document.createElement('option'); o.value = String(y); o.textContent = String(y); year.appendChild(o); }
+      year.value = String(state.year);
+      const next = document.createElement('button');
+      next.type = 'button'; next.className = 'date-nav'; next.textContent = '›'; next.setAttribute('aria-label', 'Tahun berikutnya');
+      head.append(prev, year, next); pop.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'month-popover-grid';
+      monthNames.forEach((name, i) => {
+        const value = monthOf(state.year, i + 1);
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'month-cal-btn'; btn.textContent = name; btn.dataset.month = value;
+        if (value === state.selected) btn.classList.add('is-selected');
+        if (value === todayIso().slice(0, 7)) btn.classList.add('is-today');
+        if (!monthInRange(value, min, max)) { btn.disabled = true; btn.classList.add('is-disabled'); }
+        btn.addEventListener('click', () => { setMonth(native, value, true); closeDatePop(); });
+        grid.appendChild(btn);
+      });
+      pop.appendChild(grid);
+      const foot = document.createElement('div');
+      foot.className = 'date-popover-foot';
+      const today = document.createElement('button');
+      today.type = 'button'; today.textContent = 'Bulan ini';
+      today.disabled = !monthInRange(todayIso().slice(0, 7), min, max);
+      today.addEventListener('click', () => { setMonth(native, todayIso().slice(0, 7), true); closeDatePop(); });
+      const clear = document.createElement('button');
+      clear.type = 'button'; clear.textContent = 'Kosongkan';
+      clear.disabled = show.required;
+      clear.addEventListener('click', () => { setMonth(native, '', true); closeDatePop(); });
+      foot.append(today, clear); pop.appendChild(foot);
+      prev.addEventListener('click', () => { state.year--; if (state.year < minYear) state.year = minYear; render(); });
+      next.addEventListener('click', () => { state.year++; if (state.year > maxYear) state.year = maxYear; render(); });
+      year.addEventListener('change', () => { state.year = Number(year.value); render(); });
+      positionDatePop(pop, show);
+    };
+    render();
+    const outside = e => {
+      if (!pop.contains(e.target) && e.target !== show && !e.target.closest('.date-custom-btn')) closeDatePop();
+    };
+    const esc = e => { if (e.key === 'Escape') closeDatePop(); };
+    document.addEventListener('pointerdown', outside, { once: true });
+    document.addEventListener('keydown', esc, { once: true });
+  }
+  function initDate(native) {
+    if (!native || native.dataset.nativeDate === '1' || native.type !== 'date') return;
+    const originalId = native.id || '';
+    const originalName = native.name || '';
+    const originalForm = native.getAttribute('form') || '';
+    const originalRequired = native.required;
+    const originalDisabled = native.disabled;
+    const originalMin = native.min || '';
+    const originalMax = native.max || '';
+    const originalClass = native.className || '';
+    const originalStyle = native.getAttribute('style') || '';
+    const originalTitle = native.getAttribute('title') || '';
+    const originalLabel = native.getAttribute('aria-label') || '';
+    const dataAttrs = Array.from(native.attributes).filter(a => a.name.indexOf('data-') === 0);
+    const wrap = document.createElement('div');
+    wrap.className = 'date-custom';
+    const show = document.createElement('input');
+    show.type = 'text'; show.className = `${originalClass} date-custom-input`.trim();
+    show.setAttribute('inputmode', 'numeric'); show.setAttribute('autocomplete', 'off');
+    show.setAttribute('placeholder', 'DD/MM/YYYY'); show.setAttribute('aria-haspopup', 'dialog');
+    show.setAttribute('aria-expanded', 'false'); show.dataset.customDate = '1';
+    show.dataset.min = originalMin; show.dataset.max = originalMax;
+    show.required = originalRequired; show.disabled = originalDisabled;
+    if (originalForm) show.setAttribute('form', originalForm);
+    if (originalStyle) show.setAttribute('style', originalStyle);
+    if (originalTitle) show.setAttribute('title', originalTitle);
+    show.setAttribute('aria-label', originalLabel || 'Tanggal');
+    dataAttrs.forEach(a => show.setAttribute(a.name, a.value));
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'date-custom-btn'; btn.setAttribute('aria-label', 'Buka kalender');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+    if (originalId) { show.id = originalId; native.id = originalId + '-native'; }
+    native.name = originalName; native.type = 'hidden'; native.dataset.nativeDate = '1';
+    native.required = false; native.removeAttribute('min'); native.removeAttribute('max');
+    native.removeAttribute('class'); native.removeAttribute('style'); native.removeAttribute('title');
+    native.removeAttribute('aria-label'); native.removeAttribute('placeholder');
+    dataAttrs.forEach(a => native.removeAttribute(a.name));
+    native._customDateInput = show; show._customDateInput = native;
+    show.dataset.iso = native.value || '';
+    show.value = displayOf(native.value);
+    native.parentNode.insertBefore(wrap, native);
+    wrap.append(native, show, btn);
+    show.addEventListener('focus', () => { show.setCustomValidity(''); });
+    show.addEventListener('input', () => {
+      const parsed = parseDateText(show.value);
+      const iso = parsed && inRange(parsed, show.dataset.min, show.dataset.max) ? parsed : '';
+      show.dataset.iso = iso; native.value = iso;
+      show.setCustomValidity(parsed && !iso ? 'Tanggal di luar batas'
+        : iso || !show.value ? '' : 'Gunakan format DD/MM/YYYY');
+    });
+    show.addEventListener('blur', () => {
+      const parsed = parseDateText(show.value);
+      if (show.value && (!parsed || !inRange(parsed, show.dataset.min, show.dataset.max))) {
+        show.setCustomValidity(parsed ? 'Tanggal di luar batas' : 'Gunakan format DD/MM/YYYY');
+        show.reportValidity();
+      } else {
+        show.value = displayOf(native.value);
+        show.setCustomValidity('');
+      }
+    });
+    show.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); openDatePop(show); }
+    });
+    show.addEventListener('click', () => openDatePop(show));
+    btn.addEventListener('click', () => openDatePop(show));
+  }
+  function initMonth(native) {
+    if (!native || native.dataset.nativeMonth === '1' || native.type !== 'month') return;
+    const originalId = native.id || '', originalName = native.name || '';
+    const originalForm = native.getAttribute('form') || '';
+    const originalRequired = native.required, originalDisabled = native.disabled, originalReadOnly = native.readOnly;
+    const originalMin = native.min || '', originalMax = native.max || '';
+    const originalClass = native.className || '', originalStyle = native.getAttribute('style') || '';
+    const originalTitle = native.getAttribute('title') || '', originalLabel = native.getAttribute('aria-label') || '';
+    const dataAttrs = Array.from(native.attributes).filter(a => a.name.indexOf('data-') === 0);
+    const wrap = document.createElement('div'); wrap.className = 'date-custom';
+    const show = document.createElement('input');
+    show.type = 'text'; show.className = `${originalClass} date-custom-input`.trim();
+    show.setAttribute('inputmode', 'numeric'); show.setAttribute('autocomplete', 'off');
+    show.setAttribute('placeholder', 'MM/YYYY'); show.setAttribute('aria-haspopup', 'dialog');
+    show.setAttribute('aria-expanded', 'false'); show.dataset.customMonth = '1';
+    show.dataset.min = originalMin; show.dataset.max = originalMax;
+    show.required = originalRequired; show.disabled = originalDisabled; show.readOnly = originalReadOnly;
+    if (originalForm) show.setAttribute('form', originalForm);
+    if (originalStyle) show.setAttribute('style', originalStyle);
+    if (originalTitle) show.setAttribute('title', originalTitle);
+    show.setAttribute('aria-label', originalLabel || 'Bulan');
+    dataAttrs.forEach(a => show.setAttribute(a.name, a.value));
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'date-custom-btn'; btn.setAttribute('aria-label', 'Buka pemilih bulan');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+    btn.disabled = originalDisabled || originalReadOnly;
+    if (originalId) { show.id = originalId; native.id = originalId + '-native'; }
+    native.name = originalName; native.type = 'hidden'; native.dataset.nativeMonth = '1';
+    native.required = false; native.removeAttribute('min'); native.removeAttribute('max');
+    native.removeAttribute('class'); native.removeAttribute('style'); native.removeAttribute('title');
+    native.removeAttribute('aria-label'); native.removeAttribute('placeholder');
+    dataAttrs.forEach(a => native.removeAttribute(a.name));
+    native._customMonthInput = show; show._customMonthInput = native;
+    show.dataset.iso = native.value || '';
+    const p = monthParts(native.value);
+    show.value = p ? `${pad2(p.m)}/${p.y}` : '';
+    native.parentNode.insertBefore(wrap, native); wrap.append(native, show, btn);
+    show.addEventListener('focus', () => show.setCustomValidity(''));
+    show.addEventListener('input', () => {
+      const parsed = parseMonthText(show.value);
+      const value = parsed && monthInRange(parsed, show.dataset.min, show.dataset.max) ? parsed : '';
+      show.dataset.iso = value; native.value = value;
+      show.setCustomValidity(parsed && !value ? 'Bulan di luar batas'
+        : value || !show.value ? '' : 'Gunakan format MM/YYYY');
+    });
+    show.addEventListener('blur', () => {
+      const parsed = parseMonthText(show.value);
+      if (show.value && (!parsed || !monthInRange(parsed, show.dataset.min, show.dataset.max))) {
+        show.setCustomValidity(parsed ? 'Bulan di luar batas' : 'Gunakan format MM/YYYY'); show.reportValidity();
+      } else {
+        const q = monthParts(native.value);
+        show.value = q ? `${pad2(q.m)}/${q.y}` : '';
+        show.setCustomValidity('');
+      }
+    });
+    show.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); openMonthPop(show); }
+    });
+    show.addEventListener('click', () => openMonthPop(show));
+    btn.addEventListener('click', () => openMonthPop(show));
+  }
+  function initCustomDates(root) {
+    const scope = root || document;
+    if (scope.nodeType === 1 && scope.matches('input[type=date]')) initDate(scope);
+    if (scope.nodeType === 1 && scope.matches('input[type=month]')) initMonth(scope);
+    if (scope.querySelectorAll) scope.querySelectorAll('input[type=date],input[type=month]').forEach(el => {
+      if (el.type === 'month') initMonth(el); else initDate(el);
+    });
+  }
+  window.__simkeu = { initMoney, initDate, setDate, initMonth, setMonth };
+  initCustomDates(document);
+  const dateObserver = new MutationObserver(mutations => {
+    mutations.forEach(m => m.addedNodes.forEach(n => {
+      if (n && n.nodeType === 1) initCustomDates(n);
+    }));
+  });
+  dateObserver.observe(document.documentElement, { childList: true, subtree: true });
   // sebelum dikirim ke server, buang titik pemisah ribuan
   document.addEventListener('submit', e => {
     const f = e.target;
@@ -2128,7 +2537,11 @@ function terbilang(n) {
           sel.style.opacity = chk.checked ? '.55' : '1';
         }
       }));
-      if (defaultDate) defaultDate.onchange = () => rowsHost.querySelectorAll('input[type=date]').forEach(d => { d.value = defaultDate.value; });
+      if (defaultDate) defaultDate.onchange = () => {
+        const iso = defaultDate.dataset.iso || '';
+        rowsHost.querySelectorAll('[data-native-date]').forEach(d => window.__simkeu.setDate(d, iso));
+        rowsHost.querySelectorAll('input[type=date]').forEach(d => { d.value = iso; });
+      };
       if (defaultBku) defaultBku.onchange = () => rowsHost.querySelectorAll('[data-bulk-row-bku]').forEach(sel => {
         if (!sel.dataset.targetBku) sel.value = defaultBku.value || '';
       });

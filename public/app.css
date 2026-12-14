@@ -254,6 +254,34 @@ textarea{min-height:84px; resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none; border-color:var(--o-400); box-shadow:0 0 0 4px rgba(249,115,22,.13)}
 input[readonly]{background:#FAF6F2; color:var(--ink-2)}
 select{appearance:none; background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238A7A70' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:32px}
+.date-custom{position:relative;width:100%}
+.date-custom-input{padding-right:42px!important}
+.date-custom-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--o-700);display:grid;place-items:center;cursor:pointer}
+.date-custom-btn:hover{background:var(--o-50)}
+.date-custom-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.date-popover{position:fixed;z-index:12000;width:330px;max-width:calc(100vw - 16px);padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 18px 42px rgba(42,26,18,.18);color:var(--ink)}
+.date-popover-head{display:grid;grid-template-columns:34px minmax(0,1fr) 74px 34px;gap:6px;align-items:center;margin-bottom:10px}
+.date-nav{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.date-month,.date-year{height:34px;padding:5px 28px 5px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px}
+.date-popover-week,.date-popover-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.date-popover-week{text-align:center;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.date-popover-grid{grid-auto-rows:38px}
+.date-cal-day{border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:12.5px;cursor:pointer}
+.date-cal-day:hover{background:var(--o-50)}
+.date-cal-day.is-outside{color:#BBAAA1}
+.date-cal-day.is-today{box-shadow:inset 0 0 0 1px var(--o-400)}
+.date-cal-day.is-selected{background:var(--o-500);color:#fff;font-weight:800}
+.date-cal-day.is-disabled{opacity:.35;cursor:not-allowed}
+.date-popover-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.date-popover-foot button{border:0;border-radius:8px;background:var(--o-50);color:var(--o-700);padding:7px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.date-popover-foot button:disabled{opacity:.45;cursor:not-allowed}
+.month-popover-head{grid-template-columns:34px 1fr 34px}
+.month-popover-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.month-cal-btn{min-height:43px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer}
+.month-cal-btn:hover{background:var(--o-50)}
+.month-cal-btn.is-today{border-color:var(--o-400)}
+.month-cal-btn.is-selected{background:var(--o-500);border-color:var(--o-500);color:#fff}
+.month-cal-btn.is-disabled{opacity:.35;cursor:not-allowed}
 .password-control{position:relative}
 .password-control input{padding-right:46px}
 .password-eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
@@ -1491,6 +1519,11 @@ html[data-mode="dark"] .modal-foot{background:#1E1934;border-top-color:var(--lin
 html[data-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 html[data-mode="dark"] select,
 html[data-mode="dark"] textarea{background:#141126;border-color:var(--line-2);color:var(--ink)}
+html[data-mode="dark"] .date-popover,
+html[data-mode="dark"] .date-nav,
+html[data-mode="dark"] .date-month,
+html[data-mode="dark"] .date-year,
+html[data-mode="dark"] .month-cal-btn{background:#141126;color:var(--ink)}
 html[data-mode="dark"] input::placeholder,
 html[data-mode="dark"] textarea::placeholder{color:#7B7499}
 html[data-mode="dark"] .btn-primary,
