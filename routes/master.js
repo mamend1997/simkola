@@ -1871,17 +1871,27 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const bank = lib.parseMoney(req.body.bank_riil);
     const tunai = lib.parseMoney(req.body.tunai_riil);
     if (bank < 0 || tunai < 0) return res.redirect(req.BASE + '/aset?err=' + encodeURIComponent('Nilai kas tidak boleh negatif.'));
-    const delta = { bank: bank - kas.bankAuto, tunai: tunai - kas.tunaiAuto };
+    const saldoAdj = {
+      bank: bank - kas.bankAuto - kas.bankMutasi,
+      tunai: tunai - kas.tunaiAuto - kas.tunaiMutasi
+    };
     db.transaction(() => {
       for (const jenis of ['bank', 'tunai']) {
-        const row = db.prepare('SELECT * FROM aset WHERE jenis=? AND (tahun_ajaran_id=? OR tahun_ajaran_id IS NULL) ORDER BY id LIMIT 1').get(jenis, taId || 0);
-        if (row) db.prepare('UPDATE aset SET saldo=?, tahun_ajaran_id=COALESCE(tahun_ajaran_id,?) WHERE id=?').run(delta[jenis], taId, row.id);
-        else db.prepare('INSERT INTO aset (nama,jenis,saldo,keterangan,tahun_ajaran_id) VALUES (?,?,?,?,?)')
-          .run(jenis === 'bank' ? 'Kas Bank' : 'Kas Tunai', jenis, delta[jenis], 'Penyesuaian manual', taId);
+        const row = taId
+          ? db.prepare('SELECT * FROM aset WHERE jenis=? AND tahun_ajaran_id=? ORDER BY id LIMIT 1').get(jenis, taId)
+          : db.prepare('SELECT * FROM aset WHERE jenis=? AND tahun_ajaran_id IS NULL ORDER BY id LIMIT 1').get(jenis);
+        if (row) {
+          const otherAdj = kas[jenis + 'Adj'] - Number(row.saldo || 0);
+          db.prepare('UPDATE aset SET saldo=? WHERE id=?').run(saldoAdj[jenis] - otherAdj, row.id);
+        } else {
+          const initialAdj = saldoAdj[jenis] - kas[jenis + 'Adj'];
+          db.prepare('INSERT INTO aset (nama,jenis,saldo,keterangan,tahun_ajaran_id) VALUES (?,?,?,?,?)')
+            .run(jenis === 'bank' ? 'Kas Bank' : 'Kas Tunai', jenis, initialAdj, 'Penyesuaian manual', taId);
+        }
       }
     })();
     dbm.logAudit(req.user, 'EDIT', 'aset',
-      `Penyesuaian kas: bank ${rupiah(bank)} (otomatis ${rupiah(kas.bankAuto)}, selisih ${rupiah(delta.bank)}), tunai ${rupiah(tunai)} (otomatis ${rupiah(kas.tunaiAuto)}, selisih ${rupiah(delta.tunai)})`);
+      `Penyesuaian kas: bank ${rupiah(bank)} (otomatis ${rupiah(kas.bankAuto)}, mutasi ${rupiah(kas.bankMutasi)}, selisih ${rupiah(saldoAdj.bank)}), tunai ${rupiah(tunai)} (otomatis ${rupiah(kas.tunaiAuto)}, mutasi ${rupiah(kas.tunaiMutasi)}, selisih ${rupiah(saldoAdj.tunai)})`);
     res.redirect(req.BASE + '/aset?ok=' + encodeURIComponent('Penyesuaian kas riil disimpan.'));
   });
 
