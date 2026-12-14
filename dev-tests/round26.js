@@ -276,7 +276,9 @@ const today = new Date().toISOString().slice(0, 10);
   const cssV = await fetch(base + '/assets/app.css?v=999', { headers: { 'Accept-Encoding': 'gzip' } });
   ok('aset ber-versi: Cache-Control immutable', /immutable/.test(String(cssV.headers.get('cache-control'))) && /max-age=31536000/.test(String(cssV.headers.get('cache-control'))), String(cssV.headers.get('cache-control')));
   ok('aset dikompresi (gzip/br)', /gzip|br/.test(String(cssV.headers.get('content-encoding'))), String(cssV.headers.get('content-encoding')));
-  ok('aset minified (tanpa komentar blok)', !/\/\* =+ SIMKEU/.test(await cssV.text()));
+  const cssText = await cssV.text();
+  ok('aset minified (tanpa komentar blok)', !/\/\* =+ SIMKEU/.test(cssText));
+  ok('aset CSS: fallback font lokal', /font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif/.test(cssText));
   const cssNV = await fetch(base + '/assets/app.css');
   ok('aset tanpa versi: cache singkat + revalidate', /max-age=3600/.test(String(cssNV.headers.get('cache-control'))) && /must-revalidate/.test(String(cssNV.headers.get('cache-control'))), String(cssNV.headers.get('cache-control')));
   const jsMin = await (await fetch(base + '/assets/app.js?v=999')).text();
@@ -284,12 +286,8 @@ const today = new Date().toISOString().slice(0, 10);
   ok('app.js terkirim dalam bentuk minified', jsMin.length < 96000 && /function/.test(jsMin), String(jsMin.length));
   cookie = '';
   r = await req('GET', '/login', null, { cookie: '' });
-  ok('halaman login: preconnect + dns-prefetch', /rel="preconnect" href="https:\/\/fonts.googleapis.com"/.test(r.text) && /rel="dns-prefetch"/.test(r.text));
+  ok('halaman login: tanpa request font eksternal', !/fonts\.googleapis\.com\/css2/.test(r.text) && !/fonts\.gstatic\.com/.test(r.text));
   ok('halaman login: script defer (tidak render-blocking)', /assets\/app\.js\?v=\d+" defer/.test(r.text));
-  ok('halaman login: font display=swap', /display=swap/.test(r.text));
-  ok('font eksternal baru diminta setelah halaman selesai dimuat',
-    /addEventListener\('load',loadFont/.test(r.text) && /createElement\('link'\)/.test(r.text)
-      && !/<link rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com/.test(r.text));
   // preload logo saat logo sistem tersedia
   cookie = '';
   await req('POST', '/super-admin/login', { email: 'super@simkeu.id', password: 'SuperAdmin2026!' });

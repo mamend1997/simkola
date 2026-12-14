@@ -68,12 +68,10 @@ function identitasFooter(settings) {
   if (String(s.sekolah_website || '').trim()) parts.push(String(s.sekolah_website).trim());
   return parts.join(' • ');
 }
-/** koneksi awal ke Google Fonts tanpa mengunduh font di setiap halaman.
- * Font Inter tetap memakai fallback lokal agar browser tidak menunggu request eksternal. */
+/** font eksternal dinonaktifkan agar browser tidak menunggu koneksi Google.
+ * CSS memakai fallback sistem lokal pada browser yang tidak dapat menjangkau Google Fonts. */
 function fontLinks() {
-  return `<link rel="preconnect" href="https://fonts.googleapis.com">`
-    + `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`
-    + `<link rel="dns-prefetch" href="https://fonts.googleapis.com"><link rel="dns-prefetch" href="https://fonts.gstatic.com">`;
+  return '';
 }
 /** preconnect ke host CDN logo/gambar (mempercepat LCP) */
 function originOf(url) {
