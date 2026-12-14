@@ -233,9 +233,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     if (!f) return true;
     return f.includes(PEMBANTU_FEATURE[key] || 'pembantu_kas');
   }
+  function iuranMethodWhere(method) {
+    return `(
+      (t.metode='${method}' AND NOT EXISTS (
+        SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id AND p.status='posted'))
+      OR (
+        EXISTS (SELECT 1 FROM iuran_bayar p
+          WHERE p.transaksi_id=t.id AND p.status='posted' AND p.metode='${method}')
+        AND NOT EXISTS (SELECT 1 FROM iuran_bayar p
+          WHERE p.transaksi_id=t.id AND p.status='posted' AND COALESCE(p.metode,'')<>'${method}'))
+    )`;
+  }
   const PEMBANTU = [
-    { key: 'tunai', label: 'Buku Pembantu Tunai', desc: 'Seluruh transaksi kas tunai', where: "t.metode='tunai'" },
-    { key: 'bank', label: 'Buku Pembantu Bank', desc: 'Seluruh transaksi transfer bank', where: "t.metode='transfer'" },
+    { key: 'tunai', label: 'Buku Pembantu Tunai', desc: 'Seluruh transaksi kas tunai', where: iuranMethodWhere('tunai') },
+    { key: 'bank', label: 'Buku Pembantu Bank', desc: 'Seluruh transaksi transfer bank', where: iuranMethodWhere('transfer') },
     { key: 'pajak', label: 'Buku Pembantu Pajak', desc: 'Transaksi dengan kode rekening kategori pajak', where: "co.kategori='pajak'" },
     { key: 'bhp', label: 'Rekap Barang Habis Pakai (BHP)', desc: 'Belanja kode rekening 5.2.01', where: "co.kode='5.2.01'" },
     { key: 'modal', label: 'Rekap Barang Modal', desc: 'Belanja kode rekening 5.2.02', where: "co.kode='5.2.02'" }

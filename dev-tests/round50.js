@@ -151,10 +151,14 @@ async function req(method, url, body, noCookie = false) {
   const reconDisabled = await req('GET', '/rekon');
   ok('rekonsiliasi tidak menampilkan transaksi posting Grup Iuran BKU Kegiatan',
     !reconDisabled.text.includes('Posting Grup Iuran R50'));
+  run("UPDATE transaksi SET metode='tunai' WHERE id=?", iuranTrxId);
   const helperDisabled = await req('GET', `/laporan?r=pembantu&p=bank&ta=${activeTa.id}`);
-  ok('Buku Pembantu Bank menampilkan penerimaan iuran tanpa menggandakan saldo BKU',
+  ok('Buku Pembantu Bank memakai metode pembayaran iuran yang tertaut',
     helperDisabled.text.includes('Posting Grup Iuran R50')
       && helperDisabled.text.includes('Rp 125.000'));
+  const cashHelperDisabled = await req('GET', `/laporan?r=pembantu&p=tunai&ta=${activeTa.id}`);
+  ok('penerimaan iuran transfer tidak ikut masuk Buku Pembantu Tunai',
+    !cashHelperDisabled.text.includes('Posting Grup Iuran R50'));
   const printDisabled = await req('GET', `/cetak/bku?ta=${activeTa.id}&bku=${bkuId}`);
   ok('cetak BKU kegiatan memakai aturan pemasukan pada master',
     !printDisabled.text.includes('Pemasukan Informasional R50')
