@@ -341,9 +341,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       run += t.jenis === 'pemasukan' ? t.nominal : -t.nominal;
       return { ...t, no: i + 1, saldo: run };
     });
+    const totalIn = list.filter(r => r.jenis === 'pemasukan').reduce((a, r) => a + r.nominal, 0);
     return {
       cfg, rows: list, opening, closing: run,
-      totalIn: list.filter(r => r.jenis === 'pemasukan').reduce((a, r) => a + r.nominal, 0),
+      totalIn,
+      totalInWithOpening: opening + totalIn,
       totalOut: list.filter(r => r.jenis === 'pengeluaran').reduce((a, r) => a + r.nominal, 0)
     };
   }
@@ -388,7 +390,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           <td class="num">${t.jenis === 'pemasukan' ? money(t.nominal) : ''}</td>
           <td class="num">${t.jenis === 'pengeluaran' ? money(t.nominal) : ''}</td><td class="num">${money(t.saldo)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="5" class="${print ? 'center' : ''}">JUMLAH</td>
-        <td class="num">${money(pb.totalIn)}</td><td class="num">${money(pb.totalOut)}</td><td class="num">${money(pb.closing)}</td></tr></tfoot></table>`;
+        <td class="num">${money(pb.totalInWithOpening)}</td><td class="num">${money(pb.totalOut)}</td><td class="num">${money(pb.closing)}</td></tr></tfoot></table>`;
   }
   function pembantuExcelTable(pb) {
     if (pb.cfg.key === 'pajak') {
@@ -435,7 +437,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         ...pb.rows.map(t => [t.no, tglID(t.tanggal), t.no_bukti || '', t.bku_nama || '', t.uraian || '',
           t.jenis === 'pemasukan' ? Number(t.nominal || 0) : '',
           t.jenis === 'pengeluaran' ? Number(t.nominal || 0) : '', Number(t.saldo || 0)]),
-        [{ v: 'JUMLAH', bold: true }, '', '', '', '', { v: pb.totalIn, bold: true }, { v: pb.totalOut, bold: true }, { v: pb.closing, bold: true }]
+        [{ v: 'JUMLAH', bold: true }, '', '', '', '', { v: pb.totalInWithOpening, bold: true }, { v: pb.totalOut, bold: true }, { v: pb.closing, bold: true }]
       ],
       widths: [6, 14, 18, 24, 46, 16, 16, 16]
     };
