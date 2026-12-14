@@ -2392,6 +2392,35 @@ function kasBankTunai(taId) {
     tunai: Number(r.tunai || 0) + Number(iuran.tunai || 0)
   };
 }
+/** saldo akhir Buku Pembantu Bank: transaksi transfer + mutasi Bank & Cash, tanpa penyesuaian aset manual */
+function pembantuBankClosing(taId) {
+  const where = `(
+    (t.metode='transfer' AND NOT EXISTS (
+      SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id AND p.status='posted'))
+    OR (
+      EXISTS (
+        SELECT 1 FROM iuran_bayar p
+        WHERE p.transaksi_id=t.id AND p.status='posted' AND p.metode='transfer')
+      AND NOT EXISTS (
+        SELECT 1 FROM iuran_bayar p
+        WHERE p.transaksi_id=t.id AND p.status='posted' AND COALESCE(p.metode,'')<> 'transfer')
+    )
+  )`;
+  const args = [];
+  let sql = `SELECT COALESCE(SUM(CASE WHEN t.jenis='pemasukan' THEN t.nominal ELSE -t.nominal END),0) d
+    FROM transaksi t JOIN bku b ON b.id=t.bku_id
+    WHERE t.status='posted' AND ${where}
+      AND (${bkuTransactionVisibleSql('t', 'b')} OR EXISTS (
+        SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id AND p.status='posted'))`;
+  if (taId) { sql += ' AND b.tahun_ajaran_id=?'; args.push(taId); }
+  const trx = Number(db.prepare(sql).get(...args).d || 0);
+  const mutArgs = [];
+  let mutSql = `SELECT COALESCE(SUM(CASE WHEN ke='bank' THEN nominal ELSE -nominal END),0) d
+    FROM mutasi_kas WHERE (dari='bank' OR ke='bank')`;
+  if (taId) { mutSql += ' AND tahun_ajaran_id=?'; mutArgs.push(taId); }
+  const mut = Number(db.prepare(mutSql).get(...mutArgs).d || 0);
+  return trx + mut;
+}
 /** Kas riil = otomatis dari transaksi + mutasi bank/cash + penyesuaian manual (tabel aset jenis bank/tunai) */
 function asetKas(taId) {
   const auto = kasBankTunai(taId);
@@ -5230,7 +5259,7 @@ module.exports = {
   rootDb, controlDb, runWithMeta, currentMeta, openTenantConn, runAsTenant, currentTenantConn, migrateTenantColumns, ensureTenantUniqueIndexes, createTenantDatabase, DATA_DIR, tableNamesOf,
   registerTimeFns, migrateLegacyTimestamps, TZ_LEGACY_SHIFT_HOURS, dateOffsetISO,
   getSetting, setSetting, settingsAll, logAudit, activeTahun, allTahun, allBku, allBkuRaw, bkuIuranGroups, bkuForIuranGrup, bkuRabRows, bkuRabSummary, autoBku,
-  bkuSaldo, bkuIuranReceived, bkuUsesIuranSaldo, bkuIncomeEnabled, bkuTransactionVisibleSql, bkuRegularIncome, bkuTotals, bkuVisibleIncomeTotal, globalTotals, dbSizeBytes, storageQuotaBytes, storageInfo, kasBankTunai, asetKas, asetLain, pinjamanAkun,
+  bkuSaldo, bkuIuranReceived, bkuUsesIuranSaldo, bkuIncomeEnabled, bkuTransactionVisibleSql, bkuRegularIncome, bkuTotals, bkuVisibleIncomeTotal, globalTotals, dbSizeBytes, storageQuotaBytes, storageInfo, kasBankTunai, pembantuBankClosing, asetKas, asetLain, pinjamanAkun,
   asetLedger, asetMutasi, pinjamanList, asetNonKasTotal,
   piutangPegawaiTotal, piutangSisa, sppTunggakan, sppPeriode, sppTerimaMap, sppTampil, sppSeries, sppRekap,
   COA_EXPENSE_KATEGORI, COA_INCOME_KATEGORI, KATEGORI_LABEL, effKategori, cloneTaMaster, cloneKelasTa, autoGraduateStudents, purgeGhostData,

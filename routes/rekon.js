@@ -9,8 +9,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const c = ctx(req);
     const ta = c.ta;
     const bkuss = ta ? dbm.allBku(ta.id) : dbm.allBku(null);
-    // SEMUA BKU ditampilkan sekaligus (tidak perlu memfilter satu per satu)
-    const bkuId = req.query.get('bku') || '';
     const taArg = ta ? ta.id : null;
     const args = [];
     let sql = `SELECT t.*, co.kode coa_kode, co.nama coa_nama, bk.nama bku_nama, bk.status bku_status
@@ -20,7 +18,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     if (taArg) { sql += ' AND bk.tahun_ajaran_id=?'; args.push(taArg); }
     sql += ' ORDER BY t.tanggal DESC, t.id DESC';
     const list = db.prepare(sql).all(...args);
-    const saldoBuku = list.reduce((s, t) => s + (t.jenis === 'pemasukan' ? t.nominal : -t.nominal), 0);
+    const saldoBuku = dbm.pembantuBankClosing(taArg);
     // saldo rekening koran terakhir pada setiap BKU
     const koranPer = bkuss.map(x => ({
       bku: x,
@@ -29,9 +27,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const koranGlobal = taArg
       ? db.prepare('SELECT * FROM rekon_saldo_global WHERE tahun_ajaran_id=? ORDER BY tanggal DESC, id DESC LIMIT 1').get(taArg)
       : db.prepare('SELECT * FROM rekon_saldo_global WHERE tahun_ajaran_id IS NULL ORDER BY tanggal DESC, id DESC LIMIT 1').get();
-    // saldo buku (mutasi transfer) per BKU
-    const bukuPerBku = new Map();
-    for (const t of list) bukuPerBku.set(t.bku_id, (bukuPerBku.get(t.bku_id) || 0) + (t.jenis === 'pemasukan' ? t.nominal : -t.nominal));
     const saldoKoranLegacy = koranPer.reduce((s, x) => s + (x.row ? Number(x.row.saldo_koran || 0) : 0), 0);
     const saldoKoran = koranGlobal ? Number(koranGlobal.saldo_koran || 0) : saldoKoranLegacy;
     const koranLamaTerbaru = koranPer.map(x => x.row).filter(Boolean)
@@ -55,21 +50,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const coaAdm = db.prepare("SELECT * FROM coa WHERE kode='9.1.03'").get();
     const editableBku = bkuss.filter(x => x.status === 'aktif');
 
-    const content = `<div class="between mb-3">
-      <form method="get" action="${c.base}/rekon" class="flex" style="gap:8px">
-        <div class="field" style="margin:0">
-          <select name="bku" data-autosubmit>
-            <option value="">Semua BKU (gabungan)</option>
-            ${bkuss.map(x => `<option value="${x.id}" ${String(x.id) === String(bkuId) ? 'selected' : ''}>${esc(x.nama)} — ${x.status === 'aktif' ? 'Aktif' : 'Ditutup'}</option>`).join('')}
-          </select></div>
-      </form>
+    const content = `    <div class="between mb-3">
+      <div class="hint">Saldo buku diambil dari Buku Pembantu Bank untuk seluruh BKU pada Tahun Ajaran aktif.</div>
       <div class="toolbar">
-        <a class="btn btn-sm" target="_blank" href="${c.base}/laporan?r=bku&bku=${bkuId || (bkuss[0] || {}).id}">${ui.icon('printer')}Cetak BKU</a>
+        <a class="btn btn-sm" target="_blank" href="${c.base}/laporan?r=pembantu&p=bank&ta=${taArg || ''}">${ui.icon('printer')}Cetak Buku Pembantu Bank</a>
       </div>
     </div>
 
     <div class="kpi-grid mb-3">
-      <div class="kpi ic-orange"><div class="ico">${ui.icon('bank')}</div><div class="lbl">Saldo Buku (Bank)</div><div class="val" style="font-size:19px">${rupiah(saldoBuku)}</div><div class="meta">Transaksi transfer yang ditampilkan · ${bkuss.length} BKU</div></div>
+      <div class="kpi ic-orange"><div class="ico">${ui.icon('bank')}</div><div class="lbl">Saldo Buku (Bank)</div><div class="val" style="font-size:19px">${rupiah(saldoBuku)}</div><div class="meta">Saldo akhir Buku Pembantu Bank · seluruh BKU</div></div>
       <div class="kpi ic-blue"><div class="ico">${ui.icon('file')}</div><div class="lbl">Saldo Rekening Koran</div><div class="val" style="font-size:19px">${rupiah(saldoKoran)}</div><div class="meta">${koran ? 'Input terakhir ' + tglID(koran.tanggal) : 'Belum diinput'}</div></div>
       <div class="kpi ${Math.abs(selisih) < 1 ? 'ic-green' : 'ic-red'}"><div class="ico">${ui.icon(Math.abs(selisih) < 1 ? 'check' : 'alert')}</div>
         <div class="lbl">Selisih</div><div class="val" style="font-size:19px">${rupiah(selisih)}</div>
@@ -87,7 +76,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             ${ui.badge(matchedCount + ' cocok', 'green')}
           </div></div>
         ${list.length ? `<form method="post" action="${c.base}/rekon/match">
-          <input type="hidden" name="bku_id" value="${esc(bkuId)}">
           <div class="table-wrap"><table><thead><tr>
             <th style="width:44px"><input type="checkbox" data-check-group-box="rekon" title="Ceklis semua"></th>
             <th>Tanggal</th><th>BKU</th><th>Uraian</th><th class="num">Nominal</th><th>Rekening</th></tr></thead><tbody>
@@ -117,20 +105,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
               <div class="hint">Satu angka total rekening bank untuk seluruh BKU pada Tahun Ajaran aktif.</div>
             </div>
             <div class="table-wrap table-scroll short"><table id="tblSaldoKoran"><thead><tr>
-              <th>Buku Kas</th><th>Status</th><th class="num">Saldo Buku (Bank)</th>
+              <th>Sumber Saldo Buku</th><th class="num">Saldo Buku (Bank)</th>
             </tr></thead><tbody>
-            ${bkuss.map(x => {
-      const buku = bukuPerBku.get(x.id) || 0;
-      return `<tr>
-                <td class="t-strong">${esc(x.nama)}<div class="t-sub mono">${esc(x.kode || '')}</div></td>
-                <td>${ui.bkuStatusBadge(x.status)}</td>
-                <td class="num">${rupiah(buku)}</td>
-              </tr>`;
-    }).join('')}
+              <tr><td class="t-strong">Buku Pembantu Bank<div class="t-sub">Total seluruh BKU pada Tahun Ajaran aktif</div></td>
+                <td class="num">${rupiah(saldoBuku)}</td></tr>
             </tbody>
-            <tfoot><tr><td colspan="2">TOTAL (${bkuss.length} BKU)</td><td class="num">${rupiah(Array.from(bukuPerBku.values()).reduce((a, b) => a + b, 0))}</td>
-            </tr></tfoot></table></div>
-            <div class="hint">Saldo rekening koran dicatat satu kali sebagai total; rincian saldo buku tetap ditampilkan per BKU.</div>
+            </table></div>
+            <div class="hint">Saldo rekening koran dicatat satu kali sebagai total dari Buku Pembantu Bank.</div>
             <button class="btn btn-primary btn-block mt-2" ${c.can('rekon', 'create') || req.user.role === 'super_admin' ? '' : 'disabled'}>${ui.icon('save')}Simpan Saldo Koran</button>
           </form>
         </div>
@@ -138,14 +119,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         <div class="card mb-3">
           <div class="card-head"><div><h3>Catat Langsung</h3><div class="sub">Biaya administrasi bank / pendapatan bunga</div></div></div>
           <form method="post" action="${c.base}/rekon/adjust" class="mb-3">
-            <input type="hidden" name="bku_id" value="${esc(bkuId || (editableBku[0] || {}).id || '')}">
+            <input type="hidden" name="bku_id" value="${esc((editableBku[0] || {}).id || '')}">
             <input type="hidden" name="jenis" value="pengeluaran">
-            ${bkuId ? '' : `<div class="hint mb-1">Pilih BKU pada dropdown di atas untuk mencatat biaya administrasi.</div>`}
+            <div class="hint mb-1">Penyesuaian dicatat pada BKU aktif pertama.</div>
             <div class="field"><label>Biaya Administrasi Bank (Rp)</label>${ui.moneyInput('nominal', '', 'placeholder="0"')}</div>
             <button class="btn btn-block" ${editableBku.length ? '' : 'disabled'}>${ui.icon('down')}Catat Biaya Adm</button>
           </form>
           <form method="post" action="${c.base}/rekon/adjust">
-            <input type="hidden" name="bku_id" value="${esc(bkuId || (editableBku[0] || {}).id || '')}">
+            <input type="hidden" name="bku_id" value="${esc((editableBku[0] || {}).id || '')}">
             <input type="hidden" name="jenis" value="pemasukan">
             <div class="field"><label>Pendapatan Bunga Bank (Rp)</label>${ui.moneyInput('nominal', '', 'placeholder="0"')}</div>
             <button class="btn btn-block" ${editableBku.length ? '' : 'disabled'}>${ui.icon('plus')}Catat Bunga Bank</button>
