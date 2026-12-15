@@ -176,7 +176,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const hal = Math.max(1, Math.min(Number.isFinite(halRaw) ? halRaw : 1, totalPages));
     const offset = (hal - 1) * perPage;
     // Pencarian/filtering dilakukan di SQL sebelum paginasi agar seluruh hasil ikut dihitung.
-    const sql = `SELECT t.*, b.nama bku_nama, b.status bku_status, co.kode coa_kode, co.nama coa_nama, u.nama pembuat, a.nama penyetuju
+    const sql = `SELECT t.*, b.nama bku_nama, b.status bku_status, co.kode coa_kode, co.nama coa_nama, u.nama pembuat, a.nama penyetuju,
+      CASE WHEN EXISTS (SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id) THEN 1 ELSE 0 END iuran_source
       FROM transaksi t JOIN bku b ON b.id=t.bku_id LEFT JOIN coa co ON co.id=t.coa_id
       LEFT JOIN users u ON u.id=t.created_by LEFT JOIN users a ON a.id=t.approved_by${where}
       ORDER BY t.tanggal ${sort === 'asc' ? 'ASC' : 'DESC'}, t.id ${sort === 'asc' ? 'ASC' : 'DESC'}
@@ -396,7 +397,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <dt>Nama Penerima / Penyetor</dt><dd>${esc(t.nama_pihak || '-')}</dd>
           <dt>Status</dt><dd>${ui.trxStatusBadge(t.status)}</dd>
           <dt>Nota</dt><dd>${t.nota_url ? '<span class="badge green plain">Tersedia</span>' : '<span class="t-sub">Tidak ada nota</span>'}</dd>
-          <dt>Nama Pencatat</dt><dd>${esc(t.pembuat || '-')}</dd>
+          ${t.iuran_source ? '' : `<dt>Nama Pencatat</dt><dd>${esc(t.pembuat || '-')}</dd>`}
         </div>`,
         footer: `<button class="btn" type="button" data-close="mDetailTrx${t.id}">Tutup</button>
           ${t.nota_url ? `<a class="btn" href="${c.base}/nota/${t.id}" target="_blank">${ui.icon('file')}Lihat Nota</a>` : ''}

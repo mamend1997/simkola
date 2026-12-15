@@ -243,6 +243,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('detail transaksi menampilkan nama pencatat setelah nota',
     new RegExp(`<dt>Nota</dt><dd>.*?</dd>\\s*<dt>Nama Pencatat</dt><dd>[^<]+</dd>`).test(r.text)
       && /Maman Rukman/.test(r.text));
+  db.prepare(`INSERT INTO iuran_bayar (tanggal,jumlah,dibayar,status,transaksi_id,created_at)
+    VALUES (?,?,?,?,?,?)`).run(today, trxBhp.nominal, trxBhp.nominal, 'posted', trxBhp.id, today);
+  r = await req('GET', '/transaksi');
+  const iuranModalStart = r.text.indexOf(`id="mDetailTrx${trxBhp.id}"`);
+  const iuranModalEnd = r.text.indexOf('id="mDetailTrx', iuranModalStart + 1);
+  const iuranModal = r.text.slice(iuranModalStart, iuranModalEnd);
+  ok('detail transaksi grup iuran tidak menampilkan nama pencatat',
+    iuranModalStart >= 0 && !/Nama Pencatat/.test(iuranModal));
+  db.prepare('DELETE FROM iuran_bayar WHERE transaksi_id=?').run(trxBhp.id);
   ok('kwitansi pengeluaran menampilkan semua item barang',
     /Kertas HVS \(3 rim × Rp 25\.000 = Rp 75\.000\)/.test(r.text)
       && /Tinta Printer \(2 botol × Rp 40\.000 = Rp 80\.000\)/.test(r.text));
