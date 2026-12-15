@@ -59,7 +59,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   function trxSnapshot(t) {
     return {
       tanggal: t.tanggal, jenis: t.jenis, metode: t.metode, nominal: t.nominal,
-      jumlah_barang: t.jumlah_barang, harga_satuan: t.harga_satuan, satuan: t.satuan,
+      jumlah_barang: t.jumlah_barang, harga_satuan: t.harga_satuan, satuan: t.satuan, barang_json: t.barang_json,
       uraian: t.uraian, nama_pihak: t.nama_pihak, coa_id: t.coa_id, no_bukti: t.no_bukti
     };
   }
@@ -160,7 +160,27 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       const showBarangFields = t.jenis === 'pengeluaran' && coa && ['5.2.01', '5.2.02'].includes(String(coa.kode));
       const jumlahBarang = Number(t.jumlah_barang) || 1;
       const hargaSatuan = Number(t.harga_satuan) || Math.round(Number(t.nominal || 0) / jumlahBarang);
-      const satuanBarang = String(t.satuan || '');
+      let barangItems = [];
+      if (t.barang_json) {
+        try { barangItems = JSON.parse(t.barang_json); } catch (e) { barangItems = []; }
+      }
+      if (!Array.isArray(barangItems) || !barangItems.length) {
+        barangItems = [{ uraian: t.uraian, jumlah: jumlahBarang, satuan: t.satuan, harga: hargaSatuan }];
+      }
+      const itemRow = (item, index) => `<div class="trx-item-row" data-trx-item-row>
+        <div class="field"><label>Nama Barang / Uraian ${index + 1}</label>
+          <textarea name="barang_uraian[]" required>${esc(item.uraian || '')}</textarea></div>
+        <div class="trx-item-grid">
+          <div class="field"><label>Jumlah</label><input type="number" name="barang_jumlah[]" class="js-item-qty" min="0.01" step="0.01" required value="${esc(item.jumlah || 1)}">
+            <div class="hint">Banyaknya barang.</div></div>
+          <div class="field"><label>Satuan</label>
+            <input name="barang_satuan[]" class="js-item-unit" list="bkuItemUnitOptions" required value="${esc(item.satuan || '')}" placeholder="Pilih / ketik" autocomplete="off">
+            <div class="hint">pcs, unit, rim, dll.</div></div>
+          <div class="field"><label>Harga Satuan (Rp)</label>${ui.moneyInput('barang_harga[]', item.harga || '', 'class="js-item-price" required placeholder="0"')}
+            <div class="hint">Harga per satuan.</div></div>
+          <button class="btn btn-sm btn-danger trx-item-remove" type="button" data-trx-item-remove title="Hapus item">${ui.icon('trash')}</button>
+        </div>
+      </div>`;
       return `<form method="post" action="${c.base}/bku/${b.id}/trx/simpan" id="f${mid}" data-trx-form>
       <input type="hidden" name="id" value="${t.id}">
       <input type="hidden" name="back" value="${esc(pageHref([]))}">
@@ -193,20 +213,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <div class="hint">Rekening ditampilkan sesuai jenis transaksi.</div></div>
         <div class="field"><label>Nominal Total (Rp)</label>${ui.moneyInput('nominal', t.nominal, `class="js-nominal" required placeholder="0" ${showBarangFields ? 'readonly' : ''}`)}</div>
       </div>
-      <div class="field"><label><span class="js-item-label">${showBarangFields ? 'Nama Barang / Uraian' : 'Uraian / Keterangan'}</span></label>
-        <textarea name="uraian" required>${esc(t.uraian)}</textarea>
+      <div class="field" data-trx-general-description style="${showBarangFields ? 'display:none' : ''}">
+        <label>Uraian / Keterangan</label><textarea name="uraian" required>${esc(t.uraian)}</textarea>
         <div class="hint">Terbilang: <b class="js-terbilang" style="color:var(--o-700)"></b></div></div>
       <div data-trx-item-fields style="${showBarangFields ? '' : 'display:none'}">
-        <div class="row2">
-          <div class="field"><label>Jumlah Barang</label><input type="number" name="jumlah_barang" class="js-item-qty" min="0.01" step="0.01" value="${jumlahBarang}">
-            <div class="hint">Masukkan banyaknya barang yang dibeli.</div></div>
-          <div class="field"><label>Satuan</label>
-            <input name="satuan" class="js-item-unit" list="${mid}_unitOptions" value="${esc(satuanBarang)}" placeholder="Pilih atau ketik satuan" autocomplete="off">
-            <datalist id="${mid}_unitOptions">${['pcs', 'unit', 'bks', 'btl', 'box', 'btg', 'buah', 'dus', 'cup', 'eks', 'gln'].map(x => `<option value="${x}"></option>`).join('')}</datalist>
-            <div class="hint">Pilih daftar atau ketik satuan lain.</div></div>
-        </div>
-        <div class="field"><label>Harga Satuan (Rp)</label>${ui.moneyInput('harga_satuan', showBarangFields ? hargaSatuan : '', 'class="js-item-price" placeholder="0"')}
-          <div class="hint">Nominal total dihitung otomatis: jumlah barang × harga satuan.</div></div>
+        <datalist id="bkuItemUnitOptions">${['pcs', 'unit', 'bks', 'btl', 'box', 'btg', 'buah', 'dus', 'cup', 'eks', 'gln'].map(x => `<option value="${x}"></option>`).join('')}</datalist>
+        <div class="trx-item-list" data-trx-item-list>${barangItems.map(itemRow).join('')}</div>
+        <button class="btn btn-sm" type="button" data-trx-item-add>${ui.icon('plus')}Tambah Item</button>
+        <div class="hint">Nominal total dihitung otomatis dari jumlah × harga satuan seluruh item.</div>
       </div>
       <div class="row2">
         <div class="field"><label>Nama Penerima / Penyetor</label>
@@ -495,30 +509,30 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       return go(`Transaksi ${t.no_bukti || ''} dihapus. Saldo berjalan & total BKU dihitung ulang.`, 'ok');
     }
 
-    const { tanggal, jenis, metode, nominal, uraian, nama_pihak, coa_id, no_bukti } = req.body;
+    let { tanggal, jenis, metode, nominal, uraian, nama_pihak, coa_id, no_bukti } = req.body;
     const selectedCoa = coa_id ? db.prepare('SELECT * FROM coa WHERE id=?').get(coa_id) : null;
     const isBarang = jenis === 'pengeluaran' && selectedCoa
       && ['5.2.01', '5.2.02'].includes(String(selectedCoa.kode));
     let jumlahBarang = 0;
     let hargaSatuan = 0;
     let satuan = '';
+    let barangJson = null;
     let nom;
     if (isBarang) {
-      const hasBarangInputs = req.body.jumlah_barang !== undefined || req.body.harga_satuan !== undefined;
-      const qtyRaw = req.body.jumlah_barang !== undefined
-        ? req.body.jumlah_barang : (hasBarangInputs ? '' : (Number(t.jumlah_barang) || 1));
-      const priceRaw = req.body.harga_satuan !== undefined
-        ? req.body.harga_satuan : (hasBarangInputs ? ''
-          : (Number(t.harga_satuan) || Number(t.nominal || 0) / (Number(t.jumlah_barang) || 1)));
-      jumlahBarang = Number(String(qtyRaw || '').replace(',', '.'));
-      hargaSatuan = lib.parseMoney(priceRaw);
-      satuan = String(req.body.satuan || '').trim().slice(0, 30);
-      if (!satuan) return go('Satuan barang wajib dipilih atau diisi.', 'err');
-      if (!Number.isFinite(jumlahBarang) || jumlahBarang <= 0 || !(hargaSatuan > 0)
-          || jumlahBarang * hargaSatuan > Number.MAX_SAFE_INTEGER) {
-        return go('Jumlah barang dan harga satuan harus lebih dari 0.', 'err');
+      const items = lib.parseBarangItems(req.body, t);
+      if (!items.length) return go('Minimal satu item barang wajib diisi.', 'err');
+      for (const item of items) {
+        if (!item.uraian || !item.satuan || !Number.isFinite(item.jumlah) || item.jumlah <= 0
+            || !(item.harga > 0) || item.jumlah * item.harga > Number.MAX_SAFE_INTEGER) {
+          return go('Nama barang, jumlah, satuan, dan harga satuan wajib diisi dengan benar.', 'err');
+        }
       }
-      nom = Math.round(jumlahBarang * hargaSatuan);
+      barangJson = JSON.stringify(items);
+      jumlahBarang = items[0].jumlah;
+      hargaSatuan = items[0].harga;
+      satuan = items[0].satuan;
+      uraian = items.map(x => x.uraian).join('; ');
+      nom = items.reduce((sum, x) => sum + Math.round(x.jumlah * x.harga), 0);
     } else {
       nom = lib.parseMoney(nominal);
     }
@@ -547,12 +561,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         (Number(t.bku_id) !== Number(bkuTujuan) || String(t.periode_penyesuaian || t.tanggal).slice(0, 7) !== periodePenyesuaian)) {
       db.prepare('UPDATE bku_periode SET transaksi_penyesuaian_id=NULL WHERE transaksi_penyesuaian_id=?').run(t.id);
     }
-    db.prepare(`UPDATE transaksi SET bku_id=?,tanggal=?,jenis=?,metode=?,coa_id=?,nominal=?,jumlah_barang=?,harga_satuan=?,satuan=?,uraian=?,nama_pihak=?,no_bukti=?,status=?,
+    db.prepare(`UPDATE transaksi SET bku_id=?,tanggal=?,jenis=?,metode=?,coa_id=?,nominal=?,jumlah_barang=?,harga_satuan=?,satuan=?,barang_json=?,uraian=?,nama_pihak=?,no_bukti=?,status=?,
       periode_penyesuaian=? WHERE id=?`)
-      .run(bkuTujuan, tanggal, jenis, metode || 'tunai', coa_id || null, nom, jumlahBarang, hargaSatuan, satuan, uraian, nama_pihak || '', no_bukti || t.no_bukti, status, periodePenyesuaian, t.id);
+      .run(bkuTujuan, tanggal, jenis, metode || 'tunai', coa_id || null, nom, jumlahBarang, hargaSatuan, satuan, barangJson, uraian, nama_pihak || '', no_bukti || t.no_bukti, status, periodePenyesuaian, t.id);
 
     const after = trxSnapshot({ ...t, bku_id: bkuTujuan, tanggal, jenis, metode, nominal: nom,
-      jumlah_barang: jumlahBarang, harga_satuan: hargaSatuan, satuan, uraian, nama_pihak, coa_id, no_bukti: no_bukti || t.no_bukti });
+      jumlah_barang: jumlahBarang, harga_satuan: hargaSatuan, satuan, barang_json: barangJson, uraian, nama_pihak, coa_id, no_bukti: no_bukti || t.no_bukti });
     logPerubahan(req.user, 'EDIT', b, before, after, `alasan: ${alasan}`);
     go('Transaksi dikoreksi. Saldo berjalan seluruh baris setelahnya sudah dihitung ulang otomatis.' + catatanTa, 'ok');
   });

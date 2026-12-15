@@ -38,6 +38,48 @@ function parseMoney(v) {
   n = Math.round(n);
   return neg ? -n : n;
 }
+function parseBarangItems(body, fallback = {}) {
+  const valueOf = key => body[key] !== undefined ? body[key] : body[key + '[]'];
+  const rawNames = valueOf('barang_uraian');
+  const rawQtys = valueOf('barang_jumlah');
+  const rawUnits = valueOf('barang_satuan');
+  const rawPrices = valueOf('barang_harga');
+  const names = Array.isArray(rawNames) ? rawNames : (rawNames !== undefined ? [rawNames] : null);
+  const qtys = Array.isArray(rawQtys) ? rawQtys : (rawQtys !== undefined ? [rawQtys] : null);
+  const units = Array.isArray(rawUnits) ? rawUnits : (rawUnits !== undefined ? [rawUnits] : null);
+  const prices = Array.isArray(rawPrices) ? rawPrices : (rawPrices !== undefined ? [rawPrices] : null);
+  if (!names || !qtys || !units || !prices) {
+    if (body.barang_json) {
+      try {
+        const stored = JSON.parse(body.barang_json);
+        if (Array.isArray(stored) && stored.length) {
+          return stored.map(x => ({
+            uraian: String(x.uraian || '').trim(),
+            jumlah: Number(x.jumlah),
+            satuan: String(x.satuan || '').trim(),
+            harga: parseMoney(x.harga)
+          }));
+        }
+      } catch (e) { }
+    }
+    const name = String(fallback.uraian || body.uraian || '').trim();
+    const qty = Number(String(body.jumlah_barang ?? fallback.jumlah_barang ?? 1).replace(',', '.'));
+    const unit = String(body.satuan ?? fallback.satuan ?? '').trim();
+    const price = parseMoney(body.harga_satuan ?? fallback.harga_satuan ?? 0);
+    return name || qty || unit || price ? [{ uraian: name, jumlah: qty, satuan: unit, harga: price }] : [];
+  }
+  const count = Math.max(names.length, qtys.length, units.length, prices.length);
+  const items = [];
+  for (let i = 0; i < count; i++) {
+    const uraian = String(names[i] || '').trim();
+    const jumlah = Number(String(qtys[i] || '').replace(',', '.'));
+    const satuan = String(units[i] || '').trim();
+    const harga = parseMoney(prices[i]);
+    if (!uraian && !satuan && !jumlah && !harga) continue;
+    items.push({ uraian, jumlah, satuan, harga });
+  }
+  return items;
+}
 /** format angka ribuan gaya Indonesia tanpa prefix (untuk value input) */
 function moneyInput(n) {
   const v = Math.round(Number(n) || 0);
@@ -307,6 +349,6 @@ function xlsxBuffer(sheetName, rows, widths) {
 module.exports = {
   esc, num, rupiah, rpShort, fileSize, tglID, todayISO, nowStamp, BULAN, terbilang, terbilangRupiah,
   tz, tzLabel, tzOffset, stampID, stampShort, stampPlain, plusMinutesStamp, plusDaysStamp,
-  parseMoney, moneyInput, normPhone, phoneDisplay,
+  parseMoney, parseBarangItems, moneyInput, normPhone, phoneDisplay,
   hashPassword, verifyPassword, token, xlsxBuffer, zip
 };

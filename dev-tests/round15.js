@@ -212,21 +212,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     uraian: 'Belanja Uji Orientasi', nama_pihak: 'Toko Uji'
   });
   r = await req('GET', '/transaksi');
-  ok('form transaksi menyediakan input jumlah, satuan, dan harga barang',
-    /name="jumlah_barang"/.test(r.text) && /name="satuan"/.test(r.text) && /name="harga_satuan"/.test(r.text));
+  ok('form transaksi menyediakan item barang dengan jumlah, satuan, dan harga',
+    /name="barang_jumlah\[\]"/.test(r.text) && /name="barang_satuan\[\]"/.test(r.text)
+      && /name="barang_harga\[\]"/.test(r.text) && /data-trx-item-add/.test(r.text));
   ok('urutan field barang mengikuti nama barang, jumlah, satuan, lalu harga',
-    r.text.indexOf('name="uraian"') < r.text.indexOf('name="jumlah_barang"')
-      && r.text.indexOf('name="jumlah_barang"') < r.text.indexOf('name="satuan"')
-      && r.text.indexOf('name="satuan"') < r.text.indexOf('name="harga_satuan"'));
+    r.text.indexOf('name="barang_uraian[]"') < r.text.indexOf('name="barang_jumlah[]"')
+      && r.text.indexOf('name="barang_jumlah[]"') < r.text.indexOf('name="barang_satuan[]"')
+      && r.text.indexOf('name="barang_satuan[]"') < r.text.indexOf('name="barang_harga[]"'));
   await req('POST', '/transaksi/save', {
     bku_id: bku.id, tanggal: today, jenis: 'pengeluaran', metode: 'tunai',
-    coa_id: coa.id, nominal: '', jumlah_barang: '3', satuan: 'rim', harga_satuan: '25000',
+    coa_id: coa.id, nominal: '',
+    barang_uraian: ['Kertas HVS', 'Tinta Printer'],
+    barang_jumlah: ['3', '2'],
+    barang_satuan: ['rim', 'botol'],
+    barang_harga: ['25000', '40000'],
     uraian: 'Pembelian BHP Hitung Uji', nama_pihak: 'Toko Uji'
   });
   const trxBhp = db.prepare("SELECT * FROM transaksi WHERE uraian='Pembelian BHP Hitung Uji'").get();
-  ok('transaksi BHP menyimpan jumlah, satuan, harga satuan, dan total hasil perkalian',
+  ok('transaksi BHP menyimpan seluruh item dan total hasil perkalian',
     !!trxBhp && trxBhp.jumlah_barang === 3 && trxBhp.satuan === 'rim'
-      && trxBhp.harga_satuan === 25000 && trxBhp.nominal === 75000);
+      && trxBhp.harga_satuan === 25000 && trxBhp.nominal === 155000
+      && JSON.parse(trxBhp.barang_json).length === 2);
   const trx = db.prepare("SELECT * FROM transaksi WHERE uraian='Belanja Uji Orientasi'").get();
   r = await req('GET', `/transaksi/${trx.id}/kwitansi?orient=portrait`);
   ok('kwitansi pengeluaran default portrait', /size:A4 portrait/.test(r.text), r.status);

@@ -1573,14 +1573,30 @@
     const appr = form.querySelector('.js-approval');
     const paguBox = form.querySelector('.js-pagu');
     const itemFields = form.querySelector('[data-trx-item-fields]');
-    const itemQty = form.querySelector('.js-item-qty');
-    const itemPrice = form.querySelector('.js-item-price');
-    const itemUnit = form.querySelector('.js-item-unit');
-    const itemLabel = form.querySelector('.js-item-label');
+    const itemList = form.querySelector('[data-trx-item-list]');
+    const generalDescription = form.querySelector('[data-trx-general-description]');
+    const generalInput = generalDescription ? generalDescription.querySelector('textarea[name=uraian]') : null;
+    const itemAdd = form.querySelector('[data-trx-item-add]');
     const jenisRadios = Array.from(form.querySelectorAll('input[name=jenis][type=radio]'));
     const jenisField = form.querySelector('input[name=jenis],select[name=jenis]');
     const threshold = Number(window.__THRESHOLD || 0);
     const paguMap = window.__PAGU || {};
+    function itemRows() { return itemList ? Array.from(itemList.querySelectorAll('[data-trx-item-row]')) : []; }
+    function refreshItemLabels() {
+      itemRows().forEach((row, i) => {
+        const label = row.querySelector('label');
+        if (label) label.textContent = 'Nama Barang / Uraian ' + (i + 1);
+        const remove = row.querySelector('[data-trx-item-remove]');
+        if (remove) remove.disabled = itemRows().length <= 1;
+      });
+    }
+    function itemTotal() {
+      return itemRows().reduce((sum, row) => {
+        const qty = Number(String(row.querySelector('.js-item-qty')?.value || '').replace(',', '.')) || 0;
+        const price = moneyVal(row.querySelector('.js-item-price'));
+        return sum + Math.round(qty * price);
+      }, 0);
+    }
     function sync() {
       const jenis = jenisRadios.length
         ? ((jenisRadios.find(r => r.checked) || {}).value || '')
@@ -1598,14 +1614,15 @@
       const itemMode = jenis === 'pengeluaran' && selectedCoa
         && ['5.2.01', '5.2.02'].includes(selectedCoa.dataset.kode);
       if (itemFields) itemFields.style.display = itemMode ? 'block' : 'none';
-      if (itemQty) itemQty.required = !!itemMode;
-      if (itemPrice) itemPrice.required = !!itemMode;
-      if (itemUnit) itemUnit.required = !!itemMode;
-      if (itemLabel) itemLabel.textContent = itemMode ? 'Nama Barang / Uraian' : 'Uraian / Keterangan';
+      if (generalDescription) generalDescription.style.display = itemMode ? 'none' : '';
+      if (generalInput) generalInput.required = !itemMode;
+      itemRows().forEach(row => {
+        row.querySelectorAll('input,textarea').forEach(field => field.required = !!itemMode);
+      });
+      refreshItemLabels();
       if (nominal) nominal.readOnly = !!itemMode;
       if (itemMode && nominal) {
-        const qty = Number(String(itemQty.value || '').replace(',', '.')) || 0;
-        const total = Math.round(qty * moneyVal(itemPrice));
+        const total = itemTotal();
         nominal.value = total ? thousands(total) : '';
       }
       const v = nominal ? moneyVal(nominal) : 0;
@@ -1630,8 +1647,31 @@
     }
     if (nominal) nominal.addEventListener('input', sync);
     if (coa) coa.addEventListener('change', sync);
-    if (itemQty) itemQty.addEventListener('input', sync);
-    if (itemPrice) itemPrice.addEventListener('input', sync);
+    if (jenisField && jenisField.tagName === 'SELECT') jenisField.addEventListener('change', sync);
+    if (itemList) itemList.addEventListener('input', sync);
+    if (itemAdd && itemList) itemAdd.addEventListener('click', () => {
+      const first = itemList.querySelector('[data-trx-item-row]');
+      if (!first) return;
+      const row = first.cloneNode(true);
+      row.querySelectorAll('input,textarea').forEach(field => {
+        field.value = '';
+        field.removeAttribute('data-money-init');
+      });
+      itemList.appendChild(row);
+      row.querySelectorAll('[data-money]').forEach(field => initMoney(field));
+      refreshItemLabels();
+      sync();
+      row.querySelector('textarea')?.focus();
+    });
+    if (itemList) itemList.addEventListener('click', e => {
+      const remove = e.target.closest('[data-trx-item-remove]');
+      if (!remove) return;
+      const rows = itemRows();
+      if (rows.length <= 1) return;
+      remove.closest('[data-trx-item-row]')?.remove();
+      refreshItemLabels();
+      sync();
+    });
     jenisRadios.forEach(r => r.addEventListener('change', sync));
     sync();
   });

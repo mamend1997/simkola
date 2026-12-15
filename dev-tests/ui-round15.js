@@ -96,15 +96,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.keyboard.press('Escape');
   ok('pilih rekening BHP menampilkan jumlah dan harga satuan',
     await trxOut.locator('[data-trx-item-fields]').isVisible()
-      && await trxOut.locator('input[name=jumlah_barang]').isVisible()
-      && await trxOut.locator('input[name=satuan]').isVisible()
-      && await trxOut.locator('input[name=harga_satuan]').isVisible());
-  await trxOut.locator('input[name=jumlah_barang]').fill('3');
-  await trxOut.locator('input[name=satuan]').fill('rim');
-  await trxOut.locator('input[name=harga_satuan]').fill('25000');
+      && await trxOut.locator('input[name="barang_jumlah[]"]').isVisible()
+      && await trxOut.locator('input[name="barang_satuan[]"]').isVisible()
+      && await trxOut.locator('input[name="barang_harga[]"]').isVisible());
+  await trxOut.locator('input[name="barang_jumlah[]"]').fill('3');
+  await trxOut.locator('input[name="barang_satuan[]"]').fill('rim');
+  await trxOut.locator('input[name="barang_harga[]"]').fill('25000');
+  await trxOut.locator('[data-trx-item-add]').click();
+  await trxOut.locator('textarea[name="barang_uraian[]"]').nth(1).fill('Tinta Printer');
+  await trxOut.locator('input[name="barang_jumlah[]"]').nth(1).fill('2');
+  await trxOut.locator('input[name="barang_satuan[]"]').nth(1).fill('botol');
+  await trxOut.locator('input[name="barang_harga[]"]').nth(1).fill('40000');
   const itemTotal = await trxOut.locator('input[name=nominal]').inputValue();
-  ok('nominal total terhitung otomatis dari jumlah × harga satuan',
-    itemTotal.replace(/\D/g, '') === '75000', itemTotal);
+  ok('nominal total terhitung otomatis dari seluruh item',
+    itemTotal.replace(/\D/g, '') === '155000', itemTotal);
   await trxOut.locator('[data-close="mTrxOut"]').click();
 
   /* ---------- 1b. instant search pada modul piutang (tabel target) ---------- */
