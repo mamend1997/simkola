@@ -274,6 +274,14 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
   /* ================= 7c. TUTUP BKU MASAL: Opsi A & Opsi B ================= */
   r = await req('GET', '/tutup-bulanan?periode=2025-12&semua=1');
+  ok('tutup BKU: pemilih bulan otomatis dan pencarian BKU tersedia',
+    /name="periode"[^>]*data-autosubmit/.test(r.text) && /data-tutup-bku-search/.test(r.text)
+      && !/name="semua"/.test(r.text) && !/>Tampilkan</.test(r.text));
+  ok('tutup BKU: ceklis massal memakai bar sticky dan jumlah terpilih',
+    /data-check-all-box="tutupBku"/.test(r.text) && /data-check-action-bar="tutupBku"/.test(r.text)
+      && /data-check-count="tutupBku"/.test(r.text) && !/class="bulk-bar"/.test(r.text));
+  ok('riwayat tutup BKU dibatasi 20 baris dan punya pager',
+    /riwayat_hal/.test(r.text));
   ok('tutup massal: modal menyediakan Opsi A (rollover)', /mtMassA/.test(r.text) && /Lanjutkan Sisa Saldo Buku/i.test(r.text));
   ok('tutup massal: modal menyediakan Opsi B (opnam kas)', /mtMassB/.test(r.text) && /Penyesuaian Kas Riil/i.test(r.text));
   ok('tutup massal: format nomor berita acara dapat diatur', /name="ba_pattern"/.test(r.text));

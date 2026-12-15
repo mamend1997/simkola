@@ -617,6 +617,18 @@ input[data-money]{text-align:right;font-variant-numeric:tabular-nums}
 .pembantu-tabs a.on{background:linear-gradient(135deg,var(--o-500),var(--o-600));border-color:transparent;color:#fff;box-shadow:0 8px 18px -10px var(--o-600)}
 .pembantu-tabs a.on:hover{background:linear-gradient(135deg,var(--o-600),var(--o-700));color:#fff}
 .bulk-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:13px 16px;border:1px dashed var(--line-2);border-radius:13px;background:#FFFCF9}
+.tutup-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tutup-filter input[type=search]{width:220px;min-width:180px}
+.tutup-filter input[type=month]{width:190px;min-width:170px}
+.tutup-filter .date-custom{width:190px;min-width:170px}
+.tutup-selection-bar{position:fixed;left:50%;bottom:18px;z-index:9000;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border:1px solid var(--o-300);border-radius:14px;background:#fff;box-shadow:0 16px 38px rgba(42,26,18,.22);color:var(--ink);font-size:13px}
+.tutup-selection-bar[hidden]{display:none}
+@media(max-width:620px){
+  .tutup-filter{width:100%}
+  .tutup-filter input[type=search],.tutup-filter input[type=month]{width:100%;flex:1 1 100%}
+  .tutup-filter .date-custom{width:100%;flex:1 1 100%}
+  .tutup-selection-bar{right:12px;left:12px;bottom:10px;transform:none;justify-content:space-between}
+}
 
 .store-mini{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted)}
 .store-mini b{font-weight:650;color:var(--ink-2)}

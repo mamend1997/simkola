@@ -2285,6 +2285,7 @@ function terbilang(n) {
     const push = b => {
       if (!b || seen.has(b) || b.type !== 'checkbox' || b.disabled) return;
       if (b.hasAttribute('data-check-all-box')) return;
+      if (b.closest('[hidden]')) return;
       seen.add(b); out.push(b);
     };
     $$('[data-check-item="' + name + '"]', r).forEach(push);
@@ -2327,6 +2328,20 @@ function terbilang(n) {
     syncCount();
   }));
   document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox') syncCount(); });
+
+  const tutupSearch = document.querySelector('[data-tutup-bku-search]');
+  const tutupTable = document.getElementById('tblTutupBku');
+  if (tutupSearch && tutupTable) {
+    const run = () => {
+      const q = tutupSearch.value.trim().toLowerCase();
+      Array.from(tutupTable.rows).forEach(row => {
+        row.hidden = !!q && !row.textContent.toLowerCase().includes(q);
+      });
+      syncCount();
+    };
+    tutupSearch.addEventListener('input', run);
+    tutupSearch.addEventListener('search', run);
+  }
 
   /* ===== panel filter Riwayat Transaksi Iuran ===== */
   const iuranFilterToggle = document.querySelector('[data-iuran-filter-toggle]');

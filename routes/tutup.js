@@ -24,7 +24,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const cur = dbm.currentPeriode();
     const periode = /^\d{4}-\d{2}$/.test(req.query.get('periode') || '') ? req.query.get('periode') : dbm.prevPeriode(cur);
     const ta = c.ta;
-    const semua = req.query.get('semua') === '1';
     const bkuss = dbm.allBku(ta ? ta.id : null);
 
     const rows = bkuss.map(b => {
@@ -33,14 +32,28 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       const st = dbm.periodeStatus(b.id, periode);
       return { b, pos, row, status: st, adaAktivitas: pos.masuk > 0 || pos.keluar > 0 };
     });
-    const tampil = rows.filter(r => semua || r.adaAktivitas || r.row || r.status === 'terlewat');
+    const tampil = rows;
     const belum = rows.filter(r => r.status === 'terlewat' || r.status === 'dibuka');
     const sudah = rows.filter(r => r.status === 'ditutup');
     const totalBukuBelum = belum.reduce((s, r) => s + r.pos.saldoBuku, 0);
 
+    const riwayatTotal = db.prepare(`SELECT COUNT(*) c FROM bku_periode`).get().c;
+    const riwayatPages = Math.max(1, Math.ceil(riwayatTotal / 20));
+    const riwayatPageRaw = Number.parseInt(req.query.get('riwayat_hal') || '1', 10);
+    const riwayatPage = Math.max(1, Math.min(Number.isFinite(riwayatPageRaw) ? riwayatPageRaw : 1, riwayatPages));
     const riwayat = db.prepare(`SELECT p.*, b.nama bku_nama, b.kode bku_kode, t.nama ta_nama
       FROM bku_periode p JOIN bku b ON b.id=p.bku_id LEFT JOIN tahun_ajaran t ON t.id=b.tahun_ajaran_id
-      ORDER BY p.periode DESC, b.urutan ASC LIMIT 40`).all();
+      ORDER BY p.periode DESC, b.urutan ASC LIMIT 20 OFFSET ?`).all((riwayatPage - 1) * 20);
+    const riwayatPager = ui.pagination({
+      action: `${c.base}/tutup-bulanan`,
+      params: { periode },
+      pageKey: 'riwayat_hal',
+      current: riwayatPage,
+      pages: riwayatPages,
+      total: riwayatTotal,
+      pageSize: 20,
+      itemLabel: 'riwayat'
+    });
 
     const unclosedAll = dbm.unclosedPeriods(ta ? ta.id : null);
 
@@ -97,7 +110,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       const st = r.status;
       const bisaTutup = st !== 'ditutup' && r.b.status === 'aktif' && can(req.user, 'tutup_bulanan', 'create');
       return `<tr>
-        <td class="center">${bisaTutup ? `<input type="checkbox" name="pilih_${r.b.id}" value="1" form="fMassal" title="Pilih ${esc(r.b.nama)}">` : ''}</td>
+        <td class="center">${bisaTutup ? `<input type="checkbox" name="pilih_${r.b.id}" value="1" form="fMassal" data-check-item="tutupBku" title="Pilih ${esc(r.b.nama)}">` : ''}</td>
         <td><div class="t-strong">${esc(r.b.nama)}</div><div class="t-sub mono">${esc(r.b.kode || '')} · ${r.b.jenis === 'umum' ? 'Umum' : 'Kegiatan'}</div></td>
         <td class="num">${rupiah(r.pos.saldoAwal)}</td>
         <td class="num" style="color:var(--green)">${r.pos.masuk ? rupiah(r.pos.masuk) : '—'}</td>
@@ -133,7 +146,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <div class="kpi ic-red"><div class="ico">${ui.icon('lock')}</div><div class="lbl">BKU Belum Ditutup</div>
         <div class="val" style="font-size:19px">${belum.length}</div><div class="meta">periode ${esc(dbm.periodeLabel(periode))}</div></div>
       <div class="kpi ic-green"><div class="ico">${ui.icon('check')}</div><div class="lbl">Sudah Ditutup</div>
-        <div class="val" style="font-size:19px">${sudah.length}</div><div class="meta">${riwayat.length} riwayat tutup bulanan</div></div>
+        <div class="val" style="font-size:19px">${sudah.length}</div><div class="meta">${riwayatTotal} riwayat tutup bulanan</div></div>
       <div class="kpi ic-blue"><div class="ico">${ui.icon('wallet')}</div><div class="lbl">Saldo Buku Belum Ditutup</div>
         <div class="val" style="font-size:19px">${rupiah(totalBukuBelum)}</div><div class="meta">Akan jadi saldo awal bulan baru</div></div>
     </div>
@@ -143,29 +156,28 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
 
     <div class="card mb-3" id="daftar">
       <div class="card-head">
-        <div><h3>Penutupan BKU Bulanan</h3><div class="sub">Pilih periode, lalu tutup setiap buku kas dengan Opsi A (rollover) atau Opsi B (opnam kas riil)</div></div>
-        <form method="get" action="${c.base}/tutup-bulanan" class="toolbar">
-          <input type="month" name="periode" value="${esc(periode)}" max="${esc(cur)}">
-          <label class="check small" style="white-space:nowrap"><input type="checkbox" name="semua" value="1" ${semua ? 'checked' : ''}> semua BKU</label>
-          <button class="btn">${ui.icon('filter')}Tampilkan</button>
+        <div><h3>Penutupan BKU Bulanan</h3></div>
+        <form method="get" action="${c.base}/tutup-bulanan" class="tutup-filter">
+          <input type="search" name="q_bku" value="" placeholder="Cari nama BKU" aria-label="Cari nama BKU" data-tutup-bku-search>
+          <input type="month" name="periode" value="${esc(periode)}" max="${esc(cur)}" data-autosubmit aria-label="Pilih periode">
         </form>
       </div>
       ${tampil.length ? `<div class="table-wrap"><table><thead><tr>
-        <th class="center" style="width:42px"><input type="checkbox" data-check-all title="Centang / lepas semua"></th>
+        <th class="center" style="width:42px"><input type="checkbox" data-check-all-box="tutupBku" data-check-scope="#tblTutupBku" title="Centang / lepas semua"></th>
         <th>Buku Kas</th><th class="num">Saldo Awal</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Buku</th><th>Status</th><th class="right">Aksi</th>
-      </tr></thead><tbody>${tableRows}</tbody>
+      </tr></thead><tbody id="tblTutupBku">${tableRows}</tbody>
       <tfoot><tr><td>TOTAL (${tampil.length} BKU)</td><td class="num">${rupiah(tampil.reduce((s, r) => s + r.pos.saldoAwal, 0))}</td>
         <td class="num">${rupiah(tampil.reduce((s, r) => s + r.pos.masuk, 0))}</td>
         <td class="num">${rupiah(tampil.reduce((s, r) => s + r.pos.keluar, 0))}</td>
         <td class="num">${rupiah(tampil.reduce((s, r) => s + r.pos.saldoBuku, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`
-        : ui.emptyState('Tidak ada BKU pada periode ini', 'Pilih periode lain atau centang "semua BKU" untuk menampilkan seluruh buku kas.')}
+        : ui.emptyState('Tidak ada BKU pada periode ini', 'Pilih periode lain untuk menampilkan buku kas.')}
       ${laterModals.join('')}
       ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? `
       <form method="post" action="${c.base}/tutup-bulanan/tutup-massal" id="fMassal">
         <input type="hidden" name="periode" value="${esc(periode)}">
       </form>
-      <div class="bulk-bar">
-        <div class="small muted">Centang beberapa BKU pada kolom paling kiri, lalu tutup sekaligus — tersedia <b>Opsi A (rollover saldo buku)</b> maupun <b>Opsi B (opnam kas riil + berita acara)</b> seperti penutupan satu per satu.</div>
+      <div class="tutup-selection-bar" data-check-action-bar="tutupBku" data-check-scope="#tblTutupBku" hidden>
+        <div><b data-check-count="tutupBku" data-check-scope="#tblTutupBku">0</b> BKU dipilih</div>
         <button type="button" class="btn btn-primary" data-open="mMassalTutup">${ui.icon('lock')}Tutup BKU Terpilih</button>
       </div>` : ''}
       ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? ui.modal('mMassalTutup', {
@@ -208,11 +220,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         footer: `<button class="btn" type="button" data-close="mMassalTutup">Batal</button>
           <button class="btn btn-primary" type="submit" form="fMassal">${ui.icon('lock')}Tutup BKU Terpilih</button>`
       }) : ''}
-      <p class="help mt-2">Aturan: transaksi pada bulan yang sudah berganti otomatis <b>diblokir</b> sampai BKU bulan tersebut ditutup. Setelah ditutup, transaksi periode itu terkunci dan hanya bisa dibuka kembali oleh Super Admin/Bendahara Utama.</p>
     </div>
 
     <div class="card">
-      <div class="card-head"><div><h3>Riwayat Tutup BKU Bulanan</h3><div class="sub">Saldo awal hasil rollover &amp; penyesuaian opnam kas</div></div></div>
+      <div class="card-head"><div><h3>Riwayat Tutup BKU Bulanan</h3></div></div>
       ${riwayat.length ? `<div class="table-wrap"><table><thead><tr>
         <th>Periode</th><th>BKU</th><th class="num">Saldo Buku</th><th>Metode</th><th class="num">Kas Riil</th><th>Selisih</th><th class="num">Saldo Awal Berikutnya</th><th class="right">Aksi</th>
       </tr></thead><tbody>
@@ -228,7 +239,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <a class="btn btn-sm" target="_blank" href="${c.base}/bku/${p.bku_id}/berita-acara-bulanan?periode=${esc(p.periode)}">${ui.icon('printer')}</a>
           ${p.status === 'ditutup' && can(req.user, 'tutup_bulanan', 'edit') ? `<form method="post" action="${c.base}/tutup-bulanan/buka" style="display:inline" data-confirm="Buka kembali ${esc(dbm.periodeLabel(p.periode))} — ${esc(p.bku_nama)}?"><input type="hidden" name="bku_id" value="${p.bku_id}"><input type="hidden" name="periode" value="${p.periode}"><button class="btn btn-sm btn-soft">${ui.icon('unlock')}</button></form>` : ''}
         </td></tr>`).join('')}
-      </tbody></table></div>` : ui.emptyState('Belum ada riwayat tutup bulanan', 'Tutup BKU bulanan pertama Anda untuk melihat riwayat di sini.')}
+      </tbody></table></div>${riwayatPager}` : ui.emptyState('Belum ada riwayat tutup bulanan', 'Tutup BKU bulanan pertama Anda untuk melihat riwayat di sini.')}
     </div>`;
 
     page(req, res, {
