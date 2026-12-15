@@ -209,8 +209,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <div class="row2">
         <div class="field"><label>Kode Rekening</label>
           <select name="coa_id" class="js-coa"><option value="">— Tanpa kode rekening —</option>
-          ${coaList.map(x => `<option value="${x.id}" data-kode="${esc(x.kode)}" ${String(t.coa_id) === String(x.id) ? 'selected' : ''}>${esc(x.kode + ' · ' + x.nama)}</option>`).join('')}</select>
-          <div class="hint">Rekening ditampilkan sesuai jenis transaksi.</div></div>
+          ${coaList.map(x => `<option value="${x.id}" data-kode="${esc(x.kode)}" ${String(t.coa_id) === String(x.id) ? 'selected' : ''}>${esc(x.kode + ' · ' + x.nama)}</option>`).join('')}</select></div>
         <div class="field"><label>Nominal Total (Rp)</label>${ui.moneyInput('nominal', t.nominal, `class="js-nominal" required placeholder="0" ${showBarangFields ? 'readonly' : ''}`)}</div>
       </div>
       <div class="field" data-trx-general-description style="${showBarangFields ? 'display:none' : ''}">
@@ -220,12 +219,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <datalist id="bkuItemUnitOptions">${['pcs', 'unit', 'bks', 'btl', 'box', 'btg', 'buah', 'dus', 'cup', 'eks', 'gln'].map(x => `<option value="${x}"></option>`).join('')}</datalist>
         <div class="trx-item-list" data-trx-item-list>${barangItems.map(itemRow).join('')}</div>
         <button class="btn btn-sm" type="button" data-trx-item-add>${ui.icon('plus')}Tambah Item</button>
-        <div class="hint">Nominal total dihitung otomatis dari jumlah × harga satuan seluruh item.</div>
       </div>
       <div class="row2">
         <div class="field"><label>Nama Penerima / Penyetor</label>
-          ${ui.pihakInput('nama_pihak', t.nama_pihak || '', 'placeholder="Pilih dari data pegawai atau ketik manual"')}
-          <div class="hint">Klik kolom untuk memilih dari <b>master pegawai</b>, atau ketik nama bebas.</div></div>
+          ${ui.pihakInput('nama_pihak', t.nama_pihak || '', 'placeholder="Pilih dari data pegawai atau ketik manual"')}</div>
         <div class="field"><label>Alasan Koreksi (wajib, dicatat di audit log)</label>
           <input name="alasan" required placeholder="Contoh: salah input nominal, koreksi tanggal"></div>
       </div>

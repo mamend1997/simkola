@@ -80,7 +80,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       </div>
     </div>`;
     // form EDIT memakai struktur yang sama persis dengan form Pemasukan/Pengeluaran
-    const judulForm = judul || (jenis === 'pemasukan' ? 'Input Pemasukan / Penerimaan Kas' : 'Input Pengeluaran / Belanja');
     const closeTarget = closeId || ('mTrx' + (trx ? 'Edit' : (mode === 'pemasukan' ? 'In' : 'Out')));
     return `<form method="post" action="${c.base}/transaksi/save" id="${fid}" data-trx-form>
       ${trx ? `<input type="hidden" name="id" value="${trx.id}">` : ''}
@@ -91,11 +90,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <input type="radio" name="jenis" id="${fid}_pengeluaran" value="pengeluaran" ${jenis === 'pengeluaran' ? 'checked' : ''}>
         <label for="${fid}_pengeluaran"><span class="dot"></span> Pengeluaran</label>
       </div></div>` : `<input type="hidden" name="jenis" value="${jenis}">`}
-      <div class="alert ${trx ? 'info' : jenis === 'pemasukan' ? 'ok' : 'warn'}" style="margin-bottom:16px">${ui.icon(trx ? 'info' : jenis === 'pemasukan' ? 'up' : 'down')}
-        <div><b>${esc(judulForm)}</b><br>
-        <span class="small">${trx
-        ? `Nomor bukti tetap <b>${esc(trx.no_bukti || '-')}</b> — perubahan jenis langsung memperbarui saldo BKU. Periode terkunci memakai menu Ralat Jenis.`
-        : 'Transaksi hanya dapat disimpan pada BKU yang berstatus <b>AKTIF</b>.'}</span></div></div>
       <div class="row2">
         <div class="field"><label>Buku Kas Sasaran (BKU Aktif)</label>
           <select name="bku_id" required>
@@ -126,7 +120,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
               return `<option value="${x.id}" data-k="${x.kategori}" data-kode="${esc(x.kode)}" data-jenis="${kinds.join(',')}" ${trx && String(trx.coa_id) === String(x.id) ? 'selected' : ''}>${esc(x.kode + ' · ' + x.nama)}</option>`;
             }).join('')}
           </select>
-          <div class="hint">Rekening ditampilkan sesuai jenis transaksi.</div>
         </div>
         <div class="field"><label>Nominal Total (Rp)</label>${ui.moneyInput('nominal', trx ? trx.nominal : '', `class="js-nominal" required placeholder="0" ${showBarangFields ? 'readonly' : ''}`)}</div>
       </div>
@@ -137,14 +130,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <datalist id="trxItemUnitOptions">${['pcs', 'unit', 'bks', 'btl', 'box', 'btg', 'buah', 'dus', 'cup', 'eks', 'gln'].map(x => `<option value="${x}"></option>`).join('')}</datalist>
         <div class="trx-item-list" data-trx-item-list>${barangItems.map(itemRow).join('')}</div>
         <button class="btn btn-sm" type="button" data-trx-item-add>${ui.icon('plus')}Tambah Item</button>
-        <div class="hint">Nominal total dihitung otomatis dari jumlah × harga satuan seluruh item.</div>
       </div>
       <div class="alert warn js-approval" style="display:none;margin-bottom:14px">${ui.icon('clock')}<div><b>Perlu persetujuan:</b> nominal melebihi batas ${rupiah(dbm.getSetting('approval_threshold', '5000000'))}. Transaksi akan berstatus <b>Pending</b> sampai disetujui Kepala Sekolah.</div></div>
       <div class="alert js-pagu" style="display:none;margin-bottom:14px"></div>
       <div class="row2">
         <div class="field"><label>${trx ? 'Nama Penerima / Penyetor' : jenis === 'pemasukan' ? 'Nama Penyetor / Penerima' : 'Nama Penerima'}</label>
-          ${ui.pihakInput('nama_pihak', trx ? trx.nama_pihak : '', 'placeholder="Pilih dari data pegawai atau ketik manual"')}
-          <div class="hint">Klik kolom untuk memilih dari <b>master pegawai</b>, atau langsung ketik nama bebas.</div></div>
+          ${ui.pihakInput('nama_pihak', trx ? trx.nama_pihak : '', 'placeholder="Pilih dari data pegawai atau ketik manual"')}</div>
         <div class="field"><label>Upload Bukti Fisik / Nota (maks 15 MB)</label>
           <input type="hidden" name="nota_b64" id="nota_b64">
           <input type="file" accept="image/*,application/pdf" data-b64="nota_b64" data-max="15">
