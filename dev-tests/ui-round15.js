@@ -87,8 +87,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('pilih rekening BHP menampilkan jumlah dan harga satuan',
     await trxOut.locator('[data-trx-item-fields]').isVisible()
       && await trxOut.locator('input[name=jumlah_barang]').isVisible()
+      && await trxOut.locator('input[name=satuan]').isVisible()
       && await trxOut.locator('input[name=harga_satuan]').isVisible());
   await trxOut.locator('input[name=jumlah_barang]').fill('3');
+  await trxOut.locator('input[name=satuan]').fill('rim');
   await trxOut.locator('input[name=harga_satuan]').fill('25000');
   const itemTotal = await trxOut.locator('input[name=nominal]').inputValue();
   ok('nominal total terhitung otomatis dari jumlah × harga satuan',

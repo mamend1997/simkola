@@ -1361,6 +1361,8 @@
     const itemFields = form.querySelector('[data-trx-item-fields]');
     const itemQty = form.querySelector('.js-item-qty');
     const itemPrice = form.querySelector('.js-item-price');
+    const itemUnit = form.querySelector('.js-item-unit');
+    const itemLabel = form.querySelector('.js-item-label');
     const jenisRadios = Array.from(form.querySelectorAll('input[name=jenis][type=radio]'));
     const jenisField = form.querySelector('input[name=jenis],select[name=jenis]');
     const threshold = Number(window.__THRESHOLD || 0);
@@ -1381,9 +1383,11 @@
       const selectedCoa = coa && coa.options[coa.selectedIndex];
       const itemMode = jenis === 'pengeluaran' && selectedCoa
         && ['5.2.01', '5.2.02'].includes(selectedCoa.dataset.kode);
-      if (itemFields) itemFields.style.display = itemMode ? 'grid' : 'none';
+      if (itemFields) itemFields.style.display = itemMode ? 'block' : 'none';
       if (itemQty) itemQty.required = !!itemMode;
       if (itemPrice) itemPrice.required = !!itemMode;
+      if (itemUnit) itemUnit.required = !!itemMode;
+      if (itemLabel) itemLabel.textContent = itemMode ? 'Nama Barang / Uraian' : 'Uraian / Keterangan';
       if (nominal) nominal.readOnly = !!itemMode;
       if (itemMode && nominal) {
         const qty = Number(String(itemQty.value || '').replace(',', '.')) || 0;
