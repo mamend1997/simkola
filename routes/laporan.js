@@ -68,33 +68,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       run += t.jenis === 'pemasukan' ? Number(t.nominal || 0) : -Number(t.nominal || 0);
       return { ...t, saldo: run };
     });
-    const receiptMap = new Map();
-    const groups = new Map();
-    for (const t of out) {
-      const key = `${t.bku_id}|${String(t.tanggal).slice(0, 7)}|${t.jenis}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(t);
-    }
-    for (const group of groups.values()) {
-      const byDate = new Map();
-      for (const t of group) {
-        const date = String(t.tanggal).slice(0, 10);
-        if (!byDate.has(date)) byDate.set(date, []);
-        byDate.get(date).push(t);
-      }
-      let seq = 0;
-      for (const dateRows of byDate.values()) {
-        seq++;
-        dateRows.forEach((t, i) => {
-          const type = t.jenis === 'pemasukan' ? 'M' : 'K';
-          const prefix = String(t.bku_kode || b.kode || 'BKU');
-          const ym = String(t.tanggal).slice(2, 7).replace('-', '');
-          const suffix = dateRows.length > 1 ? String.fromCharCode(97 + i) : '';
-          receiptMap.set(Number(t.id), `${prefix}/${type}/${ym}/${String(seq).padStart(3, '0')}${suffix}`);
-        });
-      }
-    }
-    const displayed = out.map(t => ({ ...t, bukti_tampil: receiptMap.get(Number(t.id)) || t.no_bukti }));
+    const displayed = out.map(t => ({ ...t, bukti_tampil: buktiTampil(t.no_bukti, t.jenis, t.metode) }));
     const totalIn = rows.filter(r => r.jenis === 'pemasukan').reduce((s, r) => s + r.nominal, 0);
     return {
       bku: b, opening, rows: displayed,
@@ -110,6 +84,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
     const [y, m, d] = raw.split('-');
     return `${d}-${m}-${y}`;
+  }
+
+  function buktiTampil(value, jenis, metode) {
+    const raw = String(value || '').trim();
+    const type = jenis === 'pemasukan' ? 'M' : 'K';
+    const method = metode === 'transfer' ? 'TF' : 'TN';
+    const match = raw.match(/^(.+)\/(?:M|K|IUR|EKS|PAY|IMP|ADJ|TRF|VOID)(?:\/(?:TF|TN))?\/(\d{2}|\d{4})(\d{2})\/(\d{3,}[a-z]?)$/i);
+    if (!match) return raw;
+    return `${match[1]}/${type}/${method}/${match[2].slice(-2)}${match[3]}/${match[4]}`;
   }
 
   /* ---------- filter periode: 1 tahun penuh atau rincian per bulan ---------- */

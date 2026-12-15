@@ -751,7 +751,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     }
     let trxUmum = null, trxSosial = null;
     db.transaction(() => {
-      const noBukti = dbm.nextBukti(bkuUmum.id, tanggal, 'pengeluaran');
+      const noBukti = dbm.nextBukti(bkuUmum.id, tanggal, 'pengeluaran', 'transfer');
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
         VALUES (?,?,'pengeluaran','transfer',?,?,?,?,?,'posted',?,?)`)
         .run(bkuUmum.id, tanggal, noBukti, coaHonor ? coaHonor.id : null, tot.penerimaan,
@@ -759,7 +759,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       trxUmum = Number(info.lastInsertRowid);
       if (tot.danaSosial > 0 && bkuSosial) {
         const coaSosial = db.prepare("SELECT * FROM coa WHERE kode='4.1.03'").get();
-        const no2 = dbm.nextBukti(bkuSosial.id, tanggal, 'pemasukan');
+        const no2 = dbm.nextBukti(bkuSosial.id, tanggal, 'pemasukan', 'tunai');
         const i2 = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,'pemasukan','tunai',?,?,?,?,?,'posted',?,?)`)
           .run(bkuSosial.id, tanggal, no2, coaSosial ? coaSosial.id : null, tot.danaSosial,

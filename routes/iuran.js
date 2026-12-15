@@ -2988,7 +2988,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       return { ok: false, err: `Transaksi BKU ${mixedTransaction.no_bukti || mixedTransaction.id} juga memuat pembayaran lain, sehingga tidak dapat digabung otomatis.` };
     }
     const existingTrx = sameDayTransactions[0] || null;
-    const noBukti = existingTrx ? existingTrx.no_bukti : dbm.nextBukti(bku.id, tanggal, 'pemasukan');
+    const noBukti = existingTrx ? existingTrx.no_bukti
+      : dbm.nextBukti(bku.id, tanggal, 'pemasukan', rows[0].metode);
     let adjustmentRemoved = 0;
     const trxResult = db.transaction(() => {
       if (lockedPeriod) {

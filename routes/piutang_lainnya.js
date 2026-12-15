@@ -57,7 +57,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   /** buat transaksi pemasukan BKU untuk satu pembayaran piutang */
   function trxMasuk({ bku, tanggal, nominal, metode, uraian, nama, user }) {
     const coa = db.prepare("SELECT * FROM coa WHERE kode='4.1.03'").get() || db.prepare("SELECT * FROM coa WHERE kategori='pendapatan' LIMIT 1").get();
-    const noBukti = dbm.nextBukti(bku.id, tanggal, 'pemasukan');
+    const noBukti = dbm.nextBukti(bku.id, tanggal, 'pemasukan', metode);
     const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
       VALUES (?,?,'pemasukan',?,?,?,?,?,?,'posted',?,?)`).run(bku.id, tanggal, metode === 'transfer' ? 'transfer' : 'tunai',
       noBukti, coa ? coa.id : null, nominal, uraian, nama, user.id, nowStamp());

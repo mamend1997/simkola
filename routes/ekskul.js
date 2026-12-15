@@ -478,7 +478,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       ? String(rows[0].jenis || '').trim() : '';
     const uraian = `Honor Pembina Ekstrakurikuler${jenisBatch ? ' ' + jenisBatch : ''} ${dbm.periodeLabel(periode)} (${rows.length} pembina)`
       + (posting !== periode ? ` — dibukukan ${dbm.periodeLabel(posting)}` : '');
-    const noBukti = dbm.nextBukti(bku.id, tanggal, 'pengeluaran');
+    const noBukti = dbm.nextBukti(bku.id, tanggal, 'pengeluaran', 'tunai');
     const trxId = db.transaction(() => {
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
         VALUES (?,?,'pengeluaran','tunai',?,?,?,?,?,'posted',?,?)`)

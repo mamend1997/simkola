@@ -2031,14 +2031,13 @@ function seedDemo(user) {
       [bkuInfak, 'pemasukan', 'tunai', '4.1.02', 1250000, 'Infak Jumat pekan ke-1', 'Jamaah', 0, 4],
       [bkuInfak, 'pengeluaran', 'tunai', '5.2.05', 750000, 'Santunan siswa yatim', 'Koordinator Sosial', 0, 9]
     ];
-    let i = 0;
     for (const [b, jenis, metode, kode, nominal, uraian, pihak, off, hari] of rows) {
       if (!b) continue;
       const c = coa(kode);
-      i++;
+      const tanggal = dIn(off, hari);
       db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?)`).run(b.id, dIn(off, hari), jenis, metode,
-        `${b.kode}/DEMO/${String(i).padStart(3, '0')}`, c ? c.id : null, nominal, uraian, pihak, user.id, nowStamp());
+        VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?)`).run(b.id, tanggal, jenis, metode,
+        dbm2.nextBukti(b.id, tanggal, jenis, metode), c ? c.id : null, nominal, uraian, pihak, user.id, nowStamp());
     }
     const p = db.prepare("INSERT INTO piutang (nama_pegawai,tanggal_utang,nominal,tanggal_bayar,status,bku_id,keterangan,created_at,tahun_ajaran_id) VALUES (?,?,?,?,?,?,?,?,?)");
     p.run('Budi Santoso, S.Pd.', dIn(1, 7), 2500000, null, 'belum', bkuUmum ? bkuUmum.id : null, 'Pinjaman darurat renovasi rumah', nowStamp(), ta.id);

@@ -614,7 +614,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         + (old.jenis !== jenis ? ` — jenis ${old.jenis} menjadi ${jenis}` : '')
         + (Number(old.bku_id) !== Number(bkuTujuan) ? ` — dipindahkan ke BKU ${b.nama}` : ''));
     } else {
-      const noBukti = dbm.nextBukti(bkuTujuan, tanggal, jenis);
+      const noBukti = dbm.nextBukti(bkuTujuan, tanggal, jenis, metode);
       const status = perluApproval ? 'pending' : 'posted';
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,jumlah_barang,harga_satuan,uraian,nama_pihak,nota_url,status,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(bkuTujuan, tanggal, jenis, metode, noBukti, coa_id || null, nom, jumlahBarang, hargaSatuan, uraian, nama_pihak || '', notaUrl, status, req.user.id, nowStamp());
@@ -709,7 +709,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
 
     db.transaction(() => {
       const noBalik = dbm.nextBukti(bkuRalat.id, tanggal,
-        trx.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan');
+        trx.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan', trx.metode);
       const rev = db.prepare(`INSERT INTO transaksi
         (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,void_of,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`).run(
@@ -721,7 +721,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       db.prepare(`UPDATE transaksi SET status='void', void_at=?, void_by=?, void_alasan=?, void_reversal_id=? WHERE id=?`)
         .run(nowStamp(), req.user.nama, `Ralat jenis: ${alasan}`, reversalId, trx.id);
 
-      const noBenar = dbm.nextBukti(bkuRalat.id, tanggal, jenisBaru);
+      const noBenar = dbm.nextBukti(bkuRalat.id, tanggal, jenisBaru, trx.metode);
       const benar = db.prepare(`INSERT INTO transaksi
         (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,nota_url,status,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
@@ -777,10 +777,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const info = db.transaction(() => {
       const ins = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,transfer_group,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`);
-      ins.run(dari.id, tanggal, 'pengeluaran', metodeV, dbm.nextBukti(dari.id, tanggal, 'pengeluaran'),
+      ins.run(dari.id, tanggal, 'pengeluaran', metodeV, dbm.nextBukti(dari.id, tanggal, 'pengeluaran', metodeV),
         coaKeluar ? coaKeluar.id : null, nominal,
         `Pindah saldo ke ${ke.nama}${ket ? ' — ' + ket : ''}`, ke.nama, group, req.user.id, nowStamp());
-      ins.run(ke.id, tanggal, 'pemasukan', metodeV, dbm.nextBukti(ke.id, tanggal, 'pemasukan'),
+      ins.run(ke.id, tanggal, 'pemasukan', metodeV, dbm.nextBukti(ke.id, tanggal, 'pemasukan', metodeV),
         coaMasuk ? coaMasuk.id : null, nominal,
         `Pindah saldo dari ${dari.nama}${ket ? ' — ' + ket : ''}`, dari.nama, group, req.user.id, nowStamp());
       return group;
@@ -820,7 +820,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     let reversalId = null;
     db.transaction(() => {
       const noBukti = dbm.nextBukti(t.bku_id, tglBalik,
-        t.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan');
+        t.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan', t.metode);
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,void_of,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`).run(
         t.bku_id, tglBalik, t.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan', t.metode, noBukti,

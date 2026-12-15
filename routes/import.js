@@ -257,7 +257,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         }
         const noBukti = r.noBukti && r.noBukti.length <= 40 && !/^[\d.,]+$/.test(r.noBukti)
           ? r.noBukti
-          : dbm.nextBukti(b.id, tanggal, r.jenis);
+          : dbm.nextBukti(b.id, tanggal, r.jenis, 'tunai');
         const info = db.prepare(`INSERT INTO transaksi
           (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,?,?,?,NULL,?,?,?,'posted',?,?)`)
