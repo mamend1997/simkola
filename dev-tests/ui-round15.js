@@ -93,6 +93,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.search-select-menu:not([hidden]) input').fill('BHP');
   ok('pencarian dropdown menampilkan opsi yang cocok',
     await page.locator('.search-select-menu:not([hidden]) .search-select-option').count() > 0);
+  await page.locator('.search-select-menu:not([hidden]) .search-select-list').evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+  });
+  ok('dropdown tetap terbuka saat daftar digulir',
+    await page.locator('.search-select-menu:not([hidden])').isVisible());
   await page.keyboard.press('Escape');
   ok('pilih rekening BHP menampilkan jumlah dan harga satuan',
     await trxOut.locator('[data-trx-item-fields]').isVisible()

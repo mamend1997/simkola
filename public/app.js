@@ -365,7 +365,12 @@
     if (!activeSearchSelect.wrap.contains(e.target) && !activeSearchSelect.menu.contains(e.target)) closeSearchSelect();
   });
   window.addEventListener('resize', closeSearchSelect);
-  window.addEventListener('scroll', closeSearchSelect, true);
+  window.addEventListener('scroll', e => {
+    if (!activeSearchSelect) return;
+    const target = e.target;
+    if (target && (target === activeSearchSelect.menu || activeSearchSelect.menu.contains(target))) return;
+    closeSearchSelect();
+  }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSearchSelect();
   });
