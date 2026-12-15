@@ -65,8 +65,6 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     const isSlip = kind === 'slip';
     return `<div class="portal-card">
       <h2>${isSlip ? 'Cek & Unduh Slip Gaji' : 'Cek Piutang Pegawai'}</h2>
-      <p class="muted small">Masukkan <b>nama pegawai</b> dan <b>tanggal lahir</b> sesuai data sekolah.
-        Sistem mengirim <b>kode OTP 4 digit</b> ke <b>nomor WhatsApp yang sudah terdaftar</b> pada data pegawai sebelum rincian dibuka.</p>
       ${err ? `<div class="alert err">${ui.icon('alert')}<div>${esc(err)}</div></div>` : ''}
       <form method="post" action="${kindUrl(base, isSlip, '/otp')}">
         <div class="field"><label>Nama Pegawai</label>
@@ -75,12 +73,9 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
           <div class="ac-list" data-ac-list></div>
           <div class="hint">Pilihan nama muncul otomatis setelah Anda mengetik 3 huruf.</div></div>
         <div class="field"><label>Tanggal Lahir</label>
-          <input type="date" name="lahir" value="${esc(lahir)}" required max="${todayISO()}">
-          <div class="hint">Gunakan pemilih kalender pada kolom ini.</div></div>
+          <input type="date" name="lahir" value="${esc(lahir)}" required max="${todayISO()}"></div>
         <button class="btn btn-primary btn-block">${ui.icon('shield')}Kirim Kode OTP</button>
       </form>
-      <p class="help mt-2">Data bersifat pribadi. Kode OTP dikirim otomatis ke nomor WhatsApp pada data pegawai — tidak perlu mengetik nomor.
-        Bila nomor WhatsApp Anda berubah, hubungi bendahara sekolah untuk memperbaruinya.</p>
     </div>`;
   }
   function otpBlock({ base, kind, token, phone, pesan, demoKode, err = '' }) {

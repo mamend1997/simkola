@@ -105,7 +105,6 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
     /* judul kartu mengikuti judul portal yang diatur sekolah (bukan teks hardcode) */
     return `<div class="portal-card">
       <h2>${esc(textOf(settings).title)}</h2>
-      <p class="muted small">Masukkan <b>nama siswa</b> dan <b>tanggal lahir</b> sesuai data sekolah untuk melihat tagihan. Kedua data harus cocok (verifikasi 2 faktor sederhana).</p>
       ${err ? `<div class="alert err">${ui.icon('alert')}<div>${esc(err)}</div></div>` : ''}
       ${ok ? `<div class="alert ok">${ui.icon('check')}<div>${esc(ok)}</div></div>` : ''}
       <form method="get" action="${url(base)}">
@@ -115,11 +114,9 @@ ${settings.sekolah_logo ? `<link rel="preload" as="image" href="${esc(settings.s
           <div class="ac-list" data-ac-list></div>
           <div class="hint">Pilihan nama muncul otomatis setelah Anda mengetik 3 huruf.</div></div>
         <div class="field"><label>Tanggal Lahir Siswa</label>
-          <input type="date" name="lahir" value="${esc(lahir)}" required>
-          <div class="hint">Klik kolom ini untuk memilih tanggal dari kalender.</div></div>
+          <input type="date" name="lahir" value="${esc(lahir)}" required></div>
         <button class="btn btn-primary btn-block">${ui.icon('search')}Cari Tagihan</button>
       </form>
-      <p class="help mt-2">Data tagihan bersifat pribadi. Bila tanggal lahir tidak cocok, data tidak akan ditampilkan. Hubungi bendahara sekolah bila ada perbedaan data.</p>
     </div>`;
   }
 
