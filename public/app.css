@@ -320,6 +320,7 @@ select{appearance:none; background-image:url("data:image/svg+xml;charset=utf8,%3
 .date-range-apply{background:var(--o-500)!important;color:#fff!important}
 .date-range-field{grid-column:auto;flex:0 1 310px!important;width:310px;max-width:100%;min-width:0}
 .date-range-field .date-custom{width:100%}
+.date-range-end{display:none!important;visibility:hidden!important}
 @media(max-width:620px){
   .date-range-field{flex:1 1 100%!important;width:100%}
 }

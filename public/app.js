@@ -525,8 +525,13 @@
       const label = startField.querySelector(':scope > label');
       if (label) label.textContent = 'Rentang Tanggal';
     }
-    if (endField) endField.hidden = true;
+    if (endField) {
+      endField.classList.add('date-range-end');
+      endField.hidden = true;
+      endField.setAttribute('aria-hidden', 'true');
+    }
     syncRangeDisplay(start);
+    if (start.form) start.form.addEventListener('reset', () => setTimeout(() => syncRangeDisplay(start), 0));
   }
   function openRangePop(show) {
     const native = show && show._customDateInput;
@@ -876,6 +881,18 @@
         setupRangeDatePair(start, end);
       });
     });
+    const dateInputs = scope.nodeType === 1 && scope.matches('input[type=date]')
+      ? [scope] : Array.from(scope.querySelectorAll ? scope.querySelectorAll('input[type=date]') : []);
+    for (const start of dateInputs) {
+      if (start.dataset.rangePair === '1') continue;
+      const pair = pairNames.find(p => p[0] === start.name);
+      if (!pair) continue;
+      const root = start.form || start.closest('form') || scope;
+      const end = root && root.elements ? root.elements.namedItem(pair[1]) : null;
+      if (!end || seen.has(start) || seen.has(end)) continue;
+      seen.add(start); seen.add(end);
+      setupRangeDatePair(start, end);
+    }
     if (scope.nodeType === 1 && scope.matches('input[type=date]')) initDate(scope);
     if (scope.nodeType === 1 && scope.matches('input[type=month]')) initMonth(scope);
     if (scope.querySelectorAll) scope.querySelectorAll('input[type=date],input[type=month]').forEach(el => {

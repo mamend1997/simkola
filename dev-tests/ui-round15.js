@@ -81,6 +81,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.locator('form.filter-eq .date-range-field').count() === 1
       && await page.locator('form.filter-eq input[name=to]').locator('xpath=..').isHidden()
       && await page.locator('form.filter-eq .date-range-field label').textContent() === 'Rentang Tanggal');
+  await page.goto(base + '/iuran/antrean', { waitUntil: 'load' });
+  const iuranRange = page.locator('form.period-bar .date-range-field');
+  ok('Antrean Posting Iuran hanya menampilkan satu rentang tanggal',
+    await iuranRange.count() === 1
+      && await iuranRange.locator('label').textContent() === 'Rentang Tanggal'
+      && await page.locator('form.period-bar input[name=sampai]').locator('xpath=..').isHidden());
   const totalRows = await page.locator('#rekapTrx tbody tr').count();
   ok('tabel transaksi terisi', totalRows >= 3, String(totalRows));
   const filterAboveHistory = await page.locator('form.filter-eq').evaluate(form => {
