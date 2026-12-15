@@ -108,6 +108,13 @@ const countOf = (html, needle) => html.split(needle).length - 1;
   ok('simpan transaksi dengan nama manual → 303', r.status === 303, 'status=' + r.status);
   const trxManual = one("SELECT * FROM transaksi WHERE uraian='Uji isian manual nama penerima' ORDER BY id DESC LIMIT 1");
   ok('nama manual tersimpan apa adanya', trxManual && trxManual.nama_pihak === 'Toko Sinar Jaya', trxManual && trxManual.nama_pihak);
+  r = await req('GET', '/transaksi');
+  ok('ikon mata selalu menjadi tautan detail transaksi',
+    r.text.includes(`/transaksi/${trxManual.id}/detail`) && r.text.includes('title="Lihat detail transaksi"')
+    && !r.text.includes('title="Tidak ada nota"'));
+  r = await req('GET', `/transaksi/${trxManual.id}/detail`);
+  ok('halaman detail transaksi dapat dibuka', r.status === 200, 'status=' + r.status);
+  ok('detail transaksi menampilkan uraian dan nama pihak', r.text.includes('Uji isian manual nama penerima') && r.text.includes('Toko Sinar Jaya'));
 
   // pilih dari daftar pegawai (nilai = nama pegawai)
   r = await req('POST', '/transaksi/save', {

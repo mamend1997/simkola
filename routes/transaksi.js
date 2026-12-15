@@ -366,7 +366,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         <td>${ui.trxStatusBadge(t.status)}${t.status === 'pending' ? `<div class="t-sub">oleh ${esc(t.pembuat || '-')}</div>` : ''}</td>
         <td class="right nowrap">
           <a class="btn btn-sm" href="${c.base}/transaksi/${t.id}/kwitansi" target="_blank" title="Cetak kwitansi">${ui.icon('printer')}</a>
-          ${t.nota_url ? `<a class="btn btn-sm" href="${c.base}/nota/${t.id}" target="_blank" title="Lihat nota">${ui.icon('eye')}</a>` : `<span class="btn btn-sm" style="opacity:.4;cursor:default" title="Tidak ada nota">${ui.icon('eye')}</span>`}
+          <a class="btn btn-sm" href="${c.base}/transaksi/${t.id}/detail" title="Lihat detail transaksi">${ui.icon('eye')}</a>
           ${t.status === 'pending' && c.can('transaksi', 'approve') ? `<a class="btn btn-sm btn-green" href="${c.base}${withBack('appr=' + t.id)}#trx${t.id}" title="Setujui">${ui.icon('check')}</a>` : ''}
           ${bisaEdit ? `<a class="btn btn-sm btn-icon" href="${c.base}${withBack('edit=' + t.id)}#trx${t.id}" title="Edit transaksi">${ui.icon('edit')}</a>` : ''}
           ${bisaRalat ? `<a class="btn btn-sm btn-warn" href="${c.base}${withBack('ralat=' + t.id)}#trx${t.id}" title="Ralat jenis transaksi">${ui.icon('refresh')}Ralat Jenis</a>` : ''}
@@ -907,6 +907,43 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     if (!hapus) return go('Tidak ada transaksi yang dapat dihapus: ' + ditolak.join('; '), 'err');
     go(`${hapus} transaksi dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).` +
       (ditolak.length ? ` ${ditolak.length} transaksi dilewati: ${ditolak.join('; ')}` : ''), 'ok');
+  });
+
+  /* ---------- detail transaksi ---------- */
+  get('/transaksi/:id/detail', (req, res) => {
+    if (!guard(req, res, 'transaksi', 'view')) return;
+    const c = ctx(req);
+    const t = db.prepare(`SELECT t.*, b.nama bku_nama, b.kode bku_kode, b.status bku_status,
+        co.kode coa_kode, co.nama coa_nama, u.nama pembuat, a.nama penyetuju
+      FROM transaksi t JOIN bku b ON b.id=t.bku_id LEFT JOIN coa co ON co.id=t.coa_id
+      LEFT JOIN users u ON u.id=t.created_by LEFT JOIN users a ON a.id=t.approved_by
+      WHERE t.id=? AND ${dbm.bkuTransactionVisibleSql('t', 'b')}`).get(req.params.id);
+    if (!t) return res.notFound();
+    const content = `<div class="between mb-2">
+      <a class="btn" href="${c.base}/transaksi">${ui.icon('x')}Kembali ke Transaksi</a>
+      <div class="toolbar">
+        <a class="btn" href="${c.base}/transaksi/${t.id}/kwitansi" target="_blank">${ui.icon('printer')}Cetak Kwitansi</a>
+        ${t.nota_url ? `<a class="btn" href="${c.base}/nota/${t.id}" target="_blank">${ui.icon('file')}Lihat Nota</a>` : ''}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>Detail Transaksi</h3><div class="sub">${esc(t.no_bukti || '-')} · ${tglID(t.tanggal)}</div></div>${ui.trxStatusBadge(t.status)}</div>
+      <div class="kv">
+        <dt>Jenis</dt><dd>${t.jenis === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}</dd>
+        <dt>Tanggal</dt><dd>${tglID(t.tanggal)}</dd>
+        <dt>No. Bukti</dt><dd class="mono">${esc(t.no_bukti || '-')}</dd>
+        <dt>BKU</dt><dd>${esc(t.bku_nama)}${t.bku_status !== 'aktif' ? ' · ' + ui.badge('Terkunci', 'gray') : ''}</dd>
+        <dt>Kode Rekening</dt><dd>${esc(t.coa_kode || '-')} · ${esc(t.coa_nama || '-')}</dd>
+        <dt>Metode</dt><dd>${t.metode === 'transfer' ? 'Transfer / Bank' : 'Tunai'}</dd>
+        <dt>Nominal</dt><dd class="t-strong" style="color:${t.jenis === 'pemasukan' ? 'var(--green)' : 'var(--red)'}">${rupiah(t.nominal)}</dd>
+        <dt>Uraian / Keterangan</dt><dd>${esc(t.uraian || '-')}</dd>
+        <dt>Nama Penerima / Penyetor</dt><dd>${esc(t.nama_pihak || '-')}</dd>
+        <dt>Dibuat oleh</dt><dd>${esc(t.pembuat || '-')}</dd>
+        <dt>Disetujui oleh</dt><dd>${esc(t.penyetuju || '-')}</dd>
+        <dt>Nota</dt><dd>${t.nota_url ? '<span class="badge green plain">Tersedia</span>' : '<span class="t-sub">Tidak ada nota</span>'}</dd>
+      </div>
+    </div>`;
+    page(req, res, { title: 'Detail Transaksi', sub: `${t.no_bukti || '-'} · ${tglID(t.tanggal)}`, active: 'transaksi', content });
   });
 
   /* ---------- lihat nota ---------- */
