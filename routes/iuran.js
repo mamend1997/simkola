@@ -2971,7 +2971,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     if (coa.kategori !== 'pendapatan') return { ok: false, err: 'Kode rekening yang dipilih bukan kelompok pendapatan/penerimaan.' };
     const siswaCount = new Set(rows.map(r => Number(r.siswa_id)
       || (Number(r.tagihan_id) ? `tagihan:${r.tagihan_id}` : `payment:${r.id}`))).size;
-    const ym = String(tanggal).slice(0, 7).replace('-', '');
     const sameDayTransactions = grupId ? db.prepare(`SELECT DISTINCT tr.* FROM transaksi tr
       JOIN iuran_bayar ib ON ib.transaksi_id=tr.id
       JOIN iuran_tagihan it ON it.id=ib.tagihan_id
@@ -2989,9 +2988,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       return { ok: false, err: `Transaksi BKU ${mixedTransaction.no_bukti || mixedTransaction.id} juga memuat pembayaran lain, sehingga tidak dapat digabung otomatis.` };
     }
     const existingTrx = sameDayTransactions[0] || null;
-    const seq = existingTrx ? 0 : db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bku.id).c + 1;
-    const noBukti = existingTrx ? existingTrx.no_bukti
-      : `${bku.kode || 'BKU'}/IUR/${ym}/${String(seq).padStart(3, '0')}`;
+    const noBukti = existingTrx ? existingTrx.no_bukti : dbm.nextBukti(bku.id, tanggal, 'pemasukan');
     let adjustmentRemoved = 0;
     const trxResult = db.transaction(() => {
       if (lockedPeriod) {

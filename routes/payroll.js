@@ -749,11 +749,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       if (l2) return res.redirect(flash(back, 'err', 'BKU Dana Sosial: ' + l2));
       if (bkuSosial.status !== 'aktif') return res.redirect(flash(back, 'err', 'BKU Dana Sosial sudah ditutup.'));
     }
-    const ym = periode.replace('-', '');
     let trxUmum = null, trxSosial = null;
     db.transaction(() => {
-      const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bkuUmum.id).c + 1;
-      const noBukti = `${bkuUmum.kode || 'BKU'}/PAY/${ym}/${String(seq).padStart(3, '0')}`;
+      const noBukti = dbm.nextBukti(bkuUmum.id, tanggal, 'pengeluaran');
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
         VALUES (?,?,'pengeluaran','transfer',?,?,?,?,?,'posted',?,?)`)
         .run(bkuUmum.id, tanggal, noBukti, coaHonor ? coaHonor.id : null, tot.penerimaan,
@@ -761,8 +759,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       trxUmum = Number(info.lastInsertRowid);
       if (tot.danaSosial > 0 && bkuSosial) {
         const coaSosial = db.prepare("SELECT * FROM coa WHERE kode='4.1.03'").get();
-        const seq2 = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bkuSosial.id).c + 1;
-        const no2 = `${bkuSosial.kode || 'BKU'}/PAY/${ym}/${String(seq2).padStart(3, '0')}`;
+        const no2 = dbm.nextBukti(bkuSosial.id, tanggal, 'pemasukan');
         const i2 = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,'pemasukan','tunai',?,?,?,?,?,'posted',?,?)`)
           .run(bkuSosial.id, tanggal, no2, coaSosial ? coaSosial.id : null, tot.danaSosial,

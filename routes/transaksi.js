@@ -614,9 +614,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
         + (old.jenis !== jenis ? ` — jenis ${old.jenis} menjadi ${jenis}` : '')
         + (Number(old.bku_id) !== Number(bkuTujuan) ? ` — dipindahkan ke BKU ${b.nama}` : ''));
     } else {
-      const ym = String(tanggal).slice(0, 7).replace('-', '');
-      const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bkuTujuan).c + 1;
-      const noBukti = `${b.kode || 'BKU'}/${jenis === 'pemasukan' ? 'M' : 'K'}/${ym}/${String(seq).padStart(3, '0')}`;
+      const noBukti = dbm.nextBukti(bkuTujuan, tanggal, jenis);
       const status = perluApproval ? 'pending' : 'posted';
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,jumlah_barang,harga_satuan,uraian,nama_pihak,nota_url,status,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(bkuTujuan, tanggal, jenis, metode, noBukti, coa_id || null, nom, jumlahBarang, hargaSatuan, uraian, nama_pihak || '', notaUrl, status, req.user.id, nowStamp());
@@ -706,13 +704,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     if (!alasan) return go('Alasan ralat wajib diisi.', 'err');
     const threshold = Number(dbm.getSetting('approval_threshold', '5000000'));
     const statusBaru = jenisBaru === 'pengeluaran' && Number(trx.nominal) > threshold ? 'pending' : 'posted';
-    const ym = tanggal.slice(0, 7).replace('-', '');
     let reversalId = 0;
     let correctedId = 0;
 
     db.transaction(() => {
-      let seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bkuRalat.id).c + 1;
-      const noBalik = `${bkuRalat.kode || 'BKU'}/VOID/${ym}/${String(seq++).padStart(3, '0')}`;
+      const noBalik = dbm.nextBukti(bkuRalat.id, tanggal,
+        trx.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan');
       const rev = db.prepare(`INSERT INTO transaksi
         (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,void_of,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`).run(
@@ -724,7 +721,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       db.prepare(`UPDATE transaksi SET status='void', void_at=?, void_by=?, void_alasan=?, void_reversal_id=? WHERE id=?`)
         .run(nowStamp(), req.user.nama, `Ralat jenis: ${alasan}`, reversalId, trx.id);
 
-      const noBenar = `${bkuRalat.kode || 'BKU'}/${jenisBaru === 'pemasukan' ? 'M' : 'K'}/${ym}/${String(seq).padStart(3, '0')}`;
+      const noBenar = dbm.nextBukti(bkuRalat.id, tanggal, jenisBaru);
       const benar = db.prepare(`INSERT INTO transaksi
         (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,nota_url,status,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
@@ -772,21 +769,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
 
     const saldoAsal = dbm.bkuSaldo(dari.id);
     const group = 'TRF-' + Date.now().toString(36) + '-' + lib.token(3);
-    const ym = String(tanggal).slice(0, 7).replace('-', '');
     const coaKeluar = db.prepare("SELECT * FROM coa WHERE kode='9.1.04'").get();
     const coaMasuk = db.prepare("SELECT * FROM coa WHERE kode='9.1.05'").get();
     const metodeV = metode === 'transfer' ? 'transfer' : 'tunai';
     const ket = String(keterangan || '').trim();
-    const seqFor = b => db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(b.id).c + 1;
 
     const info = db.transaction(() => {
-      const seqA = seqFor(dari), seqB = seqFor(ke);
       const ins = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,transfer_group,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`);
-      ins.run(dari.id, tanggal, 'pengeluaran', metodeV, `${dari.kode || 'BKU'}/TRF/${ym}/${String(seqA).padStart(3, '0')}`,
+      ins.run(dari.id, tanggal, 'pengeluaran', metodeV, dbm.nextBukti(dari.id, tanggal, 'pengeluaran'),
         coaKeluar ? coaKeluar.id : null, nominal,
         `Pindah saldo ke ${ke.nama}${ket ? ' — ' + ket : ''}`, ke.nama, group, req.user.id, nowStamp());
-      ins.run(ke.id, tanggal, 'pemasukan', metodeV, `${ke.kode || 'BKU'}/TRF/${ym}/${String(seqB).padStart(3, '0')}`,
+      ins.run(ke.id, tanggal, 'pemasukan', metodeV, dbm.nextBukti(ke.id, tanggal, 'pemasukan'),
         coaMasuk ? coaMasuk.id : null, nominal,
         `Pindah saldo dari ${dari.nama}${ket ? ' — ' + ket : ''}`, dari.nama, group, req.user.id, nowStamp());
       return group;
@@ -822,12 +816,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const lockBalik = dbm.periodeLockError(t.bku_id, tglBalik);
     if (lockBalik) return go('Periode jurnal pembalik (' + tglBalik + ') terkunci: ' + lockBalik, 'err');
 
-    const ym = tglBalik.slice(0, 7).replace('-', '');
     const coa = t.coa_id ? db.prepare('SELECT * FROM coa WHERE id=?').get(t.coa_id) : null;
     let reversalId = null;
     db.transaction(() => {
-      const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(t.bku_id).c + 1;
-      const noBukti = `${b.kode || 'BKU'}/VOID/${ym}/${String(seq).padStart(3, '0')}`;
+      const noBukti = dbm.nextBukti(t.bku_id, tglBalik,
+        t.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan');
       const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,void_of,created_by,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?,?)`).run(
         t.bku_id, tglBalik, t.jenis === 'pemasukan' ? 'pengeluaran' : 'pemasukan', t.metode, noBukti,

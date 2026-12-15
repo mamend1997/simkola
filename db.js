@@ -3254,6 +3254,46 @@ function unclosedPeriods(tahunId) {
  * Tutup BKU satu periode.
  * opts: { metode: 'rollover'|'opnam', opnam_tunai, opnam_bank, alasan, metode_penyesuaian, berita_acara_no }
  */
+function nextBukti(bkuId, tanggal, jenis) {
+  const b = db.prepare('SELECT * FROM bku WHERE id=?').get(bkuId);
+  if (!b) throw new Error('BKU tidak ditemukan.');
+  const type = jenis === 'pemasukan' ? 'M' : 'K';
+  const date = String(tanggal || '').slice(0, 10);
+  const ym = date.slice(0, 7).replace('-', '');
+  const rows = db.prepare(`SELECT t.tanggal, t.jenis, t.no_bukti
+    FROM transaksi t WHERE t.bku_id=? AND substr(t.tanggal,1,7)=?
+      AND COALESCE(t.status,'')<> 'void' ORDER BY t.tanggal, t.id`)
+    .all(bkuId, date.slice(0, 7));
+  const parsed = rows.map(r => {
+    const match = String(r.no_bukti || '').match(/\/(\d{3,})([a-z])?$/i);
+    return {
+      ...r,
+      type: r.jenis === 'pemasukan' ? 'M' : 'K',
+      seq: match ? Number(match[1]) : 0,
+      suffix: match ? String(match[2] || '').toLowerCase() : ''
+    };
+  }).filter(r => r.type === type);
+  const sameDate = parsed.filter(r => String(r.tanggal || '').slice(0, 10) === date);
+  const later = parsed.filter(r => String(r.tanggal || '').slice(0, 10) > date);
+  let base = 1;
+  let suffix = '';
+  if (sameDate.length) {
+    base = Math.min(...sameDate.map(r => r.seq || 1));
+    const used = new Set(sameDate.map(r => r.suffix));
+    suffix = 'a';
+    while (used.has(suffix)) suffix = String.fromCharCode(suffix.charCodeAt(0) + 1);
+  } else if (later.length) {
+    base = Math.min(...later.map(r => r.seq || 1));
+    const used = new Set(later.filter(r => r.seq === base).map(r => r.suffix));
+    suffix = 'a';
+    while (used.has(suffix)) suffix = String.fromCharCode(suffix.charCodeAt(0) + 1);
+  } else {
+    base = parsed.reduce((max, r) => Math.max(max, r.seq || 0), 0) + 1;
+  }
+  const shortYm = `${ym.slice(-4, -2)}${ym.slice(-2)}`;
+  return `${b.kode || 'BKU'}/${type}/${shortYm}/${String(base).padStart(3, '0')}${suffix}`;
+}
+
 function closePeriode(bkuId, periode, opts, user) {
   const b = db.prepare('SELECT * FROM bku WHERE id=?').get(bkuId);
   if (!b) throw new Error('BKU tidak ditemukan.');
@@ -3274,8 +3314,7 @@ function closePeriode(bkuId, periode, opts, user) {
       if (!alasan) throw new Error('Alasan/keterangan selisih kas wajib diisi.');
       const kodeCoa = selisih > 0 ? '9.2.01' : '9.2.02';
       const coa = db.prepare('SELECT * FROM coa WHERE kode=?').get(kodeCoa);
-      const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bkuId).c + 1;
-      const noBukti = `${b.kode || 'BKU'}/ADJ/${periode.replace('-', '')}/${String(seq).padStart(3, '0')}`;
+      const noBukti = nextBukti(bkuId, periodeEnd(periode), selisih > 0 ? 'pemasukan' : 'pengeluaran');
       const uraian = `${selisih > 0 ? 'Selisih Kas Lebih' : 'Selisih Kas Kurang'} (opnam kas ${periodeLabel(periode)}) — ${alasan}`;
       const info = db.prepare(`INSERT INTO transaksi
         (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,is_penyesuaian,periode_penyesuaian,created_by,created_at)
@@ -3286,6 +3325,7 @@ function closePeriode(bkuId, periode, opts, user) {
     } else {
       alasan = String(opts.alasan || '').trim();
     }
+
   }
 
   const saldoAkhir = pos.saldoBuku + selisih;
@@ -5281,6 +5321,7 @@ module.exports = {
   NAMA_BULAN, periodeOf, periodeLabel, periodeStart, periodeEnd, prevPeriode, currentPeriode,
   periodeRow, periodeStatus, periodeLockError, periodeEditable, openingFor, monthTotals,
   periodePosisi, unclosedPeriods, removePeriodAdjustment, closePeriode, periodeListOf,
+  nextBukti,
   // baru: trash, akademik, iuran, ekskul, tahun ajaran otomatis
   taAutoFor, taAutoId, TRASH_DAYS, TRASH_LABEL, trashAdd, trashList, trashPurge, trashRestore,
   SISWA_STATUS, programList, kelasList, kelasById, siswaList,

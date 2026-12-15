@@ -247,8 +247,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     let dup = 0;
     db.transaction(() => {
       if (setOpening) db.prepare('UPDATE bku SET saldo_awal=? WHERE id=?').run(Math.round(a.opening) || 0, b.id);
-      const seq0 = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(b.id).c;
-      let seq = seq0;
       const fallbackDate = a.rows.find(r => r.tanggal)?.tanggal || todayISO();
       for (const r of a.rows) {
         const tanggal = r.tanggal || fallbackDate;
@@ -257,11 +255,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             .get(b.id, tanggal, r.nominal, r.keterangan);
           if (ex) { dup++; continue; }
         }
-        seq++;
-        const ym = String(tanggal).slice(0, 7).replace('-', '');
         const noBukti = r.noBukti && r.noBukti.length <= 40 && !/^[\d.,]+$/.test(r.noBukti)
           ? r.noBukti
-          : `${b.kode || 'BKU'}/IMP/${ym}/${String(seq).padStart(3, '0')}`;
+          : dbm.nextBukti(b.id, tanggal, r.jenis);
         const info = db.prepare(`INSERT INTO transaksi
           (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,?,?,?,NULL,?,?,?,'posted',?,?)`)

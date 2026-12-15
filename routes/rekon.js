@@ -201,9 +201,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const nom = lib.parseMoney(nominal);
     if (!(nom > 0)) return res.redirect(req.BASE + '/rekon?bku=' + bku_id + '&err=' + encodeURIComponent('Nominal harus lebih dari 0.'));
     const coa = db.prepare("SELECT * FROM coa WHERE kode='9.1.03'").get();
-    const ym = todayISO().slice(0, 7).replace('-', '');
-    const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(b.id).c + 1;
-    const noBukti = `${b.kode || 'BKU'}/${jenis === 'pemasukan' ? 'M' : 'K'}/${ym}/${String(seq).padStart(3, '0')}`;
+    const noBukti = dbm.nextBukti(b.id, todayISO(), jenis);
     const uraian = jenis === 'pemasukan' ? 'Pendapatan bunga bank' : 'Biaya administrasi bank';
     db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
       VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?)`)

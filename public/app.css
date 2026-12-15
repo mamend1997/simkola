@@ -477,6 +477,8 @@ table.doc-tbl th,table.doc-tbl td{border:1px solid #4A3A30; padding:6px 8px; ver
 table.doc-tbl thead th{background:#FBEFE5; text-transform:uppercase; font-size:10.6px; letter-spacing:.05em; text-align:center}
 table.doc-tbl td.num{text-align:right}
 table.doc-tbl tfoot td{background:#FDF6F0; font-weight:700}
+table.bku-table td,table.bku-print td{vertical-align:middle}
+table.bku-table td.bku-rekening,table.bku-print td.bku-rekening{text-align:center}
 .sign-grid{display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:34px; text-align:center; font-size:12.5px}
 .sign-grid .sig{padding-top:6px}
 .sign-grid .space{height:64px}

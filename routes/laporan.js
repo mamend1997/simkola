@@ -49,7 +49,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     }
     let q = `SELECT t.*,
       CASE WHEN EXISTS (SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id) THEN 1 ELSE 0 END iuran_source,
-      co.kode coa_kode, co.nama coa_nama, b.nama bku_nama FROM transaksi t
+      co.kode coa_kode, co.nama coa_nama, b.nama bku_nama, b.kode bku_kode FROM transaksi t
       LEFT JOIN coa co ON co.id=t.coa_id LEFT JOIN bku b ON b.id=t.bku_id
       WHERE t.bku_id IN ${bq} AND t.status='posted'`;
     const qa = [...bIds];
@@ -68,9 +68,36 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       run += t.jenis === 'pemasukan' ? Number(t.nominal || 0) : -Number(t.nominal || 0);
       return { ...t, saldo: run };
     });
+    const receiptMap = new Map();
+    const groups = new Map();
+    for (const t of out) {
+      const key = `${t.bku_id}|${String(t.tanggal).slice(0, 7)}|${t.jenis}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    for (const group of groups.values()) {
+      const byDate = new Map();
+      for (const t of group) {
+        const date = String(t.tanggal).slice(0, 10);
+        if (!byDate.has(date)) byDate.set(date, []);
+        byDate.get(date).push(t);
+      }
+      let seq = 0;
+      for (const dateRows of byDate.values()) {
+        seq++;
+        dateRows.forEach((t, i) => {
+          const type = t.jenis === 'pemasukan' ? 'M' : 'K';
+          const prefix = String(t.bku_kode || b.kode || 'BKU');
+          const ym = String(t.tanggal).slice(2, 7).replace('-', '');
+          const suffix = dateRows.length > 1 ? String.fromCharCode(97 + i) : '';
+          receiptMap.set(Number(t.id), `${prefix}/${type}/${ym}/${String(seq).padStart(3, '0')}${suffix}`);
+        });
+      }
+    }
+    const displayed = out.map(t => ({ ...t, bukti_tampil: receiptMap.get(Number(t.id)) || t.no_bukti }));
     const totalIn = rows.filter(r => r.jenis === 'pemasukan').reduce((s, r) => s + r.nominal, 0);
     return {
-      bku: b, opening, rows: out,
+      bku: b, opening, rows: displayed,
       totalIn,
       totalInWithOpening: opening + totalIn,
       totalOut: rows.filter(r => r.jenis === 'pengeluaran').reduce((s, r) => s + r.nominal, 0),
@@ -78,10 +105,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     };
   }
 
-  function buktiCetak(value) {
-    const raw = String(value || '').trim();
-    return raw.replace(/^(.*\/(?:K|M)\/)(\d{4})(\d{2})(\/[^/]+)$/i, (_, prefix, year, month, suffix) =>
-      `${prefix}${year.slice(-2)}${month}${suffix}`);
+  function tglDmy(value) {
+    const raw = String(value || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const [y, m, d] = raw.split('-');
+    return `${d}-${m}-${y}`;
   }
 
   /* ---------- filter periode: 1 tahun penuh atau rincian per bulan ---------- */
@@ -736,13 +764,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
               <td class="num t-strong">${rupiah(g.saldo)}</td></tr>`).join('')}
           </tbody><tfoot><tr><td>TOTAL</td><td class="num">${d.rows.length}</td><td class="num">${rupiah(d.totalInWithOpening)}</td><td class="num">${rupiah(d.totalOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>
           <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${rekap.length} kelompok data.</p>`
-        : `<div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
+        : `<div class="table-wrap"><table class="bku-table"><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
         <tbody>
           <tr style="background:#FFF8F2"><td></td><td></td><td></td><td class="t-strong">Saldo awal ${from ? 'per ' + tglID(from) : 'BKU'} ${d.multi ? '· gabungan ' + d.bkuList.length + ' BKU' : ''}</td>${d.multi ? '<td></td>' : ''}<td></td><td class="num t-strong">${rupiah(d.opening)}</td><td></td><td></td></tr>
-          ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="nowrap">${tglID(t.tanggal)}</td><td class="mono t-sub nowrap">${esc(buktiCetak(t.no_bukti))}</td>
+          ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="nowrap">${tglDmy(t.tanggal)}</td><td class="mono t-sub nowrap">${esc(t.bukti_tampil || '')}</td>
             <td>${esc(t.uraian)}</td>
             ${d.multi ? `<td class="t-sub">${esc(t.bku_nama || '-')}</td>` : ''}
-            <td class="t-sub">${esc((t.coa_kode || '') + ' ' + (t.coa_nama || ''))}</td>
+            <td class="bku-rekening t-sub">${esc((t.coa_kode || '') + ' ' + (t.coa_nama || ''))}</td>
             <td class="num" style="color:var(--green)">${t.jenis === 'pemasukan' ? rupiah(t.nominal) : '—'}</td>
             <td class="num" style="color:var(--red)">${t.jenis === 'pengeluaran' ? rupiah(t.nominal) : '—'}</td>
             <td class="num t-strong">${rupiah(t.saldo)}</td></tr>`).join('')}
@@ -1068,10 +1096,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th style="width:112px">No. Bukti</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
           <tr><td></td><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
-          ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="center" style="white-space:nowrap">${tglID(t.tanggal)}</td>
-            <td class="mono" style="font-size:10px;white-space:nowrap">${esc(buktiCetak(t.no_bukti))}</td>
+          ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="center" style="white-space:nowrap">${tglDmy(t.tanggal)}</td>
+            <td class="mono" style="font-size:10px;white-space:nowrap">${esc(t.bukti_tampil || '')}</td>
             <td>${esc(t.uraian)}</td>
-            <td style="font-size:10.5px">${esc(t.coa_kode || '')}</td>
+            <td class="bku-rekening" style="font-size:10.5px">${esc(t.coa_kode || '')}</td>
             <td class="num">${t.jenis === 'pemasukan' ? num(t.nominal) : ''}</td>
             <td class="num">${t.jenis === 'pengeluaran' ? num(t.nominal) : ''}</td>
             <td class="num">${num(t.saldo)}</td></tr>`).join('')}
@@ -1357,7 +1385,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       : [
         [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true }, { v: 'Rekening', bold: true }, { v: 'Penerimaan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
         ['', '', '', 'Saldo Awal', '', d.opening, '', ''],
-        ...d.rows.map((t, i) => [i + 1, tglID(t.tanggal), buktiCetak(t.no_bukti), t.uraian, t.coa_kode || '', t.jenis === 'pemasukan' ? t.nominal : '', t.jenis === 'pengeluaran' ? t.nominal : '', t.saldo]),
+        ...d.rows.map((t, i) => [i + 1, tglDmy(t.tanggal), t.bukti_tampil || '', t.uraian, t.coa_kode || '', t.jenis === 'pemasukan' ? t.nominal : '', t.jenis === 'pengeluaran' ? t.nominal : '', t.saldo]),
         [{ v: 'JUMLAH', bold: true }, '', '', '', '', { v: d.totalInWithOpening, bold: true }, { v: d.totalOut, bold: true }, { v: d.closing, bold: true }]
       ];
     const rows = [

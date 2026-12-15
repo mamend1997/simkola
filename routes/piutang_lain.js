@@ -410,9 +410,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       let trxId = null;
       if (masukBku) {
         const coa = db.prepare("SELECT * FROM coa WHERE kode='4.1.03'").get() || db.prepare("SELECT * FROM coa WHERE kategori='pendapatan' LIMIT 1").get();
-        const ym = String(tanggal).slice(0, 7).replace('-', '');
-        const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(b.id).c + 1;
-        noBukti = `${b.kode || 'BKU'}/M/${ym}/${String(seq).padStart(3, '0')}`;
+        noBukti = dbm.nextBukti(b.id, tanggal, 'pemasukan');
         const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,?,?,?,?,?,?,?,'posted',?,?)`).run(b.id, tanggal, 'pemasukan', req.body.metode === 'transfer' ? 'transfer' : 'tunai',
           noBukti, coa ? coa.id : null, nominal, `Pembayaran piutang sertifikasi — ${p.nama}`, p.nama, req.user.id, nowStamp());
@@ -529,9 +527,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     db.transaction(() => {
       if (masukBku) {
         const coa = db.prepare("SELECT * FROM coa WHERE kode='4.1.03'").get() || db.prepare("SELECT * FROM coa WHERE kategori='pendapatan' LIMIT 1").get();
-        const ym = String(tanggal).slice(0, 7).replace('-', '');
-        const seq = db.prepare('SELECT COUNT(*) c FROM transaksi WHERE bku_id=?').get(bku.id).c + 1;
-        noBukti = `${bku.kode || 'BKU'}/M/${ym}/${String(seq).padStart(3, '0')}`;
+        noBukti = dbm.nextBukti(bku.id, tanggal, 'pemasukan');
         const info = db.prepare(`INSERT INTO transaksi (bku_id,tanggal,jenis,metode,no_bukti,coa_id,nominal,uraian,nama_pihak,status,created_by,created_at)
           VALUES (?,?,'pemasukan',?,?,?,?,?,?,'posted',?,?)`).run(bku.id, tanggal, req.body.metode === 'transfer' ? 'transfer' : 'tunai',
           noBukti, coa ? coa.id : null, nominal, `Pembayaran gabungan piutang sertifikasi — ${nama}`, nama, req.user.id, nowStamp());
