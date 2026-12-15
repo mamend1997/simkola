@@ -366,12 +366,14 @@
     if (!activeSearchSelect.wrap.contains(e.target) && !activeSearchSelect.menu.contains(e.target)) closeSearchSelect();
   });
   window.addEventListener('resize', closeSearchSelect);
+  window.addEventListener('resize', keepRangePopAnchored);
   window.addEventListener('scroll', e => {
     if (!activeSearchSelect) return;
     const target = e.target;
     if (target && (target === activeSearchSelect.menu || activeSearchSelect.menu.contains(target))) return;
     closeSearchSelect();
   }, true);
+  window.addEventListener('scroll', keepRangePopAnchored, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSearchSelect();
   });
@@ -386,6 +388,15 @@
     pop.style.left = left + 'px';
     pop.style.top = Math.max(8, top) + 'px';
     pop.style.width = w + 'px';
+  }
+  function keepRangePopAnchored() {
+    if (!activeDatePop || !activeDatePop.pop.classList.contains('date-range-popover')) return;
+    const rect = activeDatePop.show.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      closeDatePop();
+      return;
+    }
+    positionRangePop(activeDatePop.pop, activeDatePop.show);
   }
   function openDatePop(show) {
     const native = show && show._customDateInput;
