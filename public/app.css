@@ -479,6 +479,11 @@ table.doc-tbl td.num{text-align:right}
 table.doc-tbl tfoot td{background:#FDF6F0; font-weight:700}
 table.bku-table td,table.bku-print td{vertical-align:middle}
 table.bku-table td.bku-rekening,table.bku-print td.bku-rekening{text-align:center}
+table.bku-table tbody tr:nth-child(even),table.bku-print tbody tr:nth-child(even){
+  background:#F4F4F4;
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+}
 .sign-grid{display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:34px; text-align:center; font-size:12.5px}
 .sign-grid .sig{padding-top:6px}
 .sign-grid .space{height:64px}

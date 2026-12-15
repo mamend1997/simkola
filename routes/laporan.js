@@ -1062,11 +1062,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const rekap = mode === 'detail' ? null : rekapOf(d.rows, mode, d.opening);
     const body = `
       <div class="between" style="font-size:12px;margin-bottom:8px">
-        <div><b>Buku Kas:</b> ${esc(b.nama)}</div>
         ${bulanSel ? `<div><b>Rincian Bulan:</b> ${esc(pr.label)}</div>` : ''}
         <div><b>Tahun Ajaran:</b> ${esc(b.ta_nama || '-')}</div>
         <div><b>Periode:</b> ${d.from ? tglID(d.from) : 'Awal'} s.d. ${d.to ? tglID(d.to) : 'Akhir'}</div>
-        <div><b>Rekap:</b> ${MODE_LABEL[mode]}</div>
       </div>
       ${rekap ? `<table class="doc-tbl bku-print">
         <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th><th style="width:100px">Penerimaan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th></tr></thead>
