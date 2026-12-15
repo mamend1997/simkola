@@ -45,6 +45,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         else if (!state.usesIuranSaldo || Number(t.is_penyesuaian) === 1
           || (state.includeIncome && Number(t.iuran_source) !== 1)) state.opening += Number(t.nominal || 0);
       }
+
     }
     let q = `SELECT t.*,
       CASE WHEN EXISTS (SELECT 1 FROM iuran_bayar p WHERE p.transaksi_id=t.id) THEN 1 ELSE 0 END iuran_source,
@@ -75,6 +76,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       totalOut: rows.filter(r => r.jenis === 'pengeluaran').reduce((s, r) => s + r.nominal, 0),
       closing: run, from, to, multi, bkuList: list
     };
+  }
+
+  function buktiCetak(value) {
+    const raw = String(value || '').trim();
+    return raw.replace(/^(.*\/(?:K|M)\/)(\d{4})(\d{2})(\/[^/]+)$/i, (_, prefix, year, month, suffix) =>
+      `${prefix}${year.slice(-2)}${month}${suffix}`);
   }
 
   /* ---------- filter periode: 1 tahun penuh atau rincian per bulan ---------- */
@@ -729,17 +736,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
               <td class="num t-strong">${rupiah(g.saldo)}</td></tr>`).join('')}
           </tbody><tfoot><tr><td>TOTAL</td><td class="num">${d.rows.length}</td><td class="num">${rupiah(d.totalInWithOpening)}</td><td class="num">${rupiah(d.totalOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>
           <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${rekap.length} kelompok data.</p>`
-        : `<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
+        : `<div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
         <tbody>
-          <tr style="background:#FFF8F2"><td colspan="${d.multi ? 5 : 4}" class="t-strong">Saldo awal ${from ? 'per ' + tglID(from) : 'BKU'} ${d.multi ? '· gabungan ' + d.bkuList.length + ' BKU' : ''}</td><td class="num t-strong">${rupiah(d.opening)}</td><td></td><td></td></tr>
-          ${d.rows.map(t => `<tr><td class="nowrap">${tglID(t.tanggal)}</td><td class="mono t-sub nowrap">${esc(t.no_bukti || '')}</td>
-            <td>${esc(t.uraian)}${t.nama_pihak ? `<div class="t-sub">${esc(t.nama_pihak)}</div>` : ''}</td>
+          <tr style="background:#FFF8F2"><td></td><td></td><td></td><td class="t-strong">Saldo awal ${from ? 'per ' + tglID(from) : 'BKU'} ${d.multi ? '· gabungan ' + d.bkuList.length + ' BKU' : ''}</td>${d.multi ? '<td></td>' : ''}<td></td><td class="num t-strong">${rupiah(d.opening)}</td><td></td><td></td></tr>
+          ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="nowrap">${tglID(t.tanggal)}</td><td class="mono t-sub nowrap">${esc(buktiCetak(t.no_bukti))}</td>
+            <td>${esc(t.uraian)}</td>
             ${d.multi ? `<td class="t-sub">${esc(t.bku_nama || '-')}</td>` : ''}
             <td class="t-sub">${esc((t.coa_kode || '') + ' ' + (t.coa_nama || ''))}</td>
             <td class="num" style="color:var(--green)">${t.jenis === 'pemasukan' ? rupiah(t.nominal) : '—'}</td>
             <td class="num" style="color:var(--red)">${t.jenis === 'pengeluaran' ? rupiah(t.nominal) : '—'}</td>
             <td class="num t-strong">${rupiah(t.saldo)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td colspan="${d.multi ? 5 : 4}">TOTAL</td><td class="num">${rupiah(d.totalInWithOpening)}</td><td class="num">${rupiah(d.totalOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>`)
+        </tbody><tfoot><tr><td colspan="${d.multi ? 6 : 5}">TOTAL</td><td class="num">${rupiah(d.totalInWithOpening)}</td><td class="num">${rupiah(d.totalOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>`)
         : ui.emptyState('Pilih BKU untuk melihat laporan');
     } else if (r === 'neraca') {
       const n = neracaData(taId);
@@ -1058,17 +1065,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         </tbody>
         <tfoot><tr><td class="center">JUMLAH</td><td class="center">${d.rows.length}</td><td class="num">${num(d.totalInWithOpening)}</td><td class="num">${num(d.totalOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
       </table>` : `<table class="doc-tbl bku-print">
-        <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
+        <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th style="width:112px">No. Bukti</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
-          <tr><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
           ${d.rows.map((t, i) => `<tr><td class="center">${i + 1}</td><td class="center" style="white-space:nowrap">${tglID(t.tanggal)}</td>
-            <td>${esc(t.uraian)}${t.nama_pihak ? `<div style="font-size:10.5px;color:#4A3A30">${esc(t.nama_pihak)}</div>` : ''}<div style="font-size:10px;color:#6B5B51">${esc(t.no_bukti || '')}${d.multi ? ' · ' + esc(t.bku_nama || '') : ''}</div></td>
+            <td class="mono" style="font-size:10px;white-space:nowrap">${esc(buktiCetak(t.no_bukti))}</td>
+            <td>${esc(t.uraian)}</td>
             <td style="font-size:10.5px">${esc(t.coa_kode || '')}</td>
             <td class="num">${t.jenis === 'pemasukan' ? num(t.nominal) : ''}</td>
             <td class="num">${t.jenis === 'pengeluaran' ? num(t.nominal) : ''}</td>
             <td class="num">${num(t.saldo)}</td></tr>`).join('')}
         </tbody>
-        <tfoot><tr><td colspan="4" class="center">JUMLAH</td><td class="num">${num(d.totalInWithOpening)}</td><td class="num">${num(d.totalOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
+        <tfoot><tr><td colspan="5" class="center">JUMLAH</td><td class="num">${num(d.totalInWithOpening)}</td><td class="num">${num(d.totalOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
       </table>`}
       <p style="font-size:11.5px">Saldo akhir buku kas: <b>${rupiah(d.closing)}</b> (${lib.terbilangRupiah(d.closing)})</p>
       ${ui.signBlock(c.settings, { tempat: '', tanggal: lib.tglID(d.to || todayISO()) })}`;
@@ -1349,7 +1357,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       : [
         [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true }, { v: 'Rekening', bold: true }, { v: 'Penerimaan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
         ['', '', '', 'Saldo Awal', '', d.opening, '', ''],
-        ...d.rows.map((t, i) => [i + 1, tglID(t.tanggal), t.no_bukti || '', t.uraian + (t.nama_pihak ? ' — ' + t.nama_pihak : ''), t.coa_kode || '', t.jenis === 'pemasukan' ? t.nominal : '', t.jenis === 'pengeluaran' ? t.nominal : '', t.saldo]),
+        ...d.rows.map((t, i) => [i + 1, tglID(t.tanggal), buktiCetak(t.no_bukti), t.uraian, t.coa_kode || '', t.jenis === 'pemasukan' ? t.nominal : '', t.jenis === 'pengeluaran' ? t.nominal : '', t.saldo]),
         [{ v: 'JUMLAH', bold: true }, '', '', '', '', { v: d.totalInWithOpening, bold: true }, { v: d.totalOut, bold: true }, { v: d.closing, bold: true }]
       ];
     const rows = [
