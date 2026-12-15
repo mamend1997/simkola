@@ -985,6 +985,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     const dariKeluar = printcfg.fill(L.nilai_dari_keluar || 'Bendahara {sekolah}', {
       sekolah: c.settings.sekolah_nama || 'Sekolah'
     });
+    let barangItems = [];
+    if (t.barang_json) {
+      try { barangItems = JSON.parse(t.barang_json); } catch (e) { barangItems = []; }
+    }
+    if (!Array.isArray(barangItems) || !barangItems.length) {
+      barangItems = t.satuan
+        ? [{ uraian: t.uraian, jumlah: t.jumlah_barang, satuan: t.satuan, harga: t.harga_satuan }]
+        : [];
+    }
+    const qtyText = value => (Number(value) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 });
+    const uraianCetak = barangItems.length
+      ? barangItems.map(x => `${esc(x.uraian || '-')} (${qtyText(x.jumlah)} ${esc(x.satuan || '')} × ${rupiah(x.harga)} = ${rupiah(Math.round(Number(x.jumlah || 0) * Number(x.harga || 0)))})`).join('<br>')
+      : esc(t.uraian);
     /* TTD tiga kolom dibuat SEJAJAR: header 2 baris dengan tinggi tetap,
        ruang tanda tangan tetap, lalu nama + NIP pada baris yang sama. */
     const sigCol = (head1, head2, nama, nip) => `<div class="sig">
@@ -1003,7 +1016,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <div class="k">${esc(L.sejumlah)}</div>
           <div class="v" style="font-style:italic">${esc(terbilangRupiah(t.nominal))}</div>
           <div class="k">${esc(L.untuk)}</div>
-          <div class="v">${esc(t.uraian)}</div>
+          <div class="v">${uraianCetak}</div>
           <div class="k">${esc(L.rekening)}</div>
           <div class="v">${esc((t.coa_kode || '-') + ' · ' + (t.coa_nama || '-'))}</div>
           <div class="k">${esc(L.buku)}</div>

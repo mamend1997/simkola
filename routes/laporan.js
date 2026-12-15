@@ -85,6 +85,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const [y, m, d] = raw.split('-');
     return `${d}-${m}-${y}`;
   }
+  function qtyText(value) {
+    return (Number(value) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 });
+  }
 
   function buktiTampil(value, jenis, metode) {
     const raw = String(value || '').trim();
@@ -283,6 +286,25 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
   function pembantuJenisBarang(key) {
     return key === 'bhp' || key === 'modal';
   }
+  function barangItemsOf(t) {
+    let items = [];
+    if (t.barang_json) {
+      try { items = JSON.parse(t.barang_json); } catch (e) { items = []; }
+    }
+    if (!Array.isArray(items) || !items.length) {
+      items = [{ uraian: t.uraian || '', jumlah: Number(t.jumlah_barang) || 1,
+        satuan: t.satuan || '', harga: Number(t.harga_satuan) || Number(t.nominal || 0) }];
+    }
+    return items.map((x, i) => ({
+      ...t,
+      seq: Number(t.seq || t.id || 0) * 1000 + i,
+      uraian: String(x.uraian || t.uraian || '').trim(),
+      jumlahBarang: Number(x.jumlah) || 0,
+      satuanBarang: String(x.satuan || '').trim(),
+      hargaSatuan: Number(x.harga) || 0,
+      nominal: Math.round((Number(x.jumlah) || 0) * (Number(x.harga) || 0))
+    }));
+  }
   /** mutasi Bank & Cash (modul mutasi_kas) yang memengaruhi saldo kas bank / tunai */
   function mutasiKasRows(arah, from, to, taId) {
     // arah: 'bank' | 'tunai'
@@ -328,6 +350,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         ? (Number(t.harga_satuan) || Number(t.nominal || 0) / (Number(t.jumlah_barang) || 1))
         : 0
     }));
+    if (pembantuJenisBarang(cfg.key)) rows = rows.flatMap(barangItemsOf);
     // rekapan otomatis Mutasi Bank & Cash pada Buku Pembantu Bank / Tunai
     if (cfg.key === 'bank' || cfg.key === 'tunai') {
       rows = rows.concat(mutasiKasRows(cfg.key, from, to, taId));
@@ -391,12 +414,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           <td class="num">${money(pb.totalOut)}</td><td class="num">${money(pb.closing)}</td></tr></tfoot></table>`;
     }
     if (pembantuJenisBarang(pb.cfg.key)) {
-      const qty = pb.rows.reduce((s, t) => s + Number(t.jumlahBarang || 0), 0);
       return `<table class="${print ? 'doc-tbl' : ''}">
-        <thead><tr><th>Uraian</th><th>Jumlah Barang</th><th>Harga Satuan</th><th>Realisasi</th></tr></thead>
-        <tbody>${pb.rows.map(t => `<tr><td>${esc(t.uraian || '')}</td><td class="num">${t.jumlahBarang}</td>
+        <thead><tr><th>No</th><th>Tanggal</th><th>Uraian</th><th>Jumlah Barang</th><th>Harga Satuan</th><th>Total</th></tr></thead>
+        <tbody>${pb.rows.map(t => `<tr><td class="num">${t.no}</td><td class="${print ? 'center' : 'nowrap'}">${tglID(t.tanggal)}</td>
+          <td>${esc(t.uraian || '')}</td><td class="num">${qtyText(t.jumlahBarang)} ${esc(t.satuanBarang || '')}</td>
           <td class="num">${money(t.hargaSatuan)}</td><td class="num">${money(t.nominal)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td class="${print ? 'center' : ''}">JUMLAH</td><td class="num">${qty}</td><td></td>
+        </tbody><tfoot><tr><td colspan="5" class="${print ? 'center' : ''}">JUMLAH</td>
           <td class="num">${money(pb.rows.reduce((s, t) => s + Number(t.nominal || 0), 0))}</td></tr></tfoot></table>`;
     }
     return `<table class="${print ? 'doc-tbl' : ''}">
@@ -434,17 +457,17 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       };
     }
     if (pembantuJenisBarang(pb.cfg.key)) {
-      const totalQty = pb.rows.reduce((s, t) => s + Number(t.jumlahBarang || 0), 0);
       const realization = pb.rows.reduce((s, t) => s + Number(t.nominal || 0), 0);
       return {
         rows: [
-          [{ v: 'Uraian', bold: true }, { v: 'Jumlah Barang', bold: true },
-            { v: 'Harga Satuan', bold: true }, { v: 'Realisasi', bold: true }],
-          ...pb.rows.map(t => [t.uraian || '', Number(t.jumlahBarang || 0), Number(t.hargaSatuan || 0), Number(t.nominal || 0)]),
-          [{ v: 'JUMLAH', bold: true }, { v: totalQty, bold: true }, '',
-            { v: realization, bold: true }]
+          [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'Uraian', bold: true },
+            { v: 'Jumlah Barang', bold: true }, { v: 'Harga Satuan', bold: true }, { v: 'Total', bold: true }],
+          ...pb.rows.map(t => [t.no, tglID(t.tanggal), t.uraian || '',
+            `${qtyText(t.jumlahBarang)}${t.satuanBarang ? ' ' + t.satuanBarang : ''}`,
+            Number(t.hargaSatuan || 0), Number(t.nominal || 0)]),
+          [{ v: 'JUMLAH', bold: true }, '', '', '', '', { v: realization, bold: true }]
         ],
-        widths: [52, 16, 20, 20]
+        widths: [6, 14, 52, 18, 20, 20]
       };
     }
     return {
@@ -841,8 +864,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       preview = `<div class="pembantu-tabs">
           ${pBooks.map(x => `<a href="${c.base}/laporan?r=pembantu&p=${x.key}&ta=${taId}&bulan=${encodeURIComponent(bulanSel)}&from=${esc(bulanSel ? '' : from0)}&to=${esc(bulanSel ? '' : to0)}${bkuQs}" class="${pKey === x.key ? 'on' : ''}">${esc(x.label)}</a>`).join('')}
         </div>
-        <div class="alert info">${ui.icon('info')}<div><b>${esc(pb.cfg.label)}</b> — ${esc(pb.cfg.desc)}.
-          Buku pembantu ini <b>tidak diinput manual</b>: seluruh isinya terbentuk otomatis dari transaksi yang Anda catat${(pKey === 'bank' || pKey === 'tunai') ? ' <b>dan dari mutasi Bank &amp; Cash</b>' : ''}.</div></div>
         <form method="get" action="${c.base}/laporan" class="filterbar" style="margin-top:14px">
           <input type="hidden" name="r" value="pembantu"><input type="hidden" name="p" value="${pKey}">
           ${bulanSelect(ta, bulanSel, 'data-autosubmit')}
@@ -852,10 +873,8 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           <button class="btn">${ui.icon('filter')}Terapkan</button>
           ${from || to || pbku.length || bulanSel ? `<a class="btn" href="${c.base}/laporan?r=pembantu&p=${pKey}">Reset</a>` : ''}
         </form>
-        ${bulanSel ? `<div class="alert info mb-2">${ui.icon('info')}<div>Menampilkan buku pembantu <b>Rincian ${esc(pr.label)}</b> (transaksi aktual bulan tersebut), bukan rekapan tahunan.</div></div>` : ''}
         ${pb.rows.length || (['tunai', 'bank'].includes(pKey) && pb.opening) ? `<div class="table-wrap sticky-head">${pembantuTableHtml(pb)}</div>`
-        : ui.emptyState('Belum ada transaksi pada buku pembantu ini', 'Catat transaksi terkait (tunai, transfer, pajak, BHP, atau barang modal) agar rekapan ini terisi otomatis.')}
-        <p class="help mt-2">Auto-posting: transaksi tunai → Buku Pembantu Tunai · transfer → Buku Pembantu Bank · mutasi Bank &amp; Cash (tunai ⇄ bank) → Buku Pembantu Tunai &amp; Bank · kode rekening pajak → Buku Pembantu Pajak · 5.2.01 → Rekap BHP · 5.2.02 → Rekap Barang Modal.</p>`;
+        : ui.emptyState('Belum ada transaksi pada buku pembantu ini', 'Catat transaksi terkait (tunai, transfer, pajak, BHP, atau barang modal) agar rekapan ini terisi otomatis.')}`;
     } else if (r === 'aruskas') {
       const bkuList = bkuArg && bkuArg !== 'all' ? [bkuArg] : [];
       const ak = dbm.arusKasData(taId, from, to, bkuList);

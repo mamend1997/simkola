@@ -236,6 +236,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const trx = db.prepare("SELECT * FROM transaksi WHERE uraian='Belanja Uji Orientasi'").get();
   r = await req('GET', `/transaksi/${trx.id}/kwitansi?orient=portrait`);
   ok('kwitansi pengeluaran default portrait', /size:A4 portrait/.test(r.text), r.status);
+  ok('kwitansi pengeluaran menampilkan semua item barang',
+    /Kertas HVS \(3 rim × Rp 25\.000 = Rp 75\.000\)/.test(r.text)
+      && /Tinta Printer \(2 botol × Rp 40\.000 = Rp 80\.000\)/.test(r.text));
   ok('label terima dari = Bendahara Sekolah', /Bendahara Sekolah/.test(r.text));
   ok('toggle orientasi tersedia', /orient=landscape/.test(r.text) && /orient=portrait/.test(r.text));
   ok('blok TTD sejajar (kwit-sign)', /kwit-sign/.test(r.text) && /sig-head/.test(r.text));
@@ -294,15 +297,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     && /PPh 21/.test(r.text) && /PPh 23/.test(r.text) && /PPh 4/.test(r.text)
     && /PENGELUARAN \/ KREDIT/.test(r.text) && /Terima PPN Uji/.test(r.text) && /Setor PPN Uji/.test(r.text));
   r = await req('GET', `/laporan?r=pembantu&p=bhp&ta=${ta.id}&bulan=${bulan}`);
-  ok('Rekap BHP: uraian, jumlah barang, harga satuan, realisasi saja',
-    /Jumlah Barang/.test(r.text) && /Harga Satuan/.test(r.text) && /Realisasi/.test(r.text)
+  ok('Rekap BHP: kolom No, tanggal, uraian, jumlah, harga, dan total',
+    /<th>No<\/th>/.test(r.text) && /<th>Tanggal<\/th>/.test(r.text)
+      && /<th>Uraian<\/th>/.test(r.text) && /<th>Jumlah Barang<\/th>/.test(r.text)
+      && /<th>Harga Satuan<\/th>/.test(r.text) && /<th>Total<\/th>/.test(r.text)
       && !/<th[^>]*>Masuk<\/th>/.test(r.text) && !/<th[^>]*>Keluar<\/th>/.test(r.text));
-  ok('Rekap BHP memakai jumlah, harga satuan, dan nilai realisasi tersimpan',
-    /Pembelian BHP Hitung Uji/.test(r.text) && /<td class="num">3<\/td>/.test(r.text)
-      && /25\.000/.test(r.text) && /75\.000/.test(r.text));
+  ok('Rekap BHP menampilkan setiap barang terpisah dengan jumlah yang benar',
+    /Kertas HVS/.test(r.text) && /Tinta Printer/.test(r.text)
+      && /3 rim/.test(r.text) && /2 botol/.test(r.text)
+      && /25\.000/.test(r.text) && /40\.000/.test(r.text)
+      && /75\.000/.test(r.text) && /80\.000/.test(r.text));
+  ok('Buku Pembantu tidak memuat teks bantuan biru atau catatan bawah',
+    !/<div class="alert info">/.test(r.text) && !/tidak diinput manual/.test(r.text)
+      && !/Auto-posting:/i.test(r.text));
   r = await req('GET', `/laporan?r=pembantu&p=modal&ta=${ta.id}&bulan=${bulan}`);
   ok('Rekap barang modal memakai format barang yang sama',
-    /Jumlah Barang/.test(r.text) && /Harga Satuan/.test(r.text) && /Realisasi/.test(r.text));
+    /Jumlah Barang/.test(r.text) && /Harga Satuan/.test(r.text) && /<th>Total<\/th>/.test(r.text));
   r = await req('GET', `/laporan?r=pembantu&p=tunai&ta=${ta.id}&from=${today}&to=${today}`);
   ok('Buku pembantu tunai: saldo awal berada di kolom Masuk',
     /<b>SALDO AWAL<\/b><\/td><td class="num"><b>[^<]+<\/b><\/td><td><\/td><td><\/td>/.test(r.text));
@@ -319,12 +329,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('cetak pajak memakai kolom debit jenis pajak', /PENERIMAAN \/ DEBIT/.test(r.buf.toString()) && /PPh 21/.test(r.buf.toString()));
   r = await req('GET', `/export/pembantu?p=bhp&ta=${ta.id}&bulan=${bulan}`, null, { binary: true });
   const bhpSheet = X.readXlsx(r.buf)[0];
-  ok('export BHP memakai kolom jumlah/harga/realisasi',
-    bhpSheet.rows.some(row => (row || []).some(c => /Jumlah Barang/.test(X.cellText(c))))
-      && bhpSheet.rows.some(row => (row || []).some(c => /Realisasi/.test(X.cellText(c)))));
-  const bhpDataRow = bhpSheet.rows.find(row => X.cellText(row && row[0]) === 'Pembelian BHP Hitung Uji');
-  ok('export BHP mempertahankan qty, harga satuan, dan realisasi',
-    !!bhpDataRow && bhpDataRow[1].n === 3 && bhpDataRow[2].n === 25000 && bhpDataRow[3].n === 75000);
+  const bhpHeader = bhpSheet.rows[0] || [];
+  ok('export BHP memakai kolom No, tanggal, jumlah, harga, total',
+    /No/.test(X.cellText(bhpHeader[0])) && /Tanggal/.test(X.cellText(bhpHeader[1]))
+      && /Jumlah Barang/.test(X.cellText(bhpHeader[3])) && /Harga Satuan/.test(X.cellText(bhpHeader[4]))
+      && /Total/.test(X.cellText(bhpHeader[5])));
+  const bhpDataRows = bhpSheet.rows.filter(row => ['Kertas HVS', 'Tinta Printer'].includes(X.cellText(row && row[2])));
+  ok('export BHP mempertahankan dua barang, qty, harga, dan total',
+    bhpDataRows.length === 2
+      && bhpDataRows.some(row => row[3].s === '3 rim' && row[4].n === 25000 && row[5].n === 75000)
+      && bhpDataRows.some(row => row[3].s === '2 botol' && row[4].n === 40000 && row[5].n === 80000));
   r = await req('GET', `/export/pembantu?p=pajak&ta=${ta.id}&bulan=${bulan}`, null, { binary: true });
   const pajakSheet = X.readXlsx(r.buf)[0];
   ok('export pajak memakai kolom PPN dan PPh', pajakSheet.rows.some(row => (row || []).some(c => /PPh 21/.test(X.cellText(c))))
