@@ -141,6 +141,7 @@
       show.setCustomValidity('');
       if (notify) show.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    syncRangeDisplay(native);
   }
   function setMonth(native, value, notify = false) {
     if (!native) return;
@@ -491,6 +492,42 @@
     if (!start || !end || start === end) return null;
     return { start, end, isStart: name === pair[0] };
   }
+  function syncRangeDisplay(native) {
+    const pair = rangePair(native);
+    if (!pair) return;
+    const startShow = pair.start._customDateInput;
+    const endShow = pair.end._customDateInput;
+    if (!startShow || !endShow) return;
+    const start = pair.start.value || '';
+    const end = pair.end.value || '';
+    startShow.value = start && end ? `${displayOf(start)} – ${displayOf(end)}`
+      : start ? `${displayOf(start)} – ...`
+        : end ? `... – ${displayOf(end)}`
+          : '';
+    startShow.dataset.iso = start && end ? `${start}/${end}` : start || end;
+  }
+  function setupRangeDatePair(start, end) {
+    if (!start || !end || start.dataset.rangePair === '1') return;
+    initDate(start);
+    initDate(end);
+    const startShow = start._customDateInput;
+    const endShow = end._customDateInput;
+    if (!startShow || !endShow) return;
+    start.dataset.rangePair = '1';
+    end.dataset.rangePair = '1';
+    startShow.setAttribute('aria-label', 'Rentang Tanggal');
+    startShow.setAttribute('placeholder', 'DD/MM/YYYY – DD/MM/YYYY');
+    endShow.required = false;
+    const startField = start.closest('.field,.pb-field');
+    const endField = end.closest('.field,.pb-field');
+    if (startField) {
+      startField.classList.add('date-range-field');
+      const label = startField.querySelector(':scope > label');
+      if (label) label.textContent = 'Rentang Tanggal';
+    }
+    if (endField) endField.hidden = true;
+    syncRangeDisplay(start);
+  }
   function openRangePop(show) {
     const native = show && show._customDateInput;
     const pair = rangePair(native);
@@ -595,6 +632,7 @@
       apply.addEventListener('click', () => {
         setDate(startNative, state.start, true);
         setDate(endNative, state.end, true);
+        syncRangeDisplay(startNative);
         closeDatePop();
       });
       foot.append(cancel, apply);
@@ -825,9 +863,23 @@
   }
   function initCustomDates(root) {
     const scope = root || document;
+    const pairNames = [['from', 'to'], ['dari', 'sampai'], ['tanggal_mulai', 'tanggal_selesai']];
+    const forms = scope.nodeType === 1 && scope.matches('form') ? [scope] : Array.from(scope.querySelectorAll ? scope.querySelectorAll('form') : []);
+    if (scope === document) forms.push(...Array.from(document.forms));
+    const seen = new Set();
+    forms.forEach(form => {
+      pairNames.forEach(pair => {
+        const start = form.elements.namedItem(pair[0]);
+        const end = form.elements.namedItem(pair[1]);
+        if (!start || !end || seen.has(start) || seen.has(end)) return;
+        seen.add(start); seen.add(end);
+        setupRangeDatePair(start, end);
+      });
+    });
     if (scope.nodeType === 1 && scope.matches('input[type=date]')) initDate(scope);
     if (scope.nodeType === 1 && scope.matches('input[type=month]')) initMonth(scope);
     if (scope.querySelectorAll) scope.querySelectorAll('input[type=date],input[type=month]').forEach(el => {
+      if (el.dataset.rangePair === '1') return;
       if (el.type === 'month') initMonth(el); else initDate(el);
     });
   }

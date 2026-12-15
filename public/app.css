@@ -318,6 +318,7 @@ select{appearance:none; background-image:url("data:image/svg+xml;charset=utf8,%3
 .date-range-title{text-align:center;font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px}
 .date-cal-day.is-in-range{background:var(--o-100);color:var(--o-700);border-radius:6px}
 .date-range-apply{background:var(--o-500)!important;color:#fff!important}
+.date-range-field{grid-column:1/-1;flex:1 1 100%!important;width:100%;min-width:0}
 @media(max-width:620px){
   .date-range-popover{max-height:calc(100vh - 16px);overflow:auto}
   .date-range-months{grid-template-columns:1fr;gap:12px}

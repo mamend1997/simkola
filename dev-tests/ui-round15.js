@@ -77,6 +77,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('rentang tanggal menyimpan tanggal mulai dan akhir',
     await fromNative.inputValue() === rangeStart
       && await page.locator('form.filter-eq input[name=to]').inputValue() === rangeEnd);
+  ok('rentang tanggal hanya menampilkan satu field',
+    await page.locator('form.filter-eq .date-range-field').count() === 1
+      && await page.locator('form.filter-eq input[name=to]').locator('xpath=..').isHidden()
+      && await page.locator('form.filter-eq .date-range-field label').textContent() === 'Rentang Tanggal');
   const totalRows = await page.locator('#rekapTrx tbody tr').count();
   ok('tabel transaksi terisi', totalRows >= 3, String(totalRows));
   const filterAboveHistory = await page.locator('form.filter-eq').evaluate(form => {
