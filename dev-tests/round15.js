@@ -163,6 +163,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('potongan persentase tersebar pada tiap bulan', partialRows.length === 12 && partialRows.every(b => Number(b.jumlah) === 50000));
   ok('pembayaran beasiswa tidak masuk antrean BKU', bayarBea.every(b => b.status === 'beasiswa' && !b.bku_id));
   r = await req('GET', `/iuran/data?ta=${ta.id}`);
+  ok('filter Data Iuran memakai checkbox sejajar dengan teks',
+    /class="check check-all"[^>]*><input[^>]+data-check-all-box="tingkat"[^>]*><span>Pilih Semua<\/span>/.test(r.text)
+      && /class="check"[^>]*><input[^>]+name="tingkat"/.test(r.text));
   ok('menu Data Iuran menyediakan cetak tagihan PDF', /Cetak Tagihan PDF/.test(r.text) && /Cetak Tagihan Terpilih/.test(r.text));
   r = await req('GET', `/iuran/tagihan/pdf?ta=${ta.id}&siswa=${sBea.id}`);
   ok('cetak PDF tagihan terpilih menampilkan rincian siswa', r.status === 200 && /TAGIHAN IURAN SISWA/.test(r.text) && /Sudah Dibayar/.test(r.text), r.status);

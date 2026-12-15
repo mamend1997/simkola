@@ -880,8 +880,11 @@ tr.dragging{opacity:.55}
 .multipick > summary::after{content:'▾';font-size:11px;color:var(--muted)}
 .multipick[open] > summary::after{content:'▴'}
 .multipick[open]{z-index:100}
-.multipick-list{position:absolute;top:calc(100% + 4px);left:0;z-index:110;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));max-height:230px;overflow:auto;padding:6px 12px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(42,26,18,.16);display:flex;flex-direction:column;gap:6px}
-.multipick-list .check{font-size:12.5px;white-space:nowrap}
+.multipick-list{position:absolute;top:calc(100% + 4px);left:0;z-index:110;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));max-height:230px;overflow:auto;padding:6px 12px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(42,26,18,.16);display:flex;flex-direction:column;gap:2px}
+.multipick-list .check{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px;min-height:30px;padding:6px 4px;border-radius:8px;font-size:12.5px;line-height:18px;white-space:normal;text-align:left}
+.multipick-list .check:hover{background:var(--o-50)}
+.multipick-list .check input{margin:1px 0 0;flex:none}
+.multipick-list .check-all{font-weight:700;color:var(--o-700)}
 html[data-mode="dark"] .multipick-list{background:#1B1730;border-color:var(--line);box-shadow:0 12px 28px rgba(0,0,0,.4)}
 tr.month-row > td{background:#FFFBF6;font-size:12.5px}
 tr.month-row .month-cell{padding-left:26px;color:var(--ink-2)}

@@ -868,7 +868,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <details class="multipick">
         <summary>${sel.size ? `${sel.size} dipilih` : 'Semua'}</summary>
         <div class="multipick-list">
-          <label class="check"><input type="checkbox" data-check-all-box="${name}" ${sel.size === items.length && items.length ? 'checked' : ''}></label>
+          <label class="check check-all"><input type="checkbox" data-check-all-box="${name}" ${sel.size === items.length && items.length ? 'checked' : ''}><span>Pilih Semua</span></label>
           ${items.map(o => `<label class="check"><input type="checkbox" name="${name}" value="${esc(o.id)}" ${sel.has(String(o.id)) ? 'checked' : ''}> ${esc(o.nama)}</label>`).join('')}
           ${items.length ? '' : '<div class="help">Tidak ada pilihan.</div>'}
         </div>
