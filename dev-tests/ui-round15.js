@@ -84,6 +84,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await trxOut.isVisible()
       && await trxOut.locator('textarea[name=uraian]').inputValue() === 'Belanja tetap tersimpan saat klik luar');
   await trxOut.locator('select[name=coa_id]').selectOption(String(coa.id));
+  const coaSelect = trxOut.locator('select[name=coa_id]');
+  const coaTrigger = coaSelect.locator('xpath=..').locator('.search-select-trigger');
+  ok('dropdown kode rekening memakai pencarian',
+    await coaSelect.evaluate(el => el.dataset.searchSelect === '1')
+      && await coaTrigger.isVisible());
+  await coaTrigger.click();
+  await page.locator('.search-select-menu:not([hidden]) input').fill('BHP');
+  ok('pencarian dropdown menampilkan opsi yang cocok',
+    await page.locator('.search-select-menu:not([hidden]) .search-select-option').count() > 0);
+  await page.keyboard.press('Escape');
   ok('pilih rekening BHP menampilkan jumlah dan harga satuan',
     await trxOut.locator('[data-trx-item-fields]').isVisible()
       && await trxOut.locator('input[name=jumlah_barang]').isVisible()

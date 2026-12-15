@@ -156,6 +156,220 @@
       if (notify) show.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
+
+  /* ===== dropdown pencarian global: native <select> tetap menjadi sumber nilai ===== */
+  const searchSelectMenus = [];
+  let activeSearchSelect = null;
+
+  function closeSearchSelect() {
+    if (!activeSearchSelect) return;
+    activeSearchSelect.menu.hidden = true;
+    activeSearchSelect.trigger.setAttribute('aria-expanded', 'false');
+    activeSearchSelect = null;
+  }
+
+  function positionSearchSelect(state) {
+    const rect = state.trigger.getBoundingClientRect();
+    const width = Math.min(Math.max(rect.width, 220), window.innerWidth - 16);
+    const menuHeight = state.menu.offsetHeight || 260;
+    let top = rect.bottom + 6;
+    if (top + menuHeight > window.innerHeight - 8 && rect.top - menuHeight - 6 >= 8) {
+      top = rect.top - menuHeight - 6;
+    }
+    state.menu.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left)) + 'px';
+    state.menu.style.top = Math.max(8, top) + 'px';
+    state.menu.style.width = width + 'px';
+  }
+
+  function searchSelectLabel(select) {
+    if (select.multiple) {
+      const labels = Array.from(select.selectedOptions).map(o => o.textContent.trim()).filter(Boolean);
+      return labels.length ? labels.join(', ') : '— Pilih —';
+    }
+    const option = select.options[select.selectedIndex];
+    return option ? option.textContent.trim() : '— Pilih —';
+  }
+
+  function renderSearchSelect(state, query = '') {
+    const q = String(query || '').trim().toLowerCase();
+    const selected = new Set(Array.from(state.select.selectedOptions).map(o => o.value));
+    const opts = Array.from(state.select.options).filter(o => o.value !== '' || o.textContent.trim());
+    let visible = 0;
+    let lastGroup = '';
+    state.list.innerHTML = '';
+    opts.forEach(option => {
+      if (option.disabled || option.hidden) return;
+      const label = option.textContent.trim();
+      if (q && !label.toLowerCase().includes(q)) return;
+      const group = option.parentElement && option.parentElement.tagName === 'OPTGROUP'
+        ? option.parentElement.label : '';
+      if (group && group !== lastGroup) {
+        const head = document.createElement('div');
+        head.className = 'search-select-group';
+        head.textContent = group;
+        state.list.appendChild(head);
+        lastGroup = group;
+      }
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'search-select-option';
+      item.setAttribute('role', 'option');
+      item.dataset.value = option.value;
+      item.setAttribute('aria-selected', String(selected.has(option.value)));
+      item.innerHTML = `<span>${label.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</span><b aria-hidden="true">${selected.has(option.value) ? '✓' : ''}</b>`;
+      item.addEventListener('click', () => {
+        if (state.select.multiple) option.selected = !option.selected;
+        else state.select.value = option.value;
+        state.select.dispatchEvent(new Event('input', { bubbles: true }));
+        state.select.dispatchEvent(new Event('change', { bubbles: true }));
+        updateSearchSelect(state);
+        if (state.select.multiple) renderSearchSelect(state, state.search.value);
+        else {
+          closeSearchSelect();
+          state.trigger.focus();
+        }
+      });
+      state.list.appendChild(item);
+      visible++;
+    });
+    if (!visible) {
+      const empty = document.createElement('div');
+      empty.className = 'search-select-empty';
+      empty.textContent = 'Pilihan tidak ditemukan';
+      state.list.appendChild(empty);
+    }
+  }
+
+  function updateSearchSelect(state) {
+    state.trigger.textContent = '';
+    const text = document.createElement('span');
+    text.className = 'search-select-text';
+    text.textContent = searchSelectLabel(state.select);
+    const chevron = document.createElement('span');
+    chevron.className = 'search-select-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.textContent = '⌄';
+    state.trigger.append(text, chevron);
+    state.trigger.disabled = state.select.disabled;
+    state.trigger.setAttribute('aria-label', 'Pilih ' + text.textContent);
+  }
+
+  function openSearchSelect(state) {
+    if (state.select.disabled) return;
+    if (activeSearchSelect === state) return closeSearchSelect();
+    closeSearchSelect();
+    activeSearchSelect = state;
+    state.search.value = '';
+    renderSearchSelect(state);
+    state.menu.hidden = false;
+    state.trigger.setAttribute('aria-expanded', 'true');
+    positionSearchSelect(state);
+    setTimeout(() => state.search.focus(), 0);
+  }
+
+  function initSearchSelect(select) {
+    if (!select || select.dataset.searchSelect === '1' || select.dataset.nativeSelect === '1'
+      || select.matches('.date-month,.date-year')) return;
+    select.dataset.searchSelect = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'search-select';
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'search-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(trigger);
+
+    const menu = document.createElement('div');
+    menu.className = 'search-select-menu';
+    menu.hidden = true;
+    if (select.multiple) menu.setAttribute('data-multiple', '1');
+    menu.innerHTML = '<div class="search-select-search"><span aria-hidden="true">⌕</span><input type="text" placeholder="Cari pilihan…" autocomplete="off"></div><div class="search-select-list" role="listbox"></div>';
+    document.body.appendChild(menu);
+    const search = menu.querySelector('input');
+    const list = menu.querySelector('.search-select-list');
+    const state = { select, wrap, trigger, menu, search, list };
+    searchSelectMenus.push(state);
+
+    trigger.addEventListener('click', () => openSearchSelect(state));
+    trigger.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openSearchSelect(state);
+      }
+    });
+    search.addEventListener('input', () => renderSearchSelect(state, search.value));
+    search.addEventListener('keydown', e => {
+      const items = Array.from(list.querySelectorAll('.search-select-option'));
+      const current = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSearchSelect();
+        trigger.focus();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        (items[Math.min(items.length - 1, current + 1)] || items[0])?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        (items[Math.max(0, current - 1)] || items[items.length - 1])?.focus();
+      } else if (e.key === 'Enter' && items.length === 1) {
+        e.preventDefault();
+        items[0].click();
+      }
+    });
+    list.addEventListener('keydown', e => {
+      const items = Array.from(list.querySelectorAll('.search-select-option'));
+      const current = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSearchSelect();
+        trigger.focus();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        (items[Math.min(items.length - 1, current + 1)] || items[0])?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        (items[Math.max(0, current - 1)] || items[items.length - 1])?.focus();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        document.activeElement?.click();
+      }
+    });
+    select.addEventListener('change', () => updateSearchSelect(state));
+    select.addEventListener('input', () => updateSearchSelect(state));
+    if (select.form) select.form.addEventListener('reset', () => setTimeout(() => updateSearchSelect(state), 0));
+    const observer = new MutationObserver(() => {
+      updateSearchSelect(state);
+      if (activeSearchSelect === state) renderSearchSelect(state, search.value);
+    });
+    observer.observe(select, { attributes: true, childList: true, subtree: true });
+    updateSearchSelect(state);
+  }
+
+  $$('select').forEach(initSearchSelect);
+  const searchSelectObserver = new MutationObserver(mutations => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches('select')) initSearchSelect(node);
+        node.querySelectorAll('select').forEach(initSearchSelect);
+      }
+    }
+  });
+  searchSelectObserver.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('click', e => {
+    if (!activeSearchSelect) return;
+    if (!activeSearchSelect.wrap.contains(e.target) && !activeSearchSelect.menu.contains(e.target)) closeSearchSelect();
+  });
+  window.addEventListener('resize', closeSearchSelect);
+  window.addEventListener('scroll', closeSearchSelect, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSearchSelect();
+  });
+
   function positionDatePop(pop, show) {
     const rect = show.getBoundingClientRect();
     const w = Math.min(330, window.innerWidth - 16);
