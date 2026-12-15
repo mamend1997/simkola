@@ -607,8 +607,10 @@ input[data-money]{text-align:right;font-variant-numeric:tabular-nums}
 .toggle-switch input:checked + i::after{transform:translateX(24px)}
 .aset-auto{font-size:11.5px;color:var(--muted)}
 .pembantu-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.pembantu-tabs a{padding:8px 14px;border:1px solid var(--line-2);border-radius:11px;font-size:12.5px;font-weight:600;color:var(--ink-2);background:#fff}
-.pembantu-tabs a.on{background:var(--o-50);border-color:var(--o-300);color:var(--o-700)}
+.pembantu-tabs a{padding:8px 14px;border:1px solid var(--o-200);border-radius:11px;font-size:12.5px;font-weight:650;color:var(--o-700);background:linear-gradient(135deg,var(--o-50),var(--o-100));box-shadow:0 2px 8px rgba(42,26,18,.05);transition:.15s ease}
+.pembantu-tabs a:hover{border-color:var(--o-400);background:linear-gradient(135deg,var(--o-100),var(--o-200));color:var(--o-800);transform:translateY(-1px)}
+.pembantu-tabs a.on{background:linear-gradient(135deg,var(--o-500),var(--o-600));border-color:transparent;color:#fff;box-shadow:0 8px 18px -10px var(--o-600)}
+.pembantu-tabs a.on:hover{background:linear-gradient(135deg,var(--o-600),var(--o-700));color:#fff}
 .bulk-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:13px 16px;border:1px dashed var(--line-2);border-radius:13px;background:#FFFCF9}
 
 .store-mini{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted)}

@@ -296,6 +296,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('Arus kas: filter bulan + target BKU', /Rincian/.test(r.text) && /Target BKU/.test(r.text));
   r = await req('GET', `/laporan?r=pembantu&p=tunai&ta=${ta.id}&bulan=${bulan}`);
   ok('Buku pembantu: filter bulan + multi BKU', /Rincian/.test(r.text) && /multi-pilih/.test(r.text));
+  ok('tab Buku Pembantu memakai warna tema',
+    /pembantu-tabs/.test(r.text) && /var\(--o-50\)/.test(r.text));
   const coaPpn = db.prepare("SELECT id FROM coa WHERE kode='2.1.01'").get();
   const coaModal = db.prepare("SELECT id FROM coa WHERE kode='5.2.02'").get();
   if (coaPpn) {
