@@ -11,13 +11,21 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     const bkuss = ta ? dbm.allBku(ta.id) : dbm.allBku(null);
     const taArg = ta ? ta.id : null;
     const args = [];
-    let sql = `SELECT t.*, co.kode coa_kode, co.nama coa_nama, bk.nama bku_nama, bk.status bku_status
-      FROM transaksi t LEFT JOIN coa co ON co.id=t.coa_id JOIN bku bk ON bk.id=t.bku_id
-      WHERE t.status='posted' AND t.metode='transfer'
-        AND ${dbm.bkuTransactionVisibleSql('t', 'bk')}`;
-    if (taArg) { sql += ' AND bk.tahun_ajaran_id=?'; args.push(taArg); }
-    sql += ' ORDER BY t.tanggal DESC, t.id DESC';
-    const list = db.prepare(sql).all(...args);
+    let where = ` WHERE t.status='posted' AND t.metode='transfer'
+      AND ${dbm.bkuTransactionVisibleSql('t', 'bk')}`;
+    if (taArg) { where += ' AND bk.tahun_ajaran_id=?'; args.push(taArg); }
+    const counts = db.prepare(`SELECT COUNT(*) total,
+        COALESCE(SUM(CASE WHEN t.rekon_matched=1 THEN 1 ELSE 0 END),0) matched
+      FROM transaksi t JOIN bku bk ON bk.id=t.bku_id${where}`).get(...args);
+    const totalTransaksi = Number(counts.total || 0);
+    const pageSize = 50;
+    const pageCount = Math.max(1, Math.ceil(totalTransaksi / pageSize));
+    const pageRaw = Number.parseInt(req.query.get('hal') || '1', 10);
+    const pageCurrent = Math.max(1, Math.min(Number.isFinite(pageRaw) ? pageRaw : 1, pageCount));
+    const list = db.prepare(`SELECT t.*, co.kode coa_kode, co.nama coa_nama, bk.nama bku_nama, bk.status bku_status
+      FROM transaksi t LEFT JOIN coa co ON co.id=t.coa_id JOIN bku bk ON bk.id=t.bku_id${where}
+      ORDER BY t.tanggal DESC, t.id DESC LIMIT ? OFFSET ?`)
+      .all(...args, pageSize, (pageCurrent - 1) * pageSize);
     const saldoBuku = dbm.pembantuBankClosing(taArg);
     // saldo rekening koran terakhir pada setiap BKU
     const koranPer = bkuss.map(x => ({
@@ -46,41 +54,35 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       ...riwayatGlobal.map(r => ({ ...r, bku_nama: 'Semua BKU' }))
     ].sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) ||
       String(b.created_at || '').localeCompare(String(a.created_at || '')) || Number(b.id) - Number(a.id)).slice(0, 10);
-    const matchedCount = list.filter(t => t.rekon_matched).length;
-    const coaAdm = db.prepare("SELECT * FROM coa WHERE kode='9.1.03'").get();
+    const matchedCount = Number(counts.matched || 0);
     const editableBku = bkuss.filter(x => x.status === 'aktif');
 
-    const content = `    <div class="between mb-3">
-      <div class="hint">Saldo buku diambil dari Buku Pembantu Bank untuk seluruh BKU pada Tahun Ajaran aktif.</div>
-      <div class="toolbar">
-        <a class="btn btn-sm" target="_blank" href="${c.base}/laporan?r=pembantu&p=bank&ta=${taArg || ''}">${ui.icon('printer')}Cetak Buku Pembantu Bank</a>
-      </div>
-    </div>
-
-    <div class="kpi-grid mb-3">
+    const content = `<div class="kpi-grid mb-3">
       <div class="kpi ic-orange"><div class="ico">${ui.icon('bank')}</div><div class="lbl">Saldo Buku (Bank)</div><div class="val" style="font-size:19px">${rupiah(saldoBuku)}</div><div class="meta">Saldo akhir Buku Pembantu Bank · seluruh BKU</div></div>
       <div class="kpi ic-blue"><div class="ico">${ui.icon('file')}</div><div class="lbl">Saldo Rekening Koran</div><div class="val" style="font-size:19px">${rupiah(saldoKoran)}</div><div class="meta">${koran ? 'Input terakhir ' + tglID(koran.tanggal) : 'Belum diinput'}</div></div>
       <div class="kpi ${Math.abs(selisih) < 1 ? 'ic-green' : 'ic-red'}"><div class="ico">${ui.icon(Math.abs(selisih) < 1 ? 'check' : 'alert')}</div>
         <div class="lbl">Selisih</div><div class="val" style="font-size:19px">${rupiah(selisih)}</div>
         <div class="meta">${Math.abs(selisih) < 1 ? 'Rekonsiliasi cocok' : 'Perlu penyesuaian'}</div></div>
-      <div class="kpi ic-amber"><div class="ico">${ui.icon('check')}</div><div class="lbl">Sudah Dicocokkan</div><div class="val" style="font-size:19px">${matchedCount}/${list.length}</div><div class="meta">Transaksi transfer yang ditampilkan</div></div>
+      <div class="kpi ic-amber"><div class="ico">${ui.icon('check')}</div><div class="lbl">Sudah Dicocokkan</div><div class="val" style="font-size:19px">${matchedCount}/${totalTransaksi}</div><div class="meta">Transaksi transfer</div></div>
     </div>
 
-    ${Math.abs(selisih) >= 1 ? `<div class="alert warn">${ui.icon('alert')}<div><b>Ada selisih ${rupiah(selisih)}.</b> Periksa transaksi yang belum dicocokkan, lalu catat biaya administrasi bank / pendapatan bunga di bawah agar saldo buku sesuai rekening koran.</div></div>` : ''}
+    ${Math.abs(selisih) >= 1 ? `<div class="alert warn">${ui.icon('alert')}<div><b>Ada selisih ${rupiah(selisih)}.</b> Periksa transaksi yang belum dicocokkan.</div></div>` : ''}
 
     <div class="split">
       <div class="card">
-        <div class="card-head"><div><h3>Pencocokan Mutasi Bank — Semua BKU</h3><div class="sub">Centang transaksi yang sudah sesuai dengan rekening koran (tanpa memfilter BKU satu per satu)</div></div>
+        <div class="card-head"><div><h3>Pencocokan Mutasi Bank — Semua BKU</h3></div>
           <div class="toolbar">
-            <button type="button" class="btn btn-sm" data-check-group-all="rekon">${ui.icon('check')}Ceklis Semua</button>
+            <button type="button" class="btn btn-sm" data-check-group-all="rekon" data-check-scope="#tblRekon">${ui.icon('check')}Ceklis Semua</button>
             ${ui.badge(matchedCount + ' cocok', 'green')}
           </div></div>
         ${list.length ? `<form method="post" action="${c.base}/rekon/match">
-          <div class="table-wrap"><table><thead><tr>
-            <th style="width:44px"><input type="checkbox" data-check-group-box="rekon" title="Ceklis semua"></th>
+          <input type="hidden" name="hal" value="${pageCurrent}">
+          ${list.map(t => `<input type="hidden" name="match_page_ids" value="${t.id}">`).join('')}
+          <div class="table-wrap"><table id="tblRekon"><thead><tr>
+            <th style="width:44px"><input type="checkbox" data-check-group-box="rekon" data-check-scope="#tblRekon" title="Ceklis semua"></th>
             <th>Tanggal</th><th>BKU</th><th>Uraian</th><th class="num">Nominal</th><th>Rekening</th></tr></thead><tbody>
           ${list.map(t => `<tr style="${t.rekon_matched ? 'background:#F7FDFA' : ''}">
-            <td><input type="checkbox" data-check-group="rekon" name="match_${t.id}" value="1" ${t.rekon_matched ? 'checked' : ''} ${t.bku_status === 'aktif' ? '' : 'disabled'}></td>
+            <td><input type="checkbox" data-check-group="rekon" data-check-scope="#tblRekon" name="match_${t.id}" value="1" ${t.rekon_matched ? 'checked' : ''} ${t.bku_status === 'aktif' ? '' : 'disabled'}></td>
             <td class="nowrap">${tglID(t.tanggal)}</td>
             <td class="small">${esc(t.bku_nama)}</td>
             <td><div class="t-strong">${esc(t.uraian)}</div><div class="t-sub mono">${esc(t.no_bukti || '')}</div></td>
@@ -88,13 +90,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             <td class="t-sub">${esc((t.coa_kode || '') + ' ' + (t.coa_nama || ''))}</td></tr>`).join('')}
           </tbody></table></div>
           ${editableBku.length ? `<div class="form-actions"><button class="btn btn-primary">${ui.icon('save')}Simpan Pencocokan</button></div>` : `<div class="alert info mt-2">${ui.icon('lock')}<div>Semua BKU ditutup — pencocokan hanya dapat dilihat.</div></div>`}
-        </form>` : ui.emptyState('Tidak ada transaksi transfer', 'Transaksi dengan metode transfer akan muncul di sini untuk dicocokkan.')}
+        </form>${totalTransaksi > pageSize ? ui.pagination({
+          action: `${c.base}/rekon`, params: {}, current: pageCurrent, pages: pageCount,
+          total: totalTransaksi, pageSize, itemLabel: 'transaksi'
+        }) : ''}` : ui.emptyState('Tidak ada transaksi transfer', 'Transaksi dengan metode transfer akan muncul di sini untuk dicocokkan.')}
       </div>
 
       <div>
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Input Saldo Rekening Koran — Semua BKU</h3>
-            <div class="sub">Masukkan satu kali total saldo rekening koran untuk dibandingkan dengan saldo buku gabungan</div></div></div>
+          <div class="card-head"><div><h3>Input Saldo Rekening Koran — Semua BKU</h3></div></div>
           <form method="post" action="${c.base}/rekon/saldo-masal">
             <div class="row2">
               <div class="field"><label>Tanggal Rekening Koran</label><input type="date" name="tanggal" value="${todayISO()}" required></div>
@@ -102,26 +106,23 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             </div>
             <div class="field"><label>Total Saldo Rekening Koran (Rp)</label>
               ${ui.moneyInput('saldo_koran', saldoKoranInput, 'placeholder="0" required')}
-              <div class="hint">Satu angka total rekening bank untuk seluruh BKU pada Tahun Ajaran aktif.</div>
             </div>
             <div class="table-wrap table-scroll short"><table id="tblSaldoKoran"><thead><tr>
               <th>Sumber Saldo Buku</th><th class="num">Saldo Buku (Bank)</th>
             </tr></thead><tbody>
-              <tr><td class="t-strong">Buku Pembantu Bank<div class="t-sub">Total seluruh BKU pada Tahun Ajaran aktif</div></td>
+              <tr><td class="t-strong">Buku Pembantu Bank</td>
                 <td class="num">${rupiah(saldoBuku)}</td></tr>
             </tbody>
             </table></div>
-            <div class="hint">Saldo rekening koran dicatat satu kali sebagai total dari Buku Pembantu Bank.</div>
             <button class="btn btn-primary btn-block mt-2" ${c.can('rekon', 'create') || req.user.role === 'super_admin' ? '' : 'disabled'}>${ui.icon('save')}Simpan Saldo Koran</button>
           </form>
         </div>
 
         <div class="card mb-3">
-          <div class="card-head"><div><h3>Catat Langsung</h3><div class="sub">Biaya administrasi bank / pendapatan bunga</div></div></div>
+          <div class="card-head"><div><h3>Catat Langsung</h3></div></div>
           <form method="post" action="${c.base}/rekon/adjust" class="mb-3">
             <input type="hidden" name="bku_id" value="${esc((editableBku[0] || {}).id || '')}">
             <input type="hidden" name="jenis" value="pengeluaran">
-            <div class="hint mb-1">Penyesuaian dicatat pada BKU aktif pertama.</div>
             <div class="field"><label>Biaya Administrasi Bank (Rp)</label>${ui.moneyInput('nominal', '', 'placeholder="0"')}</div>
             <button class="btn btn-block" ${editableBku.length ? '' : 'disabled'}>${ui.icon('down')}Catat Biaya Adm</button>
           </form>
@@ -131,11 +132,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             <div class="field"><label>Pendapatan Bunga Bank (Rp)</label>${ui.moneyInput('nominal', '', 'placeholder="0"')}</div>
             <button class="btn btn-block" ${editableBku.length ? '' : 'disabled'}>${ui.icon('plus')}Catat Bunga Bank</button>
           </form>
-          <p class="help mt-2">Transaksi penyesuaian otomatis memakai kode rekening <b>${esc(coaAdm ? coaAdm.kode + ' · ' + coaAdm.nama : '9.1.03')}</b>.</p>
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h3>Riwayat Rekonsiliasi</h3><div class="sub">10 catatan terakhir</div></div></div>
+          <div class="card-head"><div><h3>Riwayat Rekonsiliasi</h3></div></div>
           ${riwayat.length ? `<div class="list">${riwayat.map(r => `<div class="list-row"><div class="dot-s" style="background:var(--o-500)"></div>
             <div><div class="nm">${rupiah(r.saldo_koran)}</div><div class="mt">${tglID(r.tanggal)} · ${esc(r.bku_nama || '-')} ${esc(r.catatan || '')}</div></div></div>`).join('')}</div>`
         : '<div class="help">Belum ada riwayat rekonsiliasi.</div>'}
@@ -147,10 +147,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
 
   post('/rekon/match', (req, res) => {
     if (!guard(req, res, 'rekon', 'edit')) return;
-    const back = req.BASE + '/rekon' + (req.body.bku_id ? '?bku=' + encodeURIComponent(req.body.bku_id) : '');
-    // pencocokan berlaku untuk SEMUA BKU; transaksi pada BKU yang ditutup dilewati
+    const pageValue = /^\d+$/.test(String(req.body.hal || '')) ? String(req.body.hal) : '1';
+    const back = req.BASE + '/rekon?hal=' + pageValue;
+    const rawIds = [].concat(req.body.match_page_ids || []).flatMap(v => String(v).split(','));
+    const fallbackIds = Object.keys(req.body).map(k => /^match_(\d+)$/.exec(k)).filter(Boolean).map(m => m[1]);
+    const ids = [...new Set((rawIds.length ? rawIds : fallbackIds).map(Number).filter(Number.isSafeInteger))];
+    if (!ids.length) return res.redirect(back + '&ok=' + encodeURIComponent('Tidak ada transaksi pada halaman ini untuk diperbarui.'));
+    const ta = ctx(req).ta;
+    const taId = ta ? ta.id : null;
+    const taFilter = taId ? ' AND b.tahun_ajaran_id=?' : '';
     const rows = db.prepare(`SELECT t.id, t.bku_id, b.status bku_status FROM transaksi t JOIN bku b ON b.id=t.bku_id
-      WHERE t.metode='transfer' AND t.status='posted'`).all();
+      WHERE t.id IN (${ids.map(() => '?').join(',')}) AND t.metode='transfer' AND t.status='posted'
+        AND ${dbm.bkuTransactionVisibleSql('t', 'b')}${taFilter}`)
+      .all(...ids, ...(taId ? [taId] : []));
     let n = 0, skip = 0;
     db.transaction(() => {
       const upd = db.prepare('UPDATE transaksi SET rekon_matched=? WHERE id=?');
@@ -161,7 +170,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
       }
     })();
     dbm.logAudit(req.user, 'EDIT', 'rekon', `Menyimpan pencocokan mutasi bank (${n} transaksi, ${skip} dilewati karena BKU ditutup)`);
-    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`Pencocokan ${n} transaksi disimpan${skip ? ` (${skip} transaksi pada BKU ditutup dilewati)` : ''}.`));
+    res.redirect(back + '&ok=' + encodeURIComponent(`Pencocokan ${n} transaksi disimpan${skip ? ` (${skip} transaksi pada BKU ditutup dilewati)` : ''}.`));
   });
 
   /* simpan satu saldo rekening koran gabungan untuk seluruh BKU pada TA aktif */

@@ -2341,6 +2341,7 @@ function terbilang(n) {
     };
     tutupSearch.addEventListener('input', run);
     tutupSearch.addEventListener('search', run);
+    run();
   }
 
   /* ===== panel filter Riwayat Transaksi Iuran ===== */

@@ -29,12 +29,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       <div class="kpi ic-amber"><div class="ico">${ui.icon('info')}</div><div class="lbl">Tidak Masuk BKU</div><div class="val" style="font-size:16px">Non-Operasional</div><div class="meta">Hanya menggeser saldo kas</div></div>
     </div>
     <div class="card">
-      <div class="card-head"><div><h3>Mutasi Bank &amp; Cash</h3><div class="sub">Oper dana antar rekening/kas — tidak menambah/mengurangi pemasukan &amp; pengeluaran BKU</div></div>
+      <div class="card-head"><div><h3>Mutasi Bank &amp; Cash</h3></div>
         <div class="toolbar">
           <form method="get" action="${c.base}/mutasi-kas" class="flex" style="gap:6px">
-            <input type="date" name="dari" value="${esc(dari)}" title="Dari tanggal">
-            <input type="date" name="sampai" value="${esc(sampai)}" title="Sampai tanggal">
-            <button class="btn btn-sm">${ui.icon('filter')}Filter</button>
+            <input type="date" name="dari" value="${esc(dari)}" title="Dari tanggal" data-autosubmit>
+            <input type="date" name="sampai" value="${esc(sampai)}" title="Sampai tanggal" data-autosubmit>
           </form>
           ${editable ? ui.openModalBtn('mAddMutasi', 'Tambah Mutasi') : ''}
         </div></div>
@@ -52,7 +51,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </tbody></table></div>` : ui.emptyState('Belum ada mutasi kas', 'Gunakan tombol Tambah Mutasi untuk memindahkan dana antar kas/bank.')}
       ${late.html()}
     </div>
-    <p class="help mt-2">Mutasi ini <b>tidak dicatat pada BKU Umum</b> sehingga tidak memengaruhi laporan realisasi anggaran. Nilainya hanya menambah/mengurangi <b>saldo akhir Kas Bank</b> dan <b>Kas Tunai</b> pada Aset Riil &amp; Rekonsiliasi Kas.</p>
     ${editable ? ui.modal('mAddMutasi', {
       title: 'Tambah Mutasi Bank & Cash',
       body: `<form method="post" action="${c.base}/mutasi-kas/save" id="fAddMutasi">
@@ -69,7 +67,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       </form>`,
       footer: `<button class="btn" data-close="mAddMutasi">Batal</button><button class="btn btn-primary" form="fAddMutasi">${ui.icon('save')}Simpan Mutasi</button>`
     }) : ''}`;
-    page(req, res, { title: 'Mutasi Bank & Cash', sub: 'Oper dana antar kas/bank tanpa memengaruhi BKU', active: 'mutasi_kas', content });
+    page(req, res, { title: 'Mutasi Bank & Cash', sub: 'Mutasi kas dan bank', active: 'mutasi_kas', content });
   });
 
   post('/mutasi-kas/save', (req, res) => {

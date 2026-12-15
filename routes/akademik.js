@@ -795,7 +795,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
             <dt>Jenis Mutasi</dt><dd>${lintasTa ? ui.badge('Lintas Tahun Pelajaran', 'blue') : ui.badge('Dalam Tahun Pelajaran', 'gray')}</dd>
             <dt>Siswa terpilih</dt><dd id="mutasiCount">0</dd>
           </div>
-          <div class="alert info mt-2">${ui.icon('info')}<div>Centang siswa di kolom kiri lalu klik <b>Tetapkan Mutasi</b>. Data mutasi disimpan sebagai draf terlebih dahulu dan baru diterapkan setelah dikonfirmasi.</div></div>
           ${editable ? `<button class="btn btn-primary btn-block" ${kelasTujuan ? '' : 'disabled'}>${ui.icon('swap')}Tetapkan Mutasi</button>` : ''}
         </div>
       </div>
@@ -813,11 +812,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <td>${esc(d.tujuan_nama || '-')}</td><td class="nowrap">${esc(taName(d.ta_tujuan_id))}</td>
           <td class="nowrap">${esc(lib.stampShort(d.created_at))}</td>
           <td class="right">${editable ? `<form method="post" action="${c.base}/mutasi-kelas/delete" style="display:inline"><input type="hidden" name="id" value="${d.id}"><button class="btn btn-sm btn-danger">${ui.icon('trash')}</button></form>` : ''}</td></tr>`).join('')}
-      </tbody></table></div>` : ui.emptyState('Belum ada draf mutasi', 'Pilih kelas asal & kelas tujuan, centang siswa, lalu Tetapkan Mutasi.')}
+      </tbody></table></div>` : ui.emptyState('Belum ada draf mutasi')}
     </div>
 
     <div class="card mt-3">
-      <div class="card-head"><div><h3>Riwayat Mutasi Terakhir</h3><div class="sub">Mutasi yang sudah diterapkan — bukti bahwa penempatan tahun asal tetap tersimpan</div></div></div>
+      <div class="card-head"><div><h3>Riwayat Mutasi Terakhir</h3></div></div>
       ${riwayat.length ? `<div class="table-scroll short"><table id="tblRiwayatMutasi"><thead><tr><th>NISN</th><th>Nama</th><th>Kelas Asal</th><th>TA Asal</th><th>Kelas Tujuan</th><th>TA Tujuan</th><th>Diterapkan</th><th>Oleh</th></tr></thead><tbody>
         ${riwayat.map(d => `<tr><td class="mono">${esc(d.nisn || '-')}</td><td class="t-strong">${esc(d.siswa_nama)}</td>
           <td>${esc(d.asal_nama || '-')}</td><td class="nowrap">${esc(taName(d.ta_asal_id))}</td>
@@ -935,7 +934,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         </div>` : ''}` : ui.emptyState('Tidak ada siswa non-aktif', 'Siswa yang dinonaktifkan atau lulus akan tampil di sini.')}
       ${late.html()}
     </div>
-    <p class="help mt-2">Siswa berstatus selain <b>Aktif</b> otomatis tidak muncul pada halaman <b>Data Iuran &amp; Tagihan Aktif</b>. Perubahan status <b>Pindah / Mutasi Keluar</b> atau <b>Drop Out</b> dari halaman Data Siswa akan menanyakan perlakuan sisa tagihan: <b>Pemutihan</b> (tidak membebani piutang aktif) atau <b>Piutang Tak Tertagih</b> (dibekukan untuk audit).</p>`;
+    `;
     page(req, res, { title: 'Siswa Non-Aktif', sub: 'Kelola siswa lulus, pindah & drop out', active: 'siswa_nonaktif', content });
   });
 

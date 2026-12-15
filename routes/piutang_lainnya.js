@@ -140,8 +140,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Kategori Piutang Lainnya</h3>
-        <div class="sub">Tambah, ubah &amp; hapus kategori piutang secara fleksibel · sakelar aset riil per kategori</div></div>
+      <div class="card-head"><div><h3>Kategori Piutang Lainnya</h3></div>
         <div class="toolbar"><input placeholder="Cari kategori…" data-table-search="#tblKatPln" style="width:170px">
           ${c.can(MODUL, 'create') ? ui.openModalBtn('mAddKatPln', 'Tambah Kategori', 'btn btn-sm btn-primary') : ''}</div></div>
       ${kategoriList.length ? `<div class="table-wrap"><table id="tblKatPln"><thead><tr>
@@ -176,8 +175,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Rekapitulasi Piutang Lainnya per Nama</h3>
-        <div class="sub">Total piutang, sudah dibayar &amp; sisa per nama · beberapa tagihan dapat digabung dalam satu pembayaran</div></div>
+      <div class="card-head"><div><h3>Rekapitulasi Piutang Lainnya per Nama</h3></div>
         <div class="toolbar"><input placeholder="Cari nama…" data-table-search="#tblRekapPln" style="width:190px"></div></div>
       ${rekap.length ? `<div class="table-scroll short"><table id="tblRekapPln"><thead><tr>
         <th>Nama</th><th class="num">Jumlah Tagihan</th><th class="num">Total Piutang</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Piutang</th><th class="num">Belum Lunas</th><th class="right">Aksi</th>
@@ -228,7 +226,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Daftar Piutang Lainnya</h3><div class="sub">Pencatatan, pelunasan/cicilan &amp; rekapitulasi tagihan non-SPP/non-sertifikasi</div></div>
+      <div class="card-head"><div><h3>Daftar Piutang Lainnya</h3></div>
         <div class="toolbar pln-toolbar">
           <form method="get" action="${c.base}/piutang-lainnya" class="pln-filter">
             <input name="q" value="${esc(q)}" placeholder="Cari nama / keterangan" aria-label="Cari nama atau keterangan">
@@ -348,11 +346,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     </div>
 
     <div class="card">
-      <div class="card-head"><div><h3>Tampilan pada Akun Aset Riil</h3><div class="sub">Sakelar utama modul — dapat dipersempit per kategori pada tabel di atas</div></div></div>
+      <div class="card-head"><div><h3>Tampilan pada Akun Aset Riil</h3></div></div>
       <form method="post" action="${c.base}/piutang-lainnya/toggle-aset" class="toggle-form" style="border:0;padding:0">
         <div>
           <div class="t-strong">Tampilkan Piutang Lainnya di Akun Aset Riil: ${tampilAset ? 'Ya' : 'Tidak'}</div>
-          <div class="t-sub">${tampilAset ? 'Sisa piutang kategori yang aktif ikut dihitung pada Total Aset Riil & Rekonsiliasi Kas' : 'Seluruh piutang lainnya disembunyikan dari perhitungan aset riil (data transaksi tetap tersimpan)'}</div>
         </div>
         <label class="toggle-switch">
           <input type="checkbox" name="tampil" value="1" ${tampilAset ? 'checked' : ''} ${editable ? '' : 'disabled'} onchange="this.form.submit()">
@@ -360,7 +357,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         </label>
         <noscript><button class="btn btn-sm">Simpan</button></noscript>
       </form>
-      <div class="alert info mt-2">${ui.icon('info')}<div>Sisa piutang lainnya yang dihitung sebagai aset: <b>${rupiah(sisaAset)}</b> (modul ${tampilAset ? 'aktif' : 'non-aktif'}, kategori mengikuti sakelar masing-masing).</div></div>
     </div>
 
     ${c.can(MODUL, 'create') ? ui.modal('mAddPln', {

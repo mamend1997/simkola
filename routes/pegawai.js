@@ -62,11 +62,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         </div></div>
       ${rows.length ? `<form id="fPegawaiMass" method="post" action="${c.base}/pegawai/hapus-masal">
         <input type="hidden" name="back" value="/pegawai">
-        ${editable ? `<div class="toolbar pegawai-mass-toolbar mb-2">
-          <button class="btn btn-sm btn-danger" type="submit" formmethod="post" formaction="${c.base}/pegawai/hapus-masal"
-            data-confirm-click="Hapus masal pegawai yang dicentang? Data pegawai dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).">
-            ${ui.icon('trash')}Hapus Masal Terpilih (<b data-check-count="pegawaiIds">0</b>)</button>
-        </div>` : ''}
       </form>
       <div class="table-wrap"><table id="tblPegawai"><thead><tr>
         <th style="width:34px"><input type="checkbox" data-check-all-box="pegawaiIds" title="Pilih semua"></th>
@@ -85,6 +80,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
             <form method="post" action="${c.base}/pegawai/delete" style="display:inline" data-confirm="Hapus pegawai ${esc(p.nama)}?"><input type="hidden" name="id" value="${p.id}"><button class="btn btn-sm btn-danger">${ui.icon('trash')}</button></form>` : ''}
           </td></tr>`).join('')}
       </tbody></table></div>` : ui.emptyState('Belum ada data pegawai', 'Tambahkan pegawai satu per satu atau import dari Excel.')}
+      ${editable && rows.length ? `<div class="pegawai-selection-bar" data-check-action-bar="pegawaiIds" data-check-scope="#tblPegawai" hidden>
+          <div><b data-check-count="pegawaiIds" data-check-scope="#tblPegawai">0</b> pegawai dipilih</div>
+          <button class="btn btn-danger" type="submit" form="fPegawaiMass" data-confirm-click="Hapus pegawai yang dicentang? Data pegawai dipindahkan ke Kotak Sampah (dapat dipulihkan 30 hari).">
+            ${ui.icon('trash')}Hapus Terpilih</button>
+      </div>` : ''}
       ${late.html()}
     </div>
     ${ui.modal('mAdd', {

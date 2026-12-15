@@ -23,6 +23,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     const c = ctx(req);
     const cur = dbm.currentPeriode();
     const periode = /^\d{4}-\d{2}$/.test(req.query.get('periode') || '') ? req.query.get('periode') : dbm.prevPeriode(cur);
+    const qBku = String(req.query.get('q_bku') || '');
     const ta = c.ta;
     const bkuss = dbm.allBku(ta ? ta.id : null);
 
@@ -157,11 +158,11 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     <div class="card mb-3" id="daftar">
       <div class="card-head">
         <div><h3>Penutupan BKU Bulanan</h3></div>
-        <form method="get" action="${c.base}/tutup-bulanan" class="tutup-filter">
-          <input type="search" name="q_bku" value="" placeholder="Cari nama BKU" aria-label="Cari nama BKU" data-tutup-bku-search>
-          <input type="month" name="periode" value="${esc(periode)}" max="${esc(cur)}" data-autosubmit aria-label="Pilih periode">
-        </form>
       </div>
+      <form method="get" action="${c.base}/tutup-bulanan" class="tutup-filter">
+        <input type="search" name="q_bku" value="${esc(qBku)}" placeholder="Cari nama BKU" aria-label="Cari nama BKU" data-tutup-bku-search>
+        <input type="month" name="periode" value="${esc(periode)}" max="${esc(cur)}" data-autosubmit aria-label="Pilih periode">
+      </form>
       ${tampil.length ? `<div class="table-wrap"><table><thead><tr>
         <th class="center" style="width:42px"><input type="checkbox" data-check-all-box="tutupBku" data-check-scope="#tblTutupBku" title="Centang / lepas semua"></th>
         <th>Buku Kas</th><th class="num">Saldo Awal</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Buku</th><th>Status</th><th class="right">Aksi</th>
@@ -172,14 +173,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
         <td class="num">${rupiah(tampil.reduce((s, r) => s + r.pos.saldoBuku, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`
         : ui.emptyState('Tidak ada BKU pada periode ini', 'Pilih periode lain untuk menampilkan buku kas.')}
       ${laterModals.join('')}
-      ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? `
-      <form method="post" action="${c.base}/tutup-bulanan/tutup-massal" id="fMassal">
+      ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? `<form method="post" action="${c.base}/tutup-bulanan/tutup-massal" id="fMassal">
         <input type="hidden" name="periode" value="${esc(periode)}">
-      </form>
-      <div class="tutup-selection-bar" data-check-action-bar="tutupBku" data-check-scope="#tblTutupBku" hidden>
-        <div><b data-check-count="tutupBku" data-check-scope="#tblTutupBku">0</b> BKU dipilih</div>
-        <button type="button" class="btn btn-primary" data-open="mMassalTutup">${ui.icon('lock')}Tutup BKU Terpilih</button>
-      </div>` : ''}
+      </form>` : ''}
       ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? ui.modal('mMassalTutup', {
         title: 'Tutup BKU Terpilih — Pilih Mekanisme',
         wide: true,
@@ -221,6 +217,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
           <button class="btn btn-primary" type="submit" form="fMassal">${ui.icon('lock')}Tutup BKU Terpilih</button>`
       }) : ''}
     </div>
+    ${tampil.some(r => r.status !== 'ditutup' && r.b.status === 'aktif') ? `<div class="tutup-selection-bar" data-check-action-bar="tutupBku" data-check-scope="#tblTutupBku" hidden>
+      <div><b data-check-count="tutupBku" data-check-scope="#tblTutupBku">0</b> BKU dipilih</div>
+      <button type="button" class="btn btn-primary" data-open="mMassalTutup">${ui.icon('lock')}Tutup BKU Terpilih</button>
+    </div>` : ''}
 
     <div class="card">
       <div class="card-head"><div><h3>Riwayat Tutup BKU Bulanan</h3></div></div>

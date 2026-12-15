@@ -246,7 +246,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .field{margin-bottom:15px; min-width:0}
 .field label{display:block; font-size:12px; font-weight:650; color:var(--ink-2); margin-bottom:6px; letter-spacing:.01em}
 .field .hint{font-size:11.5px; color:var(--muted); margin-top:5px}
-input[type=text],input:not([type]),input[type=email],input[type=password],input[type=number],input[type=date],input[type=month],input[type=file],select,textarea{
+input[type=text],input[type=search],input:not([type]),input[type=email],input[type=password],input[type=number],input[type=date],input[type=month],input[type=file],select,textarea{
   width:100%; padding:10px 12px; border:1px solid var(--line-2); border-radius:11px; font-family:inherit;
   font-size:13.5px; color:var(--ink); background:#fff; transition:.15s; box-shadow:0 1px 2px rgba(42,26,18,.03);
 }
@@ -617,17 +617,20 @@ input[data-money]{text-align:right;font-variant-numeric:tabular-nums}
 .pembantu-tabs a.on{background:linear-gradient(135deg,var(--o-500),var(--o-600));border-color:transparent;color:#fff;box-shadow:0 8px 18px -10px var(--o-600)}
 .pembantu-tabs a.on:hover{background:linear-gradient(135deg,var(--o-600),var(--o-700));color:#fff}
 .bulk-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:13px 16px;border:1px dashed var(--line-2);border-radius:13px;background:#FFFCF9}
-.tutup-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.tutup-filter input[type=search]{width:220px;min-width:180px}
-.tutup-filter input[type=month]{width:190px;min-width:170px}
+.tutup-filter{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.tutup-filter input[type=search]{width:300px;min-width:220px}
+.tutup-filter input[type=month]{width:220px;min-width:190px}
 .tutup-filter .date-custom{width:190px;min-width:170px}
 .tutup-selection-bar{position:fixed;left:50%;bottom:18px;z-index:9000;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border:1px solid var(--o-300);border-radius:14px;background:#fff;box-shadow:0 16px 38px rgba(42,26,18,.22);color:var(--ink);font-size:13px}
 .tutup-selection-bar[hidden]{display:none}
+.pegawai-selection-bar{position:fixed;left:50%;bottom:18px;z-index:9000;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border:1px solid var(--o-300);border-radius:14px;background:#fff;box-shadow:0 16px 38px rgba(42,26,18,.22);color:var(--ink);font-size:13px}
+.pegawai-selection-bar[hidden]{display:none}
 @media(max-width:620px){
   .tutup-filter{width:100%}
   .tutup-filter input[type=search],.tutup-filter input[type=month]{width:100%;flex:1 1 100%}
   .tutup-filter .date-custom{width:100%;flex:1 1 100%}
   .tutup-selection-bar{right:12px;left:12px;bottom:10px;transform:none;justify-content:space-between}
+  .pegawai-selection-bar{right:12px;left:12px;bottom:10px;transform:none;justify-content:space-between}
 }
 
 .store-mini{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted)}
@@ -1172,7 +1175,7 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 .piutang-card-head{align-items:flex-end}
 .piutang-toolbar{width:100%;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
 .piutang-filter{display:flex;align-items:center;gap:8px;flex:1 1 520px;min-width:0}
-.piutang-filter input[name=q]{flex:1 1 320px;min-width:220px;width:auto;height:38px;margin:0}
+.piutang-filter input[name=q]{flex:1 1 420px;min-width:280px;width:auto;height:38px;margin:0}
 .piutang-filter select[name=f]{flex:0 1 155px;min-width:155px;width:155px;height:38px;margin:0}
 .piutang-filter .btn{flex:0 0 auto;height:38px}
 .piutang-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
@@ -1186,7 +1189,8 @@ html[data-mode="dark"] .ai-msg-bot{background:#334155;color:#F8FAFC}
 @media(max-width:620px){
   .piutang-kpi-grid{grid-template-columns:1fr}
   .piutang-filter{flex-wrap:wrap}
-  .piutang-filter input[name=q],.piutang-filter select[name=f]{flex:1 1 140px;min-width:0;width:100%}
+  .piutang-filter input[name=q]{flex:2 1 220px;min-width:0;width:100%}
+  .piutang-filter select[name=f]{flex:1 1 140px;min-width:0;width:100%}
   .piutang-actions{flex-wrap:wrap}
 }
 

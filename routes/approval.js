@@ -81,7 +81,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         footer: `<button type="button" class="btn" data-close="mApprovalThreshold">Batal</button><button type="submit" class="btn btn-primary" form="fApprovalThreshold">Simpan</button>`
       })}
       <div class="card">
-        <div class="card-head"><div><h3>Riwayat Persetujuan</h3><div class="sub">40 keputusan terakhir</div></div></div>
+        <div class="card-head"><div><h3>Riwayat Persetujuan</h3></div></div>
         ${riwayat.length ? `<div class="table-wrap sticky-head"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>BKU</th><th>Uraian</th><th class="num">Nominal</th><th>Keputusan</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
           ${riwayat.map(t => `<tr><td class="nowrap">${tglID(t.tanggal)}</td><td class="mono t-sub">${esc(t.no_bukti || '-')}</td>
             <td>${esc(t.bku_nama)}</td><td>${esc(t.uraian)}</td><td class="num t-strong">${rupiah(t.nominal)}</td>

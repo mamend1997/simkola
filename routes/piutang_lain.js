@@ -92,8 +92,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Rekapitulasi Piutang Sertifikasi per Pegawai</h3>
-        <div class="sub">Total piutang, sudah dibayar &amp; sisa per nama pegawai · pembayaran beberapa tagihan dapat digabung satu transaksi</div></div>
+      <div class="card-head"><div><h3>Rekapitulasi Piutang Sertifikasi per Pegawai</h3></div>
         <div class="toolbar"><input placeholder="Cari nama pegawai…" data-table-search="#tblRekapPl" style="width:190px"></div></div>
       ${rekap.length ? `<div class="table-scroll short"><table id="tblRekapPl"><thead><tr>
         <th>Nama Pegawai</th><th class="num">Jumlah Tagihan</th><th class="num">Total Piutang</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Piutang</th><th class="num">Belum Lunas</th><th class="right">Aksi</th>
@@ -143,7 +142,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     </div>
 
     <div class="card mb-3">
-      <div class="card-head"><div><h3>Piutang Lain-lain (Sertifikasi)</h3><div class="sub">Pengelolaan tagihan sertifikasi pegawai — sama seperti piutang SPP &amp; piutang pegawai</div></div>
+      <div class="card-head"><div><h3>Piutang Lain-lain (Sertifikasi)</h3></div>
         <div class="toolbar">
           <input placeholder="Cari nama pegawai…" data-table-search="#tblPiutangLain" style="width:190px" title="Pencarian cepat nama peserta">
           <a class="btn btn-sm" href="${c.base}/piutang-lain/template">${ui.icon('download')}Template Excel</a>
@@ -253,11 +252,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
     </div>
 
     <div class="card">
-      <div class="card-head"><div><h3>Tampilan pada Laporan Rekonsiliasi Kas</h3><div class="sub">Sakelar untuk menampilkan / menyembunyikan piutang sertifikasi</div></div></div>
+      <div class="card-head"><div><h3>Tampilan pada Laporan Rekonsiliasi Kas</h3></div></div>
       <form method="post" action="${c.base}/piutang-lain/toggle-neraca" class="toggle-form" style="border:0;padding:0">
         <div>
           <div class="t-strong">Tampilkan Piutang Sertifikasi di Rekonsiliasi Kas</div>
-          <div class="t-sub">${tampil ? 'Saat ini tampil pada rekonsiliasi kas, halaman aset, dan laporan posisi keuangan' : 'Saat ini disembunyikan dari rekonsiliasi kas & laporan'}</div>
         </div>
         <label class="toggle-switch">
           <input type="checkbox" name="tampil" value="1" ${tampil ? 'checked' : ''} ${c.can('piutang_lain', 'edit') ? '' : 'disabled'} onchange="this.form.submit()">
@@ -265,7 +263,6 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can }) => {
         </label>
         <noscript><button class="btn btn-sm">Simpan</button></noscript>
       </form>
-      <div class="alert info mt-2">${ui.icon('info')}<div>Sisa piutang sertifikasi ${rupiah(totalSisa)} ${tampil ? 'ikut dihitung' : 'tidak dihitung'} sebagai aset piutang pada Rekonsiliasi Kas.</div></div>
     </div>
 
     ${c.can('piutang_lain', 'create') ? ui.modal('mAddPl', {
