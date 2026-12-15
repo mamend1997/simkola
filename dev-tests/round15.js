@@ -239,6 +239,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const trx = db.prepare("SELECT * FROM transaksi WHERE uraian='Belanja Uji Orientasi'").get();
   r = await req('GET', `/transaksi/${trx.id}/kwitansi?orient=portrait`);
   ok('kwitansi pengeluaran default portrait', /size:A4 portrait/.test(r.text), r.status);
+  r = await req('GET', '/transaksi');
+  ok('detail transaksi menampilkan nama pencatat setelah nota',
+    new RegExp(`<dt>Nota</dt><dd>.*?</dd>\\s*<dt>Nama Pencatat</dt><dd>[^<]+</dd>`).test(r.text)
+      && /Maman Rukman/.test(r.text));
   ok('kwitansi pengeluaran menampilkan semua item barang',
     /Kertas HVS \(3 rim × Rp 25\.000 = Rp 75\.000\)/.test(r.text)
       && /Tinta Printer \(2 botol × Rp 40\.000 = Rp 80\.000\)/.test(r.text));

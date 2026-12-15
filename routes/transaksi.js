@@ -396,6 +396,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
           <dt>Nama Penerima / Penyetor</dt><dd>${esc(t.nama_pihak || '-')}</dd>
           <dt>Status</dt><dd>${ui.trxStatusBadge(t.status)}</dd>
           <dt>Nota</dt><dd>${t.nota_url ? '<span class="badge green plain">Tersedia</span>' : '<span class="t-sub">Tidak ada nota</span>'}</dd>
+          <dt>Nama Pencatat</dt><dd>${esc(t.pembuat || '-')}</dd>
         </div>`,
         footer: `<button class="btn" type="button" data-close="mDetailTrx${t.id}">Tutup</button>
           ${t.nota_url ? `<a class="btn" href="${c.base}/nota/${t.id}" target="_blank">${ui.icon('file')}Lihat Nota</a>` : ''}
