@@ -60,6 +60,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---------- 1. instant search transaksi ---------- */
   await page.goto(base + '/transaksi', { waitUntil: 'load' });
+  const fromNative = page.locator('form.filter-eq input[name=from]');
+  await fromNative.locator('xpath=..').locator('.date-custom-btn').click();
+  ok('rentang tanggal menampilkan dua bulan',
+    await page.locator('.date-range-popover .date-range-month').count() === 2
+      && await page.locator('.date-range-popover').isVisible());
+  const rangeStart = today;
+  const rangeEnd = (() => {
+    const d = new Date(today + 'T00:00:00');
+    d.setDate(d.getDate() + 5);
+    return d.toISOString().slice(0, 10);
+  })();
+  await page.locator(`.date-range-popover [data-date="${rangeStart}"]`).first().click();
+  await page.locator(`.date-range-popover [data-date="${rangeEnd}"]`).first().click();
+  await page.locator('.date-range-popover .date-range-apply').click();
+  ok('rentang tanggal menyimpan tanggal mulai dan akhir',
+    await fromNative.inputValue() === rangeStart
+      && await page.locator('form.filter-eq input[name=to]').inputValue() === rangeEnd);
   const totalRows = await page.locator('#rekapTrx tbody tr').count();
   ok('tabel transaksi terisi', totalRows >= 3, String(totalRows));
   const filterAboveHistory = await page.locator('form.filter-eq').evaluate(form => {

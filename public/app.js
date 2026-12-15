@@ -481,6 +481,153 @@
     document.addEventListener('pointerdown', outside, { once: true });
     document.addEventListener('keydown', esc, { once: true });
   }
+  function rangePair(native) {
+    const name = String(native && native.name || '');
+    const pairs = [['from', 'to'], ['dari', 'sampai'], ['tanggal_mulai', 'tanggal_selesai']];
+    const pair = pairs.find(p => p.includes(name));
+    if (!pair || !native.form) return null;
+    const start = native.form.elements.namedItem(pair[0]);
+    const end = native.form.elements.namedItem(pair[1]);
+    if (!start || !end || start === end) return null;
+    return { start, end, isStart: name === pair[0] };
+  }
+  function openRangePop(show) {
+    const native = show && show._customDateInput;
+    const pair = rangePair(native);
+    if (!native || !pair || show.disabled) return;
+    closeDatePop();
+    const pop = document.createElement('div');
+    pop.className = 'date-popover date-range-popover';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Pilih rentang tanggal');
+    document.body.appendChild(pop);
+    activeDatePop = { pop, show };
+    show.setAttribute('aria-expanded', 'true');
+    const startNative = pair.start, endNative = pair.end;
+    const startShow = startNative._customDateInput, endShow = endNative._customDateInput;
+    const initial = dateParts(startNative.value) || dateParts(endNative.value) || dateParts(todayIso());
+    const state = {
+      year: initial.y,
+      month: initial.m,
+      start: startNative.value || '',
+      end: endNative.value || ''
+    };
+    const min = startShow ? startShow.dataset.min : '';
+    const max = endShow ? endShow.dataset.max : '';
+    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const addMonth = (year, month, delta) => {
+      const d = new Date(year, month - 1 + delta, 1);
+      return { year: d.getFullYear(), month: d.getMonth() + 1 };
+    };
+    const renderMonth = (year, month) => {
+      const panel = document.createElement('div');
+      panel.className = 'date-range-month';
+      const title = document.createElement('div');
+      title.className = 'date-range-title';
+      title.textContent = `${monthNames[month - 1]} ${year}`;
+      panel.appendChild(title);
+      const week = document.createElement('div');
+      week.className = 'date-popover-week';
+      ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].forEach(x => {
+        const s = document.createElement('span'); s.textContent = x; week.appendChild(s);
+      });
+      panel.appendChild(week);
+      const grid = document.createElement('div');
+      grid.className = 'date-popover-grid';
+      const first = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+      const days = new Date(year, month, 0).getDate();
+      const prevDays = new Date(year, month - 1, 0).getDate();
+      for (let i = 0; i < 42; i++) {
+        let y = year, m = month, d;
+        if (i < first) { d = prevDays - first + i + 1; m--; if (m < 1) { m = 12; y--; } }
+        else if (i >= first + days) { d = i - first - days + 1; m++; if (m > 12) { m = 1; y++; } }
+        else d = i - first + 1;
+        const iso = isoOf(y, m, d);
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'date-cal-day'; btn.textContent = String(d); btn.dataset.date = iso;
+        if (i < first || i >= first + days) btn.classList.add('is-outside');
+        if (iso === todayIso()) btn.classList.add('is-today');
+        if (iso === state.start || iso === state.end) btn.classList.add('is-selected');
+        if (state.start && state.end && iso > state.start && iso < state.end) btn.classList.add('is-in-range');
+        if (!inRange(iso, min, max)) { btn.disabled = true; btn.classList.add('is-disabled'); }
+        btn.addEventListener('click', () => {
+          if (!state.start || state.end || iso < state.start) {
+            state.start = iso; state.end = '';
+          } else {
+            state.end = iso;
+          }
+          render();
+        });
+        grid.appendChild(btn);
+      }
+      panel.appendChild(grid);
+      return panel;
+    };
+    const render = () => {
+      pop.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'date-range-head';
+      const prev = document.createElement('button');
+      prev.type = 'button'; prev.className = 'date-nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Bulan sebelumnya');
+      const label = document.createElement('div');
+      label.className = 'date-range-label';
+      label.textContent = state.start && state.end
+        ? `${displayOf(state.start)} – ${displayOf(state.end)}`
+        : state.start ? `${displayOf(state.start)} – ...` : 'Pilih tanggal mulai dan selesai';
+      const next = document.createElement('button');
+      next.type = 'button'; next.className = 'date-nav'; next.textContent = '›'; next.setAttribute('aria-label', 'Bulan berikutnya');
+      head.append(prev, label, next);
+      pop.appendChild(head);
+      const months = document.createElement('div');
+      months.className = 'date-range-months';
+      months.appendChild(renderMonth(state.year, state.month));
+      const nextMonth = addMonth(state.year, state.month, 1);
+      months.appendChild(renderMonth(nextMonth.year, nextMonth.month));
+      pop.appendChild(months);
+      const foot = document.createElement('div');
+      foot.className = 'date-popover-foot';
+      const cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.textContent = 'Batal';
+      cancel.addEventListener('click', () => closeDatePop());
+      const apply = document.createElement('button');
+      apply.type = 'button'; apply.className = 'date-range-apply'; apply.textContent = 'Pilih';
+      apply.disabled = !state.start || !state.end;
+      apply.addEventListener('click', () => {
+        setDate(startNative, state.start, true);
+        setDate(endNative, state.end, true);
+        closeDatePop();
+      });
+      foot.append(cancel, apply);
+      pop.appendChild(foot);
+      prev.addEventListener('click', () => {
+        const prevMonth = addMonth(state.year, state.month, -1);
+        state.year = prevMonth.year; state.month = prevMonth.month; render();
+      });
+      next.addEventListener('click', () => {
+        const nextMonth = addMonth(state.year, state.month, 1);
+        state.year = nextMonth.year; state.month = nextMonth.month; render();
+      });
+      positionRangePop(pop, show);
+    };
+    render();
+    const outside = e => {
+      if (!pop.contains(e.target) && e.target !== show && !e.target.closest('.date-custom-btn')) closeDatePop();
+    };
+    const esc = e => { if (e.key === 'Escape') closeDatePop(); };
+    document.addEventListener('pointerdown', outside, { once: true });
+    document.addEventListener('keydown', esc, { once: true });
+  }
+  function positionRangePop(pop, show) {
+    const rect = show.getBoundingClientRect();
+    const w = Math.min(720, window.innerWidth - 16);
+    const h = pop.offsetHeight || 420;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left));
+    let top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 8 && rect.top - h - 6 >= 8) top = rect.top - h - 6;
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(8, top) + 'px';
+    pop.style.width = w + 'px';
+  }
   function openMonthPop(show) {
     const native = show && show._customMonthInput;
     if (!native || show.disabled || show.readOnly) return;
@@ -612,8 +759,8 @@
     show.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); openDatePop(show); }
     });
-    show.addEventListener('click', () => openDatePop(show));
-    btn.addEventListener('click', () => openDatePop(show));
+    show.addEventListener('click', () => rangePair(native) ? openRangePop(show) : openDatePop(show));
+    btn.addEventListener('click', () => rangePair(native) ? openRangePop(show) : openDatePop(show));
   }
   function initMonth(native) {
     if (!native || native.dataset.nativeMonth === '1' || native.type !== 'month') return;
