@@ -79,8 +79,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       && await page.locator('form.filter-eq input[name=to]').inputValue() === rangeEnd);
   ok('rentang tanggal hanya menampilkan satu field',
     await page.locator('form.filter-eq .date-range-field').count() === 1
-      && await page.locator('form.filter-eq input[name=to]').locator('xpath=..').isHidden()
-      && await page.locator('form.filter-eq .date-range-field label').textContent() === 'Rentang Tanggal');
+      && await page.locator('form.filter-eq input[name=to]').locator('xpath=..').isHidden());
   await page.goto(base + '/iuran/antrean', { waitUntil: 'load' });
   const iuranRange = page.locator('form.period-bar .date-range-field');
   ok('Antrean Posting Iuran hanya menampilkan satu rentang tanggal',

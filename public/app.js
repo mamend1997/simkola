@@ -518,8 +518,8 @@
     startShow.setAttribute('aria-label', 'Rentang Tanggal');
     startShow.setAttribute('placeholder', 'DD/MM/YYYY – DD/MM/YYYY');
     endShow.required = false;
-    const startField = start.closest('.field,.pb-field');
-    const endField = end.closest('.field,.pb-field');
+    const startField = start.closest('.field,.pb-field') || start.parentElement;
+    const endField = end.closest('.field,.pb-field') || end.parentElement;
     if (startField) {
       startField.classList.add('date-range-field');
       const label = startField.querySelector(':scope > label');
