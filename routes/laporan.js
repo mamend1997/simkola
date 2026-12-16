@@ -272,7 +272,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const amount = value => printed ? num(value) : rupiah(value);
     const total = pemasukan ? totalIn : totalOut;
     const leadingColumns = d.multi ? 6 : 5;
-    return `${printed ? `<div style="font-weight:800;font-size:12px;margin:10px 0 4px">RINCIAN TRANSAKSI ${label.toUpperCase()}</div>` : `<h3 style="margin:20px 0 10px">Rincian Transaksi ${label}</h3>`}
+    return `${printed ? `<div style="font-weight:800;font-size:12px;margin:10px 0 4px;text-align:center">RINCIAN TRANSAKSI ${label.toUpperCase()}</div>` : `<h3 style="margin:20px 0 10px;text-align:center">Rincian Transaksi ${label}</h3>`}
       ${printed ? '' : '<div class="table-wrap">'}<table class="${printed ? 'doc-tbl bku-print' : 'tbl-modern'}">
         <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">${label}</th></tr></thead>
         <tbody>${rows.map((row, i) => `<tr><td class="center">${i + 1}</td><td class="nowrap">${tglDmy(row.tanggal)}</td>

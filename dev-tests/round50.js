@@ -238,6 +238,11 @@ function onlyAmountColumn(table, label, other) {
       && expensePrintTables.every(table => onlyAmountColumn(table, 'Pengeluaran', 'Pemasukan'))
       && !printIncome.text.includes('Saldo akhir buku kas')
       && !printExpense.text.includes('Saldo akhir buku kas'));
+  ok('judul rincian transaksi pemasukan dan pengeluaran rata tengah',
+    reportIncome.text.includes('<h3 style="margin:20px 0 10px;text-align:center">Rincian Transaksi Pemasukan</h3>')
+      && reportExpense.text.includes('<h3 style="margin:20px 0 10px;text-align:center">Rincian Transaksi Pengeluaran</h3>')
+      && printIncome.text.includes('text-align:center">RINCIAN TRANSAKSI PEMASUKAN</div>')
+      && printExpense.text.includes('text-align:center">RINCIAN TRANSAKSI PENGELUARAN</div>'));
   const xlsxIncome = await reqBinary(`/export/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pemasukan`);
   const xlsxExpense = await reqBinary(`/export/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pengeluaran`);
   const xlsxRows = result => X.readXlsx(result.buf)[0].rows.map(row => row.map(X.cellText));
