@@ -6,6 +6,7 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const Database = require('better-sqlite3');
+const X = require('../xlsx-read');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'r50-'));
 const DB = path.join(TMP, 'school.db');
@@ -39,6 +40,17 @@ async function req(method, url, body, noCookie = false) {
   const setCookie = r.headers.get('set-cookie');
   if (setCookie && !noCookie) cookie = setCookie.split(';')[0];
   return { status: r.status, text: await r.text(), loc: r.headers.get('location') || '' };
+}
+async function reqBinary(url) {
+  const headers = {};
+  if (cookie) headers.Cookie = cookie;
+  const r = await fetch(base + url, { headers, redirect: 'manual' });
+  return { status: r.status, buf: Buffer.from(await r.arrayBuffer()) };
+}
+function onlyAmountColumn(table, label, other) {
+  return new RegExp(`<th[^>]*>${label}</th>`).test(table)
+    && !new RegExp(`<th[^>]*>${other}</th>`).test(table)
+    && !/<th[^>]*>Saldo(?: Akhir)?<\/th>/.test(table);
 }
 
 (async () => {
@@ -199,6 +211,44 @@ async function req(method, url, body, noCookie = false) {
       && reportExpense.text.includes('Rp 50.000')
       && reportExpense.text.includes('Pengeluaran Rekap R50')
       && !reportExpense.text.includes('Rp 400.000'));
+  const summaryTable = html => (html.match(/<div class="table-wrap"><table>([\s\S]*?)<\/table><\/div>/) || [])[1] || '';
+  const detailTable = html => (html.match(/<table class="tbl-modern">([\s\S]*?)<\/table>/) || [])[1] || '';
+  const incomeScreenTables = [summaryTable(reportIncome.text), detailTable(reportIncome.text)];
+  const expenseScreenTables = [summaryTable(reportExpense.text), detailTable(reportExpense.text)];
+  ok('rekap pemasukan layar hanya menampilkan kolom pemasukan tanpa saldo',
+    incomeScreenTables.every(table => onlyAmountColumn(table, 'Pemasukan', 'Pengeluaran'))
+      && !/<td[^>]*>Saldo Awal<\/td>/.test(incomeScreenTables[0]));
+  ok('rekap pengeluaran layar hanya menampilkan kolom pengeluaran tanpa saldo',
+    expenseScreenTables.every(table => onlyAmountColumn(table, 'Pengeluaran', 'Pemasukan'))
+      && !/<td[^>]*>Saldo Awal<\/td>/.test(expenseScreenTables[0]));
+  const printIncome = await req('GET', `/cetak/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pemasukan`);
+  const printExpense = await req('GET', `/cetak/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pengeluaran`);
+  const printTables = html => Array.from(
+    html.matchAll(/<table class="doc-tbl bku-print">([\s\S]*?)<\/table>/g),
+    match => match[1]
+  );
+  const incomePrintTables = printTables(printIncome.text);
+  const expensePrintTables = printTables(printExpense.text);
+  ok('rekap cetak pemasukan dan pengeluaran menyembunyikan kolom lawan dan saldo',
+    incomePrintTables.length === 2
+      && incomePrintTables.every(table => onlyAmountColumn(table, 'Pemasukan', 'Pengeluaran'))
+      && expensePrintTables.length === 2
+      && expensePrintTables.every(table => onlyAmountColumn(table, 'Pengeluaran', 'Pemasukan'))
+      && !printIncome.text.includes('Saldo akhir buku kas')
+      && !printExpense.text.includes('Saldo akhir buku kas'));
+  const xlsxIncome = await reqBinary(`/export/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pemasukan`);
+  const xlsxExpense = await reqBinary(`/export/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pengeluaran`);
+  const xlsxRows = result => X.readXlsx(result.buf)[0].rows.map(row => row.map(X.cellText));
+  const incomeXlsxRows = xlsxRows(xlsxIncome);
+  const expenseXlsxRows = xlsxRows(xlsxExpense);
+  const recapHeader = rows => rows.find(row => row[0] === 'Bulan' && row[1] === 'Jml Trx');
+  const detailHeader = rows => rows.find(row => row[0] === 'No' && row[1] === 'Tanggal' && row.includes('No. Bukti'));
+  ok('rekap Excel pemasukan dan pengeluaran hanya memuat kolom jenis terpilih',
+    xlsxIncome.status === 200 && xlsxExpense.status === 200
+      && JSON.stringify(recapHeader(incomeXlsxRows)) === JSON.stringify(['Bulan', 'Jml Trx', 'Pemasukan'])
+      && JSON.stringify(detailHeader(incomeXlsxRows)) === JSON.stringify(['No', 'Tanggal', 'No. Bukti', 'Uraian', 'Rekening', 'Pemasukan'])
+      && JSON.stringify(recapHeader(expenseXlsxRows)) === JSON.stringify(['Bulan', 'Jml Trx', 'Pengeluaran'])
+      && JSON.stringify(detailHeader(expenseXlsxRows)) === JSON.stringify(['No', 'Tanggal', 'No. Bukti', 'Uraian', 'Rekening', 'Pengeluaran']));
   const invalidNotaBase = {
     bku_id: String(bkuUmumId), tanggal: activeTa.tanggal_mulai,
     jenis: 'pemasukan', metode: 'tunai', nominal: '1000', uraian: 'Uji validasi nota R50'
