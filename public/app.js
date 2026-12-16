@@ -1652,7 +1652,19 @@
       const f = inp.files[0];
       if (!f) { target.value = ''; if (info) info.textContent = ''; return; }
       const maxMB = Number(inp.dataset.max || 15);
-      if (f.size > maxMB * 1024 * 1024) { noticeInApp('Ukuran berkas melebihi ' + maxMB + ' MB.'); inp.value = ''; return; }
+      if (f.size > maxMB * 1024 * 1024) {
+        target.value = '';
+        inp.value = '';
+        noticeInApp('Ukuran berkas melebihi ' + maxMB + ' MB.');
+        return;
+      }
+      const allowedTypes = (inp.dataset.mime || '').split(',').filter(Boolean);
+      if (allowedTypes.length && !allowedTypes.includes(f.type)) {
+        target.value = '';
+        inp.value = '';
+        noticeInApp('Format berkas tidak didukung. Pilih JPG atau PNG.');
+        return;
+      }
       const nameTarget = inp.dataset.filename ? document.getElementById(inp.dataset.filename) : null;
       if (nameTarget) nameTarget.value = f.name;
       const finish = (dataUrl, extra) => {
@@ -1672,6 +1684,12 @@
         const submitBtn = inp.closest('form') ? inp.closest('form').querySelector('button[type=submit]') : null;
         if (submitBtn && submitBtn.dataset.locked) { submitBtn.disabled = false; submitBtn.dataset.locked = ''; }
       };
+      if (inp.dataset.preserveFormat === '1') {
+        const rd = new FileReader();
+        rd.onload = () => finish(rd.result, null);
+        rd.readAsDataURL(f);
+        return;
+      }
       // gambar raster otomatis dikonversi ke WebP (lebih kecil & modern), selain itu apa adanya
       optimizeImage(f, { max: 1600 }).then(opt => {
         if (opt) return finish(opt.dataUrl, opt);

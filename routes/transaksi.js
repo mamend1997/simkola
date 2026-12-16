@@ -136,10 +136,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
       <div class="row2">
         <div class="field"><label>${trx ? 'Nama Penerima / Penyetor' : jenis === 'pemasukan' ? 'Nama Penyetor / Penerima' : 'Nama Penerima'}</label>
           ${ui.pihakInput('nama_pihak', trx ? trx.nama_pihak : '', 'placeholder="Pilih dari data pegawai atau ketik manual"')}</div>
-        <div class="field"><label>Upload Bukti Fisik / Nota (maks 15 MB)</label>
+        <div class="field"><label>Upload Bukti Fisik / Nota (JPG/PNG, maks 1 MB)</label>
           <input type="hidden" name="nota_b64" id="nota_b64">
-          <input type="file" accept="image/*,application/pdf" data-b64="nota_b64" data-max="15">
-          <div class="hint" id="nota_b64-info">${trx && trx.nota_url ? '<span class="badge green plain">Nota sudah terlampir</span>' : 'Opsional, gambar atau PDF.'}</div>
+          <input type="file" accept="image/jpeg,image/png" data-b64="nota_b64" data-max="1" data-mime="image/jpeg,image/png" data-preserve-format="1">
+          <div class="hint" id="nota_b64-info">${trx && trx.nota_url ? '<span class="badge green plain">Nota sudah terlampir</span>' : 'Opsional, hanya gambar JPG atau PNG (maksimal 1 MB).'}</div>
         </div>
       </div>
     </form>`;
@@ -627,9 +627,22 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, uploadMedia,
     let notaUrl = null;
     if (req.body.nota_b64) {
       try {
-        const m = String(req.body.nota_b64).match(/^data:([^;]+);base64,(.*)$/);
-        const ext = m && m[1] === 'application/pdf' ? 'pdf' : (m && (m[1].split('/')[1] || 'png').replace('jpeg', 'jpg')) || 'png';
-        notaUrl = await uploadMedia(req.body.nota_b64, `nota-${b.kode || 'bku'}-${Date.now()}.${ext}`);
+        const notaData = String(req.body.nota_b64);
+        if (notaData.length > Math.ceil(1024 * 1024 / 3) * 4 + 32) {
+          return go('Ukuran bukti fisik/nota maksimal 1 MB.', 'err');
+        }
+        const m = notaData.match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/);
+        if (!m) return go('Bukti fisik/nota hanya boleh berupa gambar JPG atau PNG.', 'err');
+        const bytes = Buffer.from(m[2], 'base64');
+        const validJpeg = m[1] === 'image/jpeg' && bytes.length >= 3
+          && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+        const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        const validPng = m[1] === 'image/png' && bytes.length >= pngSignature.length
+          && bytes.subarray(0, pngSignature.length).equals(pngSignature);
+        if (bytes.length > 1024 * 1024) return go('Ukuran bukti fisik/nota maksimal 1 MB.', 'err');
+        if (!validJpeg && !validPng) return go('Isi berkas tidak sesuai format gambar JPG atau PNG.', 'err');
+        const ext = validJpeg ? 'jpg' : 'png';
+        notaUrl = await uploadMedia(notaData, `nota-${b.kode || 'bku'}-${Date.now()}.${ext}`);
       } catch (e) {
         return go('Gagal mengunggah nota: ' + e.message, 'err');
       }

@@ -179,6 +179,30 @@ async function req(method, url, body, noCookie = false) {
   const reportUmum = await req('GET', `/laporan?r=bku&ta=${activeTa.id}&bku=${bkuUmumId}`);
   ok('laporan BKU Umum menampilkan pemasukan sesuai master',
     reportUmum.text.includes('Penerimaan BKU Umum R50') && reportUmum.text.includes('Rp 500.000'));
+  run(`INSERT INTO transaksi (bku_id,tanggal,jenis,nominal,uraian,status,created_at)
+    VALUES (?,?,'pengeluaran',50000,'Pengeluaran Rekap R50','posted',?)`,
+    bkuUmumId, activeTa.tanggal_mulai, `${activeTa.tanggal_mulai} 10:00:00`);
+  const reportRekap = await req('GET', `/laporan?r=bku&ta=${activeTa.id}&bku=${bkuUmumId}&mode=bulan`);
+  ok('rekap BKU menampilkan total pemasukan dan pengeluaran tanpa mencampur saldo awal',
+    reportRekap.text.includes('Pemasukan</th>')
+      && reportRekap.text.includes('Pengeluaran</th>')
+      && reportRekap.text.includes('Rp 400.000')
+      && reportRekap.text.includes('Rp 50.000')
+      && reportRekap.text.includes('Rp 450.000'));
+  const invalidNotaBase = {
+    bku_id: String(bkuUmumId), tanggal: activeTa.tanggal_mulai,
+    jenis: 'pemasukan', metode: 'tunai', nominal: '1000', uraian: 'Uji validasi nota R50'
+  };
+  const pdfNota = await req('POST', '/transaksi/save', {
+    ...invalidNotaBase, nota_b64: 'data:application/pdf;base64,JVBERi0xLjQ='
+  });
+  ok('unggah nota PDF ditolak',
+    pdfNota.status === 303 && decodeURIComponent(pdfNota.loc).includes('JPG atau PNG'));
+  const oversizeNota = await req('POST', '/transaksi/save', {
+    ...invalidNotaBase, nota_b64: 'data:image/png;base64,' + Buffer.alloc(1024 * 1024 + 1).toString('base64')
+  });
+  ok('unggah nota di atas 1 MB ditolak',
+    oversizeNota.status === 303 && decodeURIComponent(oversizeNota.loc).includes('maksimal 1 MB'));
   const masterBku = await req('GET', '/bku');
   ok('Master BKU menampilkan saldo manual, penerimaan grup, dan saldo awal keseluruhan',
     masterBku.text.includes('Saldo Awal Manual')
