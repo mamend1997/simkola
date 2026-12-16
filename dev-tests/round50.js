@@ -194,8 +194,10 @@ async function req(method, url, body, noCookie = false) {
   ok('pilihan Rekap Pemasukan dan Rekap Pengeluaran tersedia dan memfilter angka',
     reportIncome.text.includes('<option value="pemasukan" selected>Rekap Pemasukan</option>')
       && reportIncome.text.includes('Rp 400.000')
+      && reportIncome.text.includes('Penerimaan BKU Umum R50')
       && reportExpense.text.includes('<option value="pengeluaran" selected>Rekap Pengeluaran</option>')
       && reportExpense.text.includes('Rp 50.000')
+      && reportExpense.text.includes('Pengeluaran Rekap R50')
       && !reportExpense.text.includes('Rp 400.000'));
   const invalidNotaBase = {
     bku_id: String(bkuUmumId), tanggal: activeTa.tanggal_mulai,

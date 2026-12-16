@@ -257,6 +257,27 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
   function rekapGroupMode(mode) {
     return mode === 'pemasukan' || mode === 'pengeluaran' ? 'bulan' : mode;
   }
+  function rekapDetailTable(rows, d, mode, printed = false) {
+    if (mode !== 'pemasukan' && mode !== 'pengeluaran') return '';
+    const pemasukan = mode === 'pemasukan';
+    const label = pemasukan ? 'Pemasukan' : 'Pengeluaran';
+    const totalIn = rows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
+    const totalOut = rows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
+    const amount = value => printed ? num(value) : rupiah(value);
+    return `${printed ? `<div style="font-weight:800;font-size:12px;margin:10px 0 4px">RINCIAN TRANSAKSI ${label.toUpperCase()}</div>` : `<h3 style="margin:20px 0 10px">Rincian Transaksi ${label}</h3>`}
+      ${printed ? '' : '<div class="table-wrap">'}<table class="${printed ? 'doc-tbl bku-print' : 'tbl-modern'}">
+        <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Pemasukan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
+        <tbody>${rows.map((row, i) => `<tr><td class="center">${i + 1}</td><td class="nowrap">${tglDmy(row.tanggal)}</td>
+          <td class="mono nowrap">${esc(row.bukti_tampil || '')}</td><td>${esc(row.uraian || '')}</td>
+          ${d.multi ? `<td>${esc(row.bku_nama || '-')}</td>` : ''}
+          <td>${esc((row.coa_kode || '') + (row.coa_nama ? ' ' + row.coa_nama : ''))}</td>
+          <td class="num">${row.jenis === 'pemasukan' ? amount(row.nominal) : '—'}</td>
+          <td class="num">${row.jenis === 'pengeluaran' ? amount(row.nominal) : '—'}</td>
+          <td class="num">${amount(row.saldo)}</td></tr>`).join('') || `<tr><td colspan="${d.multi ? 9 : 8}" class="center muted">Tidak ada transaksi ${label.toLowerCase()} pada periode ini.</td></tr>`}
+        </tbody><tfoot><tr><td colspan="${d.multi ? 6 : 5}">JUMLAH TRANSAKSI ${label.toUpperCase()} (${rows.length})</td>
+          <td class="num">${amount(totalIn)}</td><td class="num">${amount(totalOut)}</td><td class="num">${amount(d.closing)}</td></tr></tfoot>
+      </table>${printed ? '' : '</div>'}`;
+  }
 
   /** 5 buku pembantu/rekap: hanya menerima rekapan otomatis dari transaksi */
   /* ----- kontrol fitur paket: setiap buku pembantu dapat dimatikan sendiri ----- */
@@ -789,6 +810,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
               <td class="num" style="color:var(--red)">${g.keluar ? rupiah(g.keluar) : '—'}</td>
               <td class="num t-strong">${rupiah(g.saldo)}</td></tr>`).join('')}
           </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rekapRows.length}</td><td class="num">${rupiah(rekapIn)}</td><td class="num">${rupiah(rekapOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>
+          ${mode === 'pemasukan' || mode === 'pengeluaran' ? rekapDetailTable(rekapRows, d, mode) : ''}
           <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${rekap.length} kelompok data.</p>`
         : `<div class="table-wrap"><table class="bku-table"><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
         <tbody>
@@ -1116,7 +1138,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           ${rekap.map(g => `<tr><td>${esc(g.label)}</td><td class="center">${g.n}</td><td class="num">${g.masuk ? num(g.masuk) : ''}</td><td class="num">${g.keluar ? num(g.keluar) : ''}</td><td class="num">${num(g.saldo)}</td></tr>`).join('')}
         </tbody>
         <tfoot><tr><td class="center">JUMLAH</td><td class="center">${rekapRows.length}</td><td class="num">${num(rekapIn)}</td><td class="num">${num(rekapOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
-      </table>` : `<table class="doc-tbl bku-print">
+      </table>${mode === 'pemasukan' || mode === 'pengeluaran' ? rekapDetailTable(rekapRows, d, mode, true) : ''}` : `<table class="doc-tbl bku-print">
         <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th style="width:112px">No. Bukti</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
           <tr><td></td><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
@@ -1408,7 +1430,19 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         [{ v: mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun', bold: true }, { v: 'Jml Trx', bold: true }, { v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo Akhir', bold: true }],
         ['Saldo Awal', '', '', '', d.opening],
         ...rekap.map(g => [g.label, g.n, g.masuk, g.keluar, g.saldo]),
-        [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }]
+        [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }],
+        ...(mode === 'pemasukan' || mode === 'pengeluaran' ? [
+          [],
+          [{ v: `RINCIAN TRANSAKSI ${mode.toUpperCase()}`, bold: true }],
+          [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true },
+            ...(d.multi ? [{ v: 'Buku Kas', bold: true }] : []), { v: 'Rekening', bold: true },
+            { v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
+          ...rekapRows.map((t, i) => [i + 1, tglDmy(t.tanggal), t.bukti_tampil || '', t.uraian || '',
+            ...(d.multi ? [t.bku_nama || ''] : []), (t.coa_kode || '') + (t.coa_nama ? ' ' + t.coa_nama : ''),
+            t.jenis === 'pemasukan' ? t.nominal : '', t.jenis === 'pengeluaran' ? t.nominal : '', t.saldo]),
+          [{ v: `JUMLAH TRANSAKSI ${mode.toUpperCase()} (${rekapRows.length})`, bold: true }, ...Array(d.multi ? 5 : 4).fill(''),
+            { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }]
+        ] : [])
       ]
       : [
         [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true }, { v: 'Rekening', bold: true }, { v: 'Penerimaan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
