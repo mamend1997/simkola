@@ -43,7 +43,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
       || Number(t.is_penyesuaian) === 1
       || (includeActivityIncomes && Number(t.iuran_source) !== 1));
     list = list.map((t, i) => ({ ...t, no: i + 1 }));
-    if (sort === 'desc') list = list.slice().reverse().map((t, i) => ({ ...t, no: i + 1 }));
+    if (sort === 'desc') list = list.toReversed().map((t, i) => ({ ...t, no: i + 1 }));
     return {
       b, opening, rows: list, closing: run,
       totalIn: list.filter(r => r.jenis === 'pemasukan' && Number(r.is_penyesuaian) !== 1

@@ -93,10 +93,7 @@ async function sendWA(phone, message) {
       headers['Content-Type'] = 'application/x-www-form-urlencoded';
       body = new URLSearchParams({ target, phone: target, message, type: 'text' }).toString();
     }
-    const ctrl = new AbortController();
-    const to = setTimeout(() => ctrl.abort(), 12000);
-    const r = await fetch(cfg.url, { method: 'POST', headers, body, signal: ctrl.signal });
-    clearTimeout(to);
+    const r = await fetch(cfg.url, { method: 'POST', headers, body, signal: AbortSignal.timeout(12000) });
     const text = await r.text();
     if (!r.ok) return { ok: false, demo: false, reason: `Gateway menolak (HTTP ${r.status}).`, raw: text.slice(0, 300) };
     return { ok: true, raw: text.slice(0, 300) };

@@ -3445,7 +3445,7 @@ function payrollKolomSave(data) {
   const nilai = String(data.nilai) === 'jam' ? 'jam' : 'uang';
   const rumus = String(data.rumus || '').trim();
   if (rumus) {
-    try { payrollFormulaTest(rumus); } catch (e) { throw new Error('Rumus tidak valid: ' + e.message); }
+    try { payrollFormulaTest(rumus); } catch (e) { throw new Error('Rumus tidak valid: ' + e.message, { cause: e }); }
   }
   const urut = Number(data.urutan);
   if (data.id && payrollKolomById(data.id)) {

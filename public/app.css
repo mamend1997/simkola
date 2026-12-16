@@ -41,13 +41,18 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 
 /* ============ page enter / stagger ============ */
 .content>.card,.content>.split,.content>.tabs,.content>.between,.content>.kpi-grid,.content>.table-scroll,.content>.table-wrap,.content>.filterbar,.content>.period-bar,.content>.dashboard-grid,.content>.row2,.content>.alert,.content>.help{animation:pageZoomIn 200ms cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
-.content>*:nth-child(1){animation-delay:0ms}
-.content>*:nth-child(2){animation-delay:30ms}
-.content>*:nth-child(3){animation-delay:60ms}
-.content>*:nth-child(4){animation-delay:90ms}
-.content>*:nth-child(5){animation-delay:120ms}
-.content>*:nth-child(6){animation-delay:150ms}
-.content>*:nth-child(n+7){animation-delay:180ms}
+@supports (animation-delay:calc(sibling-index() * 0.1s)){
+  .content>*{animation-delay:min(calc((sibling-index() - 1) * 30ms),180ms)}
+}
+@supports not (animation-delay:calc(sibling-index() * 0.1s)){
+  .content>*:nth-child(1){animation-delay:0ms}
+  .content>*:nth-child(2){animation-delay:30ms}
+  .content>*:nth-child(3){animation-delay:60ms}
+  .content>*:nth-child(4){animation-delay:90ms}
+  .content>*:nth-child(5){animation-delay:120ms}
+  .content>*:nth-child(6){animation-delay:150ms}
+  .content>*:nth-child(n+7){animation-delay:180ms}
+}
 @keyframes pageZoomIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 /* ============ shell ============ */

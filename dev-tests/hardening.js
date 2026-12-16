@@ -266,7 +266,7 @@ async function main() {
     const tampered = { ...entries, 'database.json': Buffer.concat([entries['database.json'], Buffer.from('x')]) };
     assert.throws(() => bd.verifyZipManifest(tampered), /Checksum/);
   });
-  const invalid = JSON.parse(JSON.stringify(dump));
+  const invalid = structuredClone(dump);
   invalid.tables.settings = [{ id: 1, missing_column: 'x' }];
   check('restore validation rejects incompatible columns before writes', () => {
     assert.throws(() => bd.validateDump(bdb, invalid), /Kolom/);

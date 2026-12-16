@@ -197,7 +197,7 @@
     const opts = Array.from(state.select.options).filter(o => o.value !== '' || o.textContent.trim());
     let visible = 0;
     let lastGroup = '';
-    state.list.innerHTML = '';
+    state.list.replaceChildren();
     opts.forEach(option => {
       if (option.disabled || option.hidden) return;
       const label = option.textContent.trim();
@@ -418,7 +418,7 @@
     const maxYear = maxP ? maxP.y : 2100;
     const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const render = () => {
-      pop.innerHTML = '';
+      pop.replaceChildren();
       const head = document.createElement('div');
       head.className = 'date-popover-head';
       const prev = document.createElement('button');
@@ -617,7 +617,7 @@
       return panel;
     };
     const render = () => {
-      pop.innerHTML = '';
+      pop.replaceChildren();
       const head = document.createElement('div');
       head.className = 'date-range-head';
       const prev = document.createElement('button');
@@ -701,7 +701,7 @@
     const maxYear = maxP ? maxP.y : 2100;
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const render = () => {
-      pop.innerHTML = '';
+      pop.replaceChildren();
       const head = document.createElement('div');
       head.className = 'date-popover-head month-popover-head';
       const prev = document.createElement('button');
@@ -2455,7 +2455,7 @@ function terbilang(n) {
       const totalIds = list.reduce((n, v) => n + v.split(',').filter(Boolean).length, 0);
       if (!list.length) {
         // modal tetap dibuka agar pengguna tahu harus mencentang kelompok penerimaan lebih dulu
-        if (holder) holder.innerHTML = '';
+        if (holder) holder.replaceChildren();
         if (summary) summary.textContent = 'Belum ada kelompok yang dipilih — centang dulu kelompok penerimaan pada tabel, lalu klik lagi.';
         if (bkuWrap) bkuWrap.hidden = false;
         if (nonBkuBtn) nonBkuBtn.hidden = false;
@@ -2962,7 +2962,7 @@ function terbilang(n) {
     const min = Number(inp.dataset.autocompleteMin || 3);
     if (!list || !url) return;
     let timer = null, lastQ = '', items = [];
-    function hide() { list.classList.remove('show'); list.innerHTML = ''; items = []; }
+    function hide() { list.classList.remove('show'); list.replaceChildren(); items = []; }
     function render() {
       list.innerHTML = items.map((it, i) =>
         `<button type="button" class="ac-item" data-ac-idx="${i}"><b>${it.label.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</b></button>`).join('');
@@ -3984,7 +3984,7 @@ qsa('[data-check-name-all],[data-check-name-none]').forEach(function (btn) {
         const r = await fetch(base + '/ai/history', { credentials: 'same-origin', cache: 'no-store' });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) return;
-        messages.innerHTML = '';
+        messages.replaceChildren();
         const rowsCache = [];
         (j.rows || []).slice(-12).forEach(row => {
           rowsCache.push({ type: 'user', text: String(row.message || '') });

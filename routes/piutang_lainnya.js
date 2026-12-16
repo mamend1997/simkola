@@ -25,11 +25,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     return db.prepare("SELECT * FROM bku WHERE status='aktif' AND COALESCE(auto_mode,0)=0 ORDER BY jenis DESC, urutan").all();
   }
   function bayarMap() {
-    const map = {};
-    for (const b of db.prepare('SELECT * FROM piutang_lainnya_bayar ORDER BY tanggal, id').all()) {
-      (map[b.piutang_id] = map[b.piutang_id] || []).push(b);
-    }
-    return map;
+    return Object.groupBy(
+      db.prepare('SELECT * FROM piutang_lainnya_bayar ORDER BY tanggal, id').all(),
+      b => b.piutang_id
+    );
   }
   function decodeFile(b64) {
     const raw = String(b64 || '');

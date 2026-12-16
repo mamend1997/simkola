@@ -117,7 +117,7 @@ function buildSaasZip(dbm, saas) {
         data: JSON.stringify(dump, null, 1)
       });
     } catch (e) {
-      throw new Error(`Backup sekolah ${t.school_code} gagal; berkas tidak dibuat. ${e.message}`);
+      throw new Error(`Backup sekolah ${t.school_code} gagal; berkas tidak dibuat. ${e.message}`, { cause: e });
     }
   }
   files.push({

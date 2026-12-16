@@ -38,18 +38,16 @@ function chatOf(raw) { return String(raw || '').trim().replace(/^@/, ''); }
 async function call(token, method, payload, timeoutMs = 120000) {
   const t = tokenOf(token);
   if (!t) throw new Error('Telegram Bot Token belum diisi.');
-  const ctrl = new AbortController();
-  const to = setTimeout(() => ctrl.abort(), timeoutMs);
   let r;
   try {
-    r = await fetch(`${API}/bot${t}/${method}`, Object.assign({ signal: ctrl.signal }, payload));
+    r = await fetch(`${API}/bot${t}/${method}`, Object.assign({ signal: AbortSignal.timeout(timeoutMs) }, payload));
   } catch (e) {
-    clearTimeout(to);
     const msg = String(e && e.message || e);
-    if (/abort/i.test(msg)) throw new Error('Telegram tidak merespons (timeout).');
-    throw new Error('Gagal menghubungi Telegram: ' + msg);
+    if ((e && (e.name === 'TimeoutError' || e.name === 'AbortError')) || /abort/i.test(msg)) {
+      throw new Error('Telegram tidak merespons (timeout).', { cause: e });
+    }
+    throw new Error('Gagal menghubungi Telegram: ' + msg, { cause: e });
   }
-  clearTimeout(to);
   let j = {};
   try { j = await r.json(); } catch (e) { j = {}; }
   if (!r.ok || j.ok === false) {

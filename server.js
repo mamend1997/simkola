@@ -389,10 +389,7 @@ async function faviconResponse(pathname) {
   }
   if (logo) {
     try {
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 4000);
-      const r = await fetch(logo, { signal: ctrl.signal });
-      clearTimeout(to);
+      const r = await fetch(logo, { signal: AbortSignal.timeout(4000) });
       if (r.ok) {
         const buf = Buffer.from(await r.arrayBuffer());
         const ct = String(r.headers.get('content-type') || 'image/png').split(';')[0];

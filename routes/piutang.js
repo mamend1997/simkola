@@ -48,11 +48,10 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
   }
 
   function bayarMap() {
-    const map = {};
-    for (const b of db.prepare('SELECT * FROM piutang_bayar ORDER BY tanggal, id').all()) {
-      (map[b.piutang_id] = map[b.piutang_id] || []).push(b);
-    }
-    return map;
+    return Object.groupBy(
+      db.prepare('SELECT * FROM piutang_bayar ORDER BY tanggal, id').all(),
+      b => b.piutang_id
+    );
   }
 
   /** baris SPP satu tahun ajaran: langsung dari Grup Iuran SPP, termasuk pembayaran & potongan. */

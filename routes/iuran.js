@@ -3442,8 +3442,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, flashUrl }) 
     if (!bku) return res.redirect(back + '&err=' + encodeURIComponent('Tidak ada BKU aktif — buat/buka BKU terlebih dahulu.'));
     let n = 0, total = 0;
     db.transaction(() => {
-      const byDate = {};
-      for (const it of items) { const k = it.tanggal + '|' + it.siswa_id; (byDate[k] = byDate[k] || []).push(it); }
+      const byDate = Object.groupBy(items, it => it.tanggal + '|' + it.siswa_id);
       const ins = db.prepare(`INSERT INTO iuran_bayar (tagihan_id,siswa_id,bulan,tanggal,jumlah,potongan,dibayar,metode,keterangan,bku_id,status,kwitansi_no,print_count,sumber,created_by,created_at)
         VALUES (?,?,?,?,?,0,?,?,?,?,'pending',?,0,'import',?,?)`);
       for (const k of Object.keys(byDate)) {
