@@ -213,14 +213,16 @@ function onlyAmountColumn(table, label, other) {
       && !reportExpense.text.includes('Rp 400.000'));
   const summaryTable = html => (html.match(/<div class="table-wrap"><table>([\s\S]*?)<\/table><\/div>/) || [])[1] || '';
   const detailTable = html => (html.match(/<table class="tbl-modern">([\s\S]*?)<\/table>/) || [])[1] || '';
-  const incomeScreenTables = [summaryTable(reportIncome.text), detailTable(reportIncome.text)];
-  const expenseScreenTables = [summaryTable(reportExpense.text), detailTable(reportExpense.text)];
-  ok('rekap pemasukan layar hanya menampilkan kolom pemasukan tanpa saldo',
-    incomeScreenTables.every(table => onlyAmountColumn(table, 'Pemasukan', 'Pengeluaran'))
-      && !/<td[^>]*>Saldo Awal<\/td>/.test(incomeScreenTables[0]));
-  ok('rekap pengeluaran layar hanya menampilkan kolom pengeluaran tanpa saldo',
-    expenseScreenTables.every(table => onlyAmountColumn(table, 'Pengeluaran', 'Pemasukan'))
-      && !/<td[^>]*>Saldo Awal<\/td>/.test(expenseScreenTables[0]));
+  const incomeDetailTable = detailTable(reportIncome.text);
+  const expenseDetailTable = detailTable(reportExpense.text);
+  ok('rekap pemasukan layar langsung menampilkan rincian tanpa tabel rekap',
+    !summaryTable(reportIncome.text)
+      && onlyAmountColumn(incomeDetailTable, 'Pemasukan', 'Pengeluaran')
+      && reportIncome.text.includes('Penerimaan BKU Umum R50'));
+  ok('rekap pengeluaran layar langsung menampilkan rincian tanpa tabel rekap',
+    !summaryTable(reportExpense.text)
+      && onlyAmountColumn(expenseDetailTable, 'Pengeluaran', 'Pemasukan')
+      && reportExpense.text.includes('Pengeluaran Rekap R50'));
   const printIncome = await req('GET', `/cetak/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pemasukan`);
   const printExpense = await req('GET', `/cetak/bku?ta=${activeTa.id}&bku=${bkuUmumId}&mode=pengeluaran`);
   const printTables = html => Array.from(
@@ -229,10 +231,10 @@ function onlyAmountColumn(table, label, other) {
   );
   const incomePrintTables = printTables(printIncome.text);
   const expensePrintTables = printTables(printExpense.text);
-  ok('rekap cetak pemasukan dan pengeluaran menyembunyikan kolom lawan dan saldo',
-    incomePrintTables.length === 2
+  ok('rekap cetak pemasukan dan pengeluaran langsung menampilkan rincian',
+    incomePrintTables.length === 1
       && incomePrintTables.every(table => onlyAmountColumn(table, 'Pemasukan', 'Pengeluaran'))
-      && expensePrintTables.length === 2
+      && expensePrintTables.length === 1
       && expensePrintTables.every(table => onlyAmountColumn(table, 'Pengeluaran', 'Pemasukan'))
       && !printIncome.text.includes('Saldo akhir buku kas')
       && !printExpense.text.includes('Saldo akhir buku kas'));
@@ -243,12 +245,14 @@ function onlyAmountColumn(table, label, other) {
   const expenseXlsxRows = xlsxRows(xlsxExpense);
   const recapHeader = rows => rows.find(row => row[0] === 'Bulan' && row[1] === 'Jml Trx');
   const detailHeader = rows => rows.find(row => row[0] === 'No' && row[1] === 'Tanggal' && row.includes('No. Bukti'));
-  ok('rekap Excel pemasukan dan pengeluaran hanya memuat kolom jenis terpilih',
+  ok('rekap Excel pemasukan dan pengeluaran langsung menampilkan rincian jenis terpilih',
     xlsxIncome.status === 200 && xlsxExpense.status === 200
-      && JSON.stringify(recapHeader(incomeXlsxRows)) === JSON.stringify(['Bulan', 'Jml Trx', 'Pemasukan'])
+      && !recapHeader(incomeXlsxRows)
       && JSON.stringify(detailHeader(incomeXlsxRows)) === JSON.stringify(['No', 'Tanggal', 'No. Bukti', 'Uraian', 'Rekening', 'Pemasukan'])
-      && JSON.stringify(recapHeader(expenseXlsxRows)) === JSON.stringify(['Bulan', 'Jml Trx', 'Pengeluaran'])
-      && JSON.stringify(detailHeader(expenseXlsxRows)) === JSON.stringify(['No', 'Tanggal', 'No. Bukti', 'Uraian', 'Rekening', 'Pengeluaran']));
+      && !recapHeader(expenseXlsxRows)
+      && JSON.stringify(detailHeader(expenseXlsxRows)) === JSON.stringify(['No', 'Tanggal', 'No. Bukti', 'Uraian', 'Rekening', 'Pengeluaran'])
+      && !incomeXlsxRows.some(row => String(row[0] || '').startsWith('Saldo akhir:'))
+      && !expenseXlsxRows.some(row => String(row[0] || '').startsWith('Saldo akhir:')));
   const invalidNotaBase = {
     bku_id: String(bkuUmumId), tanggal: activeTa.tanggal_mulai,
     jenis: 'pemasukan', metode: 'tunai', nominal: '1000', uraian: 'Uji validasi nota R50'

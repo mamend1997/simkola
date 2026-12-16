@@ -808,21 +808,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       const rekapIn = rekapRows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
       const rekapOut = rekapRows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
       const singleType = rekapTypeOnly(mode);
-      const recapLabel = rekapTypeLabel(mode);
-      const recapTotal = mode === 'pemasukan' ? rekapIn : rekapOut;
       preview += d ? (rekap
-        ? `<div class="table-wrap"><table><thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun Ajaran'}</th><th class="num">Jumlah Transaksi</th>${singleType ? `<th class="num">${recapLabel}</th>` : '<th class="num">Pemasukan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir</th>'}</tr></thead>
-          <tbody>
-            ${singleType ? '' : `<tr style="background:#FFF8F2"><td class="t-strong">Saldo Awal</td><td></td><td></td><td></td><td class="num t-strong">${rupiah(d.opening)}</td></tr>`}
-            ${rekap.map(g => `<tr><td class="t-strong">${esc(g.label)}</td><td class="num">${g.n}</td>
-              ${singleType
-                ? `<td class="num" style="color:${mode === 'pemasukan' ? 'var(--green)' : 'var(--red)'}">${rupiah(mode === 'pemasukan' ? g.masuk : g.keluar)}</td>`
-                : `<td class="num" style="color:var(--green)">${g.masuk ? rupiah(g.masuk) : '—'}</td>
-                   <td class="num" style="color:var(--red)">${g.keluar ? rupiah(g.keluar) : '—'}</td>
-                   <td class="num t-strong">${rupiah(g.saldo)}</td>`}</tr>`).join('')}
-          </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rekapRows.length}</td>${singleType ? `<td class="num">${rupiah(recapTotal)}</td>` : `<td class="num">${rupiah(rekapIn)}</td><td class="num">${rupiah(rekapOut)}</td><td class="num">${rupiah(d.closing)}</td>`}</tr></tfoot></table></div>
-          ${mode === 'pemasukan' || mode === 'pengeluaran' ? rekapDetailTable(rekapRows, d, mode) : ''}
-          <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${rekap.length} kelompok data.</p>`
+        ? `${singleType
+          ? rekapDetailTable(rekapRows, d, mode)
+          : `<div class="table-wrap"><table><thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun Ajaran'}</th><th class="num">Jumlah Transaksi</th><th class="num">Pemasukan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir</th></tr></thead>
+            <tbody>
+              <tr style="background:#FFF8F2"><td class="t-strong">Saldo Awal</td><td></td><td></td><td></td><td class="num t-strong">${rupiah(d.opening)}</td></tr>
+              ${rekap.map(g => `<tr><td class="t-strong">${esc(g.label)}</td><td class="num">${g.n}</td>
+                <td class="num" style="color:var(--green)">${g.masuk ? rupiah(g.masuk) : '—'}</td>
+                <td class="num" style="color:var(--red)">${g.keluar ? rupiah(g.keluar) : '—'}</td>
+                <td class="num t-strong">${rupiah(g.saldo)}</td></tr>`).join('')}
+            </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rekapRows.length}</td><td class="num">${rupiah(rekapIn)}</td><td class="num">${rupiah(rekapOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>`}
+          <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${singleType ? `${rekapRows.length} transaksi.` : `${rekap.length} kelompok data.`}</p>`
         : `<div class="table-wrap"><table class="bku-table"><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
         <tbody>
           <tr style="background:#FFF8F2"><td></td><td></td><td></td><td class="t-strong">Saldo awal ${from ? 'per ' + tglID(from) : 'BKU'} ${d.multi ? '· gabungan ' + d.bkuList.length + ' BKU' : ''}</td>${d.multi ? '<td></td>' : ''}<td></td><td class="num t-strong">${rupiah(d.opening)}</td><td></td><td></td></tr>
@@ -1137,24 +1134,20 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const rekapIn = rekapRows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
     const rekapOut = rekapRows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
     const singleType = rekapTypeOnly(mode);
-    const recapLabel = rekapTypeLabel(mode);
-    const recapTotal = mode === 'pemasukan' ? rekapIn : rekapOut;
     const body = `
       <div class="between" style="font-size:12px;margin-bottom:8px">
         ${bulanSel ? `<div><b>Rincian Bulan:</b> ${esc(pr.label)}</div>` : ''}
         <div><b>Tahun Ajaran:</b> ${esc(b.ta_nama || '-')}</div>
         <div><b>Periode:</b> ${d.from ? tglID(d.from) : 'Awal'} s.d. ${d.to ? tglID(d.to) : 'Akhir'}</div>
       </div>
-      ${rekap ? `<table class="doc-tbl bku-print">
-        <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th>${singleType ? `<th style="width:100px">${recapLabel}</th>` : '<th style="width:100px">Pemasukan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th>'}</tr></thead>
+      ${rekap ? (singleType ? rekapDetailTable(rekapRows, d, mode, true) : `<table class="doc-tbl bku-print">
+        <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th><th style="width:100px">Pemasukan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th></tr></thead>
         <tbody>
-          ${singleType ? '' : `<tr><td><b>Saldo Awal</b></td><td></td><td></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td></tr>`}
-          ${rekap.map(g => `<tr><td>${esc(g.label)}</td><td class="center">${g.n}</td>${singleType
-            ? `<td class="num">${num(mode === 'pemasukan' ? g.masuk : g.keluar)}</td>`
-            : `<td class="num">${g.masuk ? num(g.masuk) : ''}</td><td class="num">${g.keluar ? num(g.keluar) : ''}</td><td class="num">${num(g.saldo)}</td>`}</tr>`).join('')}
+          <tr><td><b>Saldo Awal</b></td><td></td><td></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td></tr>
+          ${rekap.map(g => `<tr><td>${esc(g.label)}</td><td class="center">${g.n}</td><td class="num">${g.masuk ? num(g.masuk) : ''}</td><td class="num">${g.keluar ? num(g.keluar) : ''}</td><td class="num">${num(g.saldo)}</td></tr>`).join('')}
         </tbody>
-        <tfoot><tr><td class="center">JUMLAH</td><td class="center">${rekapRows.length}</td>${singleType ? `<td class="num">${num(recapTotal)}</td>` : `<td class="num">${num(rekapIn)}</td><td class="num">${num(rekapOut)}</td><td class="num">${num(d.closing)}</td>`}</tr></tfoot>
-      </table>${mode === 'pemasukan' || mode === 'pengeluaran' ? rekapDetailTable(rekapRows, d, mode, true) : ''}` : `<table class="doc-tbl bku-print">
+        <tfoot><tr><td class="center">JUMLAH</td><td class="center">${rekapRows.length}</td><td class="num">${num(rekapIn)}</td><td class="num">${num(rekapOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
+      </table>`) : `<table class="doc-tbl bku-print">
         <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th style="width:112px">No. Bukti</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
           <tr><td></td><td></td><td></td><td><b>Saldo Awal</b></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td><td></td><td></td></tr>
@@ -1445,28 +1438,23 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const recapLabel = rekapTypeLabel(mode);
     const recapTotal = mode === 'pemasukan' ? rekapIn : rekapOut;
     const bodyRows = rekap
-      ? [
-        [{ v: mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun', bold: true }, { v: 'Jml Trx', bold: true },
-          ...(singleType ? [{ v: recapLabel, bold: true }] : [{ v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo Akhir', bold: true }])],
-        ...(singleType ? [] : [['Saldo Awal', '', '', '', d.opening]]),
-        ...rekap.map(g => singleType
-          ? [g.label, g.n, mode === 'pemasukan' ? g.masuk : g.keluar]
-          : [g.label, g.n, g.masuk, g.keluar, g.saldo]),
-        singleType
-          ? [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: recapTotal, bold: true }]
-          : [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }],
-        ...(mode === 'pemasukan' || mode === 'pengeluaran' ? [
+      ? singleType
+        ? [
           [],
           [{ v: `RINCIAN TRANSAKSI ${mode.toUpperCase()}`, bold: true }],
           [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true },
-            ...(d.multi ? [{ v: 'Buku Kas', bold: true }] : []), { v: 'Rekening', bold: true },
-            { v: recapLabel, bold: true }],
+            ...(d.multi ? [{ v: 'Buku Kas', bold: true }] : []), { v: 'Rekening', bold: true }, { v: recapLabel, bold: true }],
           ...rekapRows.map((t, i) => [i + 1, tglDmy(t.tanggal), t.bukti_tampil || '', t.uraian || '',
-            ...(d.multi ? [t.bku_nama || ''] : []), (t.coa_kode || '') + (t.coa_nama ? ' ' + t.coa_nama : ''),
-            t.nominal]),
+            ...(d.multi ? [t.bku_nama || ''] : []), (t.coa_kode || '') + (t.coa_nama ? ' ' + t.coa_nama : ''), t.nominal]),
           [{ v: `JUMLAH TRANSAKSI ${mode.toUpperCase()} (${rekapRows.length})`, bold: true }, ...Array(d.multi ? 5 : 4).fill(''),
             { v: recapTotal, bold: true }]
-        ] : [])
+        ]
+        : [
+        [{ v: mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun', bold: true }, { v: 'Jml Trx', bold: true },
+          { v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo Akhir', bold: true }],
+        ['Saldo Awal', '', '', '', d.opening],
+        ...rekap.map(g => [g.label, g.n, g.masuk, g.keluar, g.saldo]),
+        [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }]
       ]
       : [
         [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true }, { v: 'Rekening', bold: true }, { v: 'Penerimaan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
@@ -1481,8 +1469,7 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       [`Periode: ${d.from ? tglID(d.from) : 'Awal'} s.d. ${d.to ? tglID(d.to) : 'Akhir'}${bulanSel ? ' (Rincian ' + pr.label + ')' : ''}`, '', '', `Rekap: ${MODE_LABEL[mode]}`],
       [],
       ...bodyRows,
-      [],
-      [`Saldo akhir: ${rupiah(d.closing)} (${lib.terbilangRupiah(d.closing)})`],
+      ...(singleType ? [] : [[], [`Saldo akhir: ${rupiah(d.closing)} (${lib.terbilangRupiah(d.closing)})`]]),
       [],
       ['Mengetahui, Kepala Sekolah', '', '', 'Bendahara'],
       [c.settings.sekolah_kepala || '', '', '', c.settings.sekolah_bendahara || ''],
