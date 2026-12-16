@@ -208,7 +208,14 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
   }
 
   /* ---------- helper rekap & buku pembantu ---------- */
-  const MODE_LABEL = { detail: 'Daftar Transaksi (detail)', hari: 'Rekap Per Hari', bulan: 'Rekap Per Bulan', tahun: 'Rekap Per Tahun Ajaran' };
+  const MODE_LABEL = {
+    detail: 'Daftar Transaksi (detail)',
+    pemasukan: 'Rekap Pemasukan',
+    pengeluaran: 'Rekap Pengeluaran',
+    hari: 'Rekap Per Hari',
+    bulan: 'Rekap Per Bulan',
+    tahun: 'Rekap Per Tahun Ajaran'
+  };
   function groupKey(tanggal, mode) {
     const d = String(tanggal || '').slice(0, 10);
     if (mode === 'hari') return d;
@@ -240,6 +247,15 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
       g.saldo = t.saldo;
     }
     return groups;
+  }
+  function rekapTransactions(rows, mode) {
+    if (mode === 'pemasukan' || mode === 'pengeluaran') {
+      return rows.filter(t => t.jenis === mode);
+    }
+    return rows;
+  }
+  function rekapGroupMode(mode) {
+    return mode === 'pemasukan' || mode === 'pengeluaran' ? 'bulan' : mode;
   }
 
   /** 5 buku pembantu/rekap: hanya menerima rekapan otomatis dari transaksi */
@@ -729,9 +745,9 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const bkuArg = req.query.get('bku') || '';
     const d = bkuData(bkuArg === 'all' ? [] : bkuArg, from, to, taId);
     const canExport = c.can('laporan', 'export');
-    // filter "Rincian Per Bulan" selalu menampilkan rincian transaksi aktual (bukan rekapan)
-    const modeQ = ['hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail';
-    const mode = bulanSel ? 'detail' : modeQ;
+    // Filter "Rincian Per Bulan" menampilkan detail, kecuali rekap khusus pemasukan/pengeluaran.
+    const modeQ = ['pemasukan', 'pengeluaran', 'hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail';
+    const mode = bulanSel && !['pemasukan', 'pengeluaran'].includes(modeQ) ? 'detail' : modeQ;
     const pBooks = PEMBANTU.filter(x => pembantuAllowed(req, x.key));
     const pReq = PEMBANTU.some(p => p.key === req.query.get('p')) ? req.query.get('p') : '';
     const pKey = (pReq && pembantuAllowed(req, pReq)) ? pReq : ((pBooks[0] || {}).key || 'tunai');
@@ -752,23 +768,27 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
           <input type="hidden" name="r" value="bku">
           ${bkuSelect(bkuss, bkuArg)}
           ${bulanSelect(ta, bulanSel, 'data-autosubmit')}
-          <div class="field"><label>Tampilan Rekap</label><select name="mode">${Object.entries(MODE_LABEL).map(([k, v]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          <div class="field"><label>Tampilan Rekap</label>
+            <select name="mode">${Object.entries(MODE_LABEL).map(([k, v]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
           <div class="field"><label>Dari Tanggal</label><input type="date" name="from" value="${esc(bulanSel ? '' : from0)}" ${bulanSel ? 'disabled' : ''}></div>
           <div class="field"><label>Sampai Tanggal</label><input type="date" name="to" value="${esc(bulanSel ? '' : to0)}" ${bulanSel ? 'disabled' : ''}></div>
           <button class="btn">${ui.icon('filter')}Terapkan</button>
           ${bulanSel || from0 || to0 || bkuArg ? `<a class="btn" href="${c.base}/laporan?r=bku&ta=${taId}">Reset</a>` : ''}
         </form></div>
-      ${bulanSel ? `<div class="alert info">${ui.icon('info')}<div>Mode <b>Rincian Per Bulan — ${esc(pr.label)}</b>: menampilkan seluruh <b>rincian item transaksi aktual</b> pada bulan tersebut (bukan angka rekapitulasi). Pilih <b>1 Tahun Pelajaran (Penuh)</b> pada filter Periode untuk melihat satu tahun penuh.</div></div>` : ''}`;
-      const rekap = d && mode !== 'detail' ? rekapOf(d.rows, mode, d.opening) : null;
+      ${bulanSel && !['pemasukan', 'pengeluaran'].includes(mode) ? `<div class="alert info">${ui.icon('info')}<div>Mode <b>Rincian Per Bulan — ${esc(pr.label)}</b>: menampilkan seluruh <b>rincian item transaksi aktual</b> pada bulan tersebut (bukan angka rekapitulasi). Pilih <b>1 Tahun Pelajaran (Penuh)</b> pada filter Periode untuk melihat satu tahun penuh.</div></div>` : ''}`;
+      const rekapRows = d && mode !== 'detail' ? rekapTransactions(d.rows, mode) : [];
+      const rekap = d && mode !== 'detail' ? rekapOf(rekapRows, rekapGroupMode(mode), d.opening) : null;
+      const rekapIn = rekapRows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
+      const rekapOut = rekapRows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
       preview += d ? (rekap
-        ? `<div class="table-wrap"><table><thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun Ajaran'}</th><th class="num">Jumlah Transaksi</th><th class="num">Pemasukan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir</th></tr></thead>
+        ? `<div class="table-wrap"><table><thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun Ajaran'}</th><th class="num">Jumlah Transaksi</th><th class="num">Pemasukan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir</th></tr></thead>
           <tbody>
             <tr style="background:#FFF8F2"><td class="t-strong">Saldo Awal</td><td></td><td></td><td></td><td class="num t-strong">${rupiah(d.opening)}</td></tr>
             ${rekap.map(g => `<tr><td class="t-strong">${esc(g.label)}</td><td class="num">${g.n}</td>
               <td class="num" style="color:var(--green)">${g.masuk ? rupiah(g.masuk) : '—'}</td>
               <td class="num" style="color:var(--red)">${g.keluar ? rupiah(g.keluar) : '—'}</td>
               <td class="num t-strong">${rupiah(g.saldo)}</td></tr>`).join('')}
-          </tbody><tfoot><tr><td>TOTAL</td><td class="num">${d.rows.length}</td><td class="num">${rupiah(d.totalIn)}</td><td class="num">${rupiah(d.totalOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>
+          </tbody><tfoot><tr><td>TOTAL</td><td class="num">${rekapRows.length}</td><td class="num">${rupiah(rekapIn)}</td><td class="num">${rupiah(rekapOut)}</td><td class="num">${rupiah(d.closing)}</td></tr></tfoot></table></div>
           <p class="help mt-2">Mode: <b>${MODE_LABEL[mode]}</b> — ${rekap.length} kelompok data.</p>`
         : `<div class="table-wrap"><table class="bku-table"><thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th>${d.multi ? '<th>Buku Kas</th>' : ''}<th>Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
         <tbody>
@@ -1076,9 +1096,13 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const d = bkuData(bkuArg === 'all' ? [] : bkuArg, pr.from, pr.to, taId);
     if (!d) return res.notFound();
     const b = d.bku;
-    const mode = bulanSel ? 'detail' : (['hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail');
+    const modeQ = ['pemasukan', 'pengeluaran', 'hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail';
+    const mode = bulanSel && !['pemasukan', 'pengeluaran'].includes(modeQ) ? 'detail' : modeQ;
     const orient = printcfg.orient(req, dbm, 'laporan_bku');
-    const rekap = mode === 'detail' ? null : rekapOf(d.rows, mode, d.opening);
+    const rekapRows = mode === 'detail' ? [] : rekapTransactions(d.rows, mode);
+    const rekap = mode === 'detail' ? null : rekapOf(rekapRows, rekapGroupMode(mode), d.opening);
+    const rekapIn = rekapRows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
+    const rekapOut = rekapRows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
     const body = `
       <div class="between" style="font-size:12px;margin-bottom:8px">
         ${bulanSel ? `<div><b>Rincian Bulan:</b> ${esc(pr.label)}</div>` : ''}
@@ -1086,12 +1110,12 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
         <div><b>Periode:</b> ${d.from ? tglID(d.from) : 'Awal'} s.d. ${d.to ? tglID(d.to) : 'Akhir'}</div>
       </div>
       ${rekap ? `<table class="doc-tbl bku-print">
-        <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th><th style="width:100px">Pemasukan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th></tr></thead>
+        <thead><tr><th>${mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun'}</th><th style="width:70px">Jml Trx</th><th style="width:100px">Pemasukan</th><th style="width:100px">Pengeluaran</th><th style="width:100px">Saldo Akhir</th></tr></thead>
         <tbody>
           <tr><td><b>Saldo Awal</b></td><td></td><td></td><td></td><td class="num"><b>${rupiah(d.opening)}</b></td></tr>
           ${rekap.map(g => `<tr><td>${esc(g.label)}</td><td class="center">${g.n}</td><td class="num">${g.masuk ? num(g.masuk) : ''}</td><td class="num">${g.keluar ? num(g.keluar) : ''}</td><td class="num">${num(g.saldo)}</td></tr>`).join('')}
         </tbody>
-        <tfoot><tr><td class="center">JUMLAH</td><td class="center">${d.rows.length}</td><td class="num">${num(d.totalIn)}</td><td class="num">${num(d.totalOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
+        <tfoot><tr><td class="center">JUMLAH</td><td class="center">${rekapRows.length}</td><td class="num">${num(rekapIn)}</td><td class="num">${num(rekapOut)}</td><td class="num">${num(d.closing)}</td></tr></tfoot>
       </table>` : `<table class="doc-tbl bku-print">
         <thead><tr><th style="width:34px">No</th><th style="width:74px">Tanggal</th><th style="width:112px">No. Bukti</th><th>Uraian</th><th style="width:90px">Rekening</th><th style="width:92px">Penerimaan</th><th style="width:92px">Pengeluaran</th><th style="width:96px">Saldo</th></tr></thead>
         <tbody>
@@ -1373,14 +1397,18 @@ module.exports = ({ get, post, dbm, lib, ui, page, ctx, guard, can, saas }) => {
     const bkuArg = req.query.get('bku') || '';
     const d = bkuData(bkuArg === 'all' ? [] : bkuArg, pr.from, pr.to, taId);
     if (!d) return res.notFound();
-    const mode = bulanSel ? 'detail' : (['hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail');
-    const rekap = mode === 'detail' ? null : rekapOf(d.rows, mode, d.opening);
+    const modeQ = ['pemasukan', 'pengeluaran', 'hari', 'bulan', 'tahun'].includes(req.query.get('mode') || '') ? req.query.get('mode') : 'detail';
+    const mode = bulanSel && !['pemasukan', 'pengeluaran'].includes(modeQ) ? 'detail' : modeQ;
+    const rekapRows = mode === 'detail' ? [] : rekapTransactions(d.rows, mode);
+    const rekap = mode === 'detail' ? null : rekapOf(rekapRows, rekapGroupMode(mode), d.opening);
+    const rekapIn = rekapRows.filter(row => row.jenis === 'pemasukan').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
+    const rekapOut = rekapRows.filter(row => row.jenis === 'pengeluaran').reduce((sum, row) => sum + Number(row.nominal || 0), 0);
     const bodyRows = rekap
       ? [
-        [{ v: mode === 'hari' ? 'Tanggal' : mode === 'bulan' ? 'Bulan' : 'Tahun', bold: true }, { v: 'Jml Trx', bold: true }, { v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo Akhir', bold: true }],
+        [{ v: mode === 'hari' ? 'Tanggal' : mode === 'bulan' || mode === 'pemasukan' || mode === 'pengeluaran' ? 'Bulan' : 'Tahun', bold: true }, { v: 'Jml Trx', bold: true }, { v: 'Pemasukan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo Akhir', bold: true }],
         ['Saldo Awal', '', '', '', d.opening],
         ...rekap.map(g => [g.label, g.n, g.masuk, g.keluar, g.saldo]),
-        [{ v: 'JUMLAH', bold: true }, { v: d.rows.length, bold: true }, { v: d.totalIn, bold: true }, { v: d.totalOut, bold: true }, { v: d.closing, bold: true }]
+        [{ v: 'JUMLAH', bold: true }, { v: rekapRows.length, bold: true }, { v: rekapIn, bold: true }, { v: rekapOut, bold: true }, { v: d.closing, bold: true }]
       ]
       : [
         [{ v: 'No', bold: true }, { v: 'Tanggal', bold: true }, { v: 'No. Bukti', bold: true }, { v: 'Uraian', bold: true }, { v: 'Rekening', bold: true }, { v: 'Penerimaan', bold: true }, { v: 'Pengeluaran', bold: true }, { v: 'Saldo', bold: true }],
